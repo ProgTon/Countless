@@ -52,6 +52,9 @@ end
 -- The text shown for a stat's value.
 function ns.FormatStat(metric, value, holder)
   if value == nil then
+    if metric.gameOnly then
+      return GREY .. "--|r" -- like the game: no value (yet)
+    end
     value = metric.kind == "keyed" and {} or 0
   end
   local text
@@ -96,9 +99,23 @@ local function ShowStatTooltip(line)
       GameTooltip:AddLine("and " .. (#entries - TOOLTIP_TOP) .. " more", 0.6, 0.6, 0.6)
     end
   end
+  local _, _, fromGame = ns.GetStat(key, metric.id)
+  if fromGame then
+    GameTooltip:AddLine("Lifetime, from the game's statistics", 0.6, 0.6, 0.6)
+  elseif metric.gameOnly then
+    GameTooltip:AddLine("From the game's statistics: no value yet", 0.6, 0.6, 0.6)
+  end
+  if metric.gameOnly then
+    GameTooltip:Show()
+    return
+  end
   local since, latest = ns.GetSince(key, metric.id)
   if since then
-    GameTooltip:AddLine("Counted since " .. ns.FormatDate(since), 0.6, 0.6, 0.6)
+    local own = ""
+    if fromGame then
+      own = ns.FormatStat(metric, (ns.GetOwnStat(key, metric.id))) .. ", "
+    end
+    GameTooltip:AddLine("Countless: " .. own .. "counted since " .. ns.FormatDate(since), 0.6, 0.6, 0.6)
     if latest and latest > since then
       GameTooltip:AddLine("Some characters started later (up to " .. ns.FormatDate(latest) .. ")", 0.6, 0.6, 0.6)
     end
@@ -412,6 +429,7 @@ local function CreateWindow()
   CreateScrollArea()
 
   window:SetScript("OnShow", function()
+    ns.ReadGameStats()
     -- Refresh now, then every second while open (session time and gold keep changing).
     refreshLoop = refreshLoop + 1
     local loop = refreshLoop

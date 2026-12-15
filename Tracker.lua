@@ -113,10 +113,15 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
   end
   TrackZone()
   TrackInstance()
+  if isInitialLogin or isReloadingUi then
+    -- The game's statistics may arrive from the server a little after login.
+    C_Timer.After(5, ns.ReadGameStats)
+  end
 end
 
 function handlers.PLAYER_LOGOUT()
   ns.FlushSession()
+  ns.ReadGameStats()
 end
 
 function handlers.PLAYER_LEVEL_UP(level)

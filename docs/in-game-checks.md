@@ -31,6 +31,14 @@ including every money stat. `GetStatistic` reads **52 of 197** stats with a valu
 character, money included (the window just doesn't show those). The full list, with IDs and the
 command that lists them: `docs/game-statistics.md`.
 
+Still open: the exact money text (coin icons, or plain numbers?):
+
+```
+/dump GetStatistic(328)
+```
+
+Result:
+
 ## 2. Jumps
 
 ```
