@@ -1,0 +1,17 @@
+## Interface: 16001
+## Title: Countless
+## Notes: Counts everything your character does, from jumps to /roll results.
+## Author: Anton Karlsson (Prixzy)
+## Version: 0.1.0
+## SavedVariables: CountlessDB
+## SavedVariablesPerCharacter: CountlessCharDB
+
+libs\LibStub\LibStub.lua
+libs\CallbackHandler-1.0\CallbackHandler-1.0.xml
+libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
+libs\LibDBIcon-1.0\lib.xml
+
+Database.lua
+UI.lua
+Core.lua
+Broker.lua

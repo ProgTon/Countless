@@ -1,0 +1,18 @@
+{
+  "$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
+  "runtime.version": "Lua 5.1",
+  "workspace.library": [
+    "../wow-addon-kit/vendor/forever/ForeverAPI-LuaLS/library"
+  ],
+  "workspace.checkThirdParty": false,
+  "workspace.ignoreDir": [
+    ".git",
+    "tests"
+  ],
+  "diagnostics.globals": [
+    "SLASH_*",
+    "CountlessDB",
+    "CountlessCharDB",
+    "LibStub"
+  ]
+}

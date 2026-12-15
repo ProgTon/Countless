@@ -1,0 +1,42 @@
+# Countless release workflow
+
+Publishing is automatic and **triggered only by pushing a git tag**. Everything that leads to
+a pushed tag needs the owner's explicit approval (see `../wow-addon-kit/AGENTS.md`).
+
+## How publishing works
+
+- A webhook connects this GitHub repo to the Countless CurseForge project.
+- Pushing a tag makes CurseForge build a ZIP from that commit. Pushes without a tag don't build.
+- `.pkgmeta` packages the files as `Countless/` and leaves out development files (docs, tests,
+  agent and tool config, dotfiles).
+- The CurseForge changelog for each file is `RELEASE_NOTES.md` (`manual-changelog` in `.pkgmeta`):
+  the notes for that version only. `CHANGELOG.md` keeps the full history.
+- A plain version tag (`v0.2.0`) is expected to become a **release** file. Tags containing
+  `alpha` or `beta` are expected to become alpha/beta files (not used so far; verify the file
+  type on CurseForge after first use).
+
+## Versioning
+
+- Tags: `vMAJOR.MINOR.PATCH`, e.g. `v0.1.0`.
+- `## Version:` in `Countless.toc` is updated by hand to match (without the `v`).
+- Before 1.0: minor for new features or behavior changes, patch for fixes only.
+
+## Release steps
+
+An agent may prepare steps 1–4 and suggest the version; the owner does 5–7.
+
+1. Move `## [Unreleased]` entries in `CHANGELOG.md` to `## [x.y.z] - YYYY-MM-DD`.
+2. Replace the contents of `RELEASE_NOTES.md` with that version's section, under the heading
+   `# Countless x.y.z`. If this is skipped, CurseForge shows the previous version's notes.
+3. Set `## Version: x.y.z` in `Countless.toc`.
+4. Run `../wow-addon-kit/scripts/check.sh`; test the deployed build in game.
+5. Commit: `chore: release vx.y.z`, merge to `main`.
+6. Tag and push: `git tag vx.y.z && git push origin vx.y.z`. **This publishes.**
+7. On CurseForge: check the new file (type, game version, changelog), download it, and confirm
+   the ZIP holds one `Countless/` folder with only `Countless.toc`, `*.lua`, any images,
+   `CHANGELOG.md`, `RELEASE_NOTES.md`, `LICENSE`.
+
+## First release
+
+1. Create the CurseForge project and connect its webhook to this GitHub repo.
+2. Follow the release steps above for `v0.1.0`.

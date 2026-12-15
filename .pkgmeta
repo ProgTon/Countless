@@ -1,0 +1,37 @@
+# CurseForge packaging config: https://support.curseforge.com/support/solutions/articles/9000197952
+# The ZIP must contain only what the game needs, in a folder matching Countless.toc.
+package-as: Countless
+
+# Libraries fetched at packaging time (not stored in this repo). For local testing,
+# deploy.sh builds with the packager.
+externals:
+  libs/LibStub: https://repos.wowace.com/wow/libstub/trunk
+  libs/CallbackHandler-1.0: https://repos.wowace.com/wow/callbackhandler/trunk/CallbackHandler-1.0
+  libs/LibDataBroker-1.1: https://github.com/tekkub/libdatabroker-1-1
+  libs/LibDBIcon-1.0: https://repos.wowace.com/wow/libdbicon-1-0/trunk/LibDBIcon-1.0
+
+ignore:
+  # Git, editor and CI files
+  - .github
+  - .vscode
+  - .gitignore
+  - .gitattributes
+  - .mailmap
+  # Agent instructions and development docs
+  - AGENTS.md
+  - CLAUDE.md
+  - README.md
+  - docs
+  # Local checks, tests and tools
+  - tests
+  - tools
+  - .luarc.json
+  - .luacheckrc
+  - stylua.toml
+  - .deployignore
+
+# CurseForge shows this file as the release's changelog (instead of commit messages).
+# It holds only the version being released; CHANGELOG.md keeps the full history.
+manual-changelog:
+  filename: RELEASE_NOTES.md
+  markup-type: markdown
