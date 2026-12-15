@@ -1,0 +1,236 @@
+-- Counting and reading stats, in a fake WoW API. Run from the repo root:
+--   lua5.1 tests/test_stats.lua
+local wow = dofile("../wow-addon-kit/testing/wowstub.lua")
+local t = wow.runner()
+
+-- The game state the stubs report. Tests change it, then fire events.
+local game = {
+  name = "Prixzy",
+  realm = "Forever",
+  level = 10,
+  xp = 100,
+  xpMax = 1000,
+  money = 5000,
+  zone = "Elwynn Forest",
+  inInstance = false,
+  instanceName = "",
+  instanceID = 0,
+}
+function UnitName()
+  return game.name
+end
+function GetRealmName()
+  return game.realm
+end
+function UnitClass()
+  return "Mage", "MAGE", 8
+end
+function UnitLevel()
+  return game.level
+end
+function UnitXP()
+  return game.xp
+end
+function UnitXPMax()
+  return game.xpMax
+end
+function GetMoney()
+  return game.money
+end
+function GetZoneText()
+  return game.zone
+end
+function IsInInstance()
+  if game.inInstance then
+    return true, "party"
+  end
+  return false, "none"
+end
+function GetInstanceInfo()
+  return game.instanceName, game.inInstance and "party" or "none", 1, "Normal", 5, 0, false, game.instanceID, 5
+end
+
+local ns = wow.loadAddon("Countless")
+wow.fire("ADDON_LOADED", "Countless")
+wow.fire("PLAYER_LOGIN")
+wow.fire("PLAYER_ENTERING_WORLD", true, false)
+
+local KEY = "Prixzy-Forever"
+local function stat(id)
+  return CountlessDB.chars[KEY].stats[id]
+end
+
+t.test("login creates the character and counts a login", function()
+  local char = CountlessDB.chars[KEY]
+  t.eq(char.name, "Prixzy", "name")
+  t.eq(char.class, "MAGE", "class")
+  t.eq(char.level, 10, "level")
+  t.eq(stat("logins"), 1, "logins")
+  t.eq(stat("reloads"), nil, "reloads")
+  t.eq(stat("mostMoney"), 5000, "money owned at login is a record")
+  t.eq(stat("moneyEarned"), nil, "money owned at login isn't earned")
+  t.eq(stat("zones")["Elwynn Forest"], 0, "login zone is visited, not entered")
+  t.eq(stat("zoneChanges"), nil, "login isn't a zone change")
+end)
+
+t.test("a /reload counts a reload, not a login", function()
+  wow.fire("PLAYER_ENTERING_WORLD", false, true)
+  t.eq(stat("logins"), 1, "logins")
+  t.eq(stat("reloads"), 1, "reloads")
+  t.eq(stat("zoneChanges"), nil, "zone changes")
+end)
+
+t.test("money earned, spent, and the most owned", function()
+  game.money = 7000
+  wow.fire("PLAYER_MONEY")
+  game.money = 6500
+  wow.fire("PLAYER_MONEY")
+  t.eq(stat("moneyEarned"), 2000, "earned")
+  t.eq(stat("moneySpent"), 500, "spent")
+  t.eq(stat("mostMoney"), 7000, "most owned")
+end)
+
+t.test("XP gained, across a level-up", function()
+  game.xp = 400
+  wow.fire("PLAYER_XP_UPDATE", "player")
+  t.eq(stat("xp"), 300, "within a level")
+  wow.fire("PLAYER_XP_UPDATE", "target") -- other units are ignored
+  t.eq(stat("xp"), 300, "other unit")
+  game.level, game.xp, game.xpMax = 11, 50, 1200
+  wow.fire("PLAYER_LEVEL_UP", 11)
+  wow.fire("PLAYER_XP_UPDATE", "player")
+  t.eq(stat("xp"), 300 + 600 + 50, "rest of the old level plus the new")
+  t.eq(stat("levelUps"), 1, "level-ups")
+  t.eq(CountlessDB.chars[KEY].level, 11, "level saved")
+  game.xp = 150
+  wow.fire("PLAYER_XP_UPDATE", "player")
+  t.eq(stat("xp"), 1050, "uses the new level's max")
+end)
+
+t.test("zone changes and zones visited", function()
+  game.zone = "Westfall"
+  wow.fire("ZONE_CHANGED_NEW_AREA")
+  wow.fire("ZONE_CHANGED_NEW_AREA") -- same zone again: not a change
+  game.zone = ""
+  wow.fire("ZONE_CHANGED_NEW_AREA") -- no name yet: ignored
+  game.zone = "Elwynn Forest"
+  wow.fire("ZONE_CHANGED_NEW_AREA")
+  t.eq(stat("zoneChanges"), 2, "changes")
+  t.eq(stat("zones")["Westfall"], 1, "Westfall")
+  t.eq(stat("zones")["Elwynn Forest"], 1, "Elwynn")
+  t.eq(ns.CountKeys(stat("zones")), 2, "zones visited")
+end)
+
+t.test("a loading screen into a new zone counts once", function()
+  game.zone = "Stormwind City"
+  wow.fire("PLAYER_ENTERING_WORLD", false, false)
+  wow.fire("ZONE_CHANGED_NEW_AREA")
+  t.eq(stat("zoneChanges"), 3, "changes")
+end)
+
+t.test("fights and time in combat", function()
+  wow.clock = 2000
+  wow.fire("PLAYER_REGEN_DISABLED")
+  wow.clock = 2030
+  wow.fire("PLAYER_REGEN_ENABLED")
+  wow.fire("PLAYER_REGEN_ENABLED") -- without a start: nothing
+  t.eq(stat("fights"), 1, "fights")
+  t.eq(stat("combatTime"), 30, "time")
+end)
+
+t.test("deaths and quests", function()
+  wow.fire("PLAYER_DEAD")
+  wow.fire("QUEST_ACCEPTED", 123)
+  wow.fire("QUEST_ACCEPTED", 124)
+  wow.fire("QUEST_TURNED_IN", 123, 500, 100)
+  t.eq(stat("deaths"), 1, "deaths")
+  t.eq(stat("questsAccepted"), 2, "accepted")
+  t.eq(stat("questsCompleted"), 1, "completed")
+end)
+
+t.test("instances: entering counts, a reload inside doesn't", function()
+  game.inInstance, game.instanceName, game.instanceID = true, "The Deadmines", 36
+  wow.fire("PLAYER_ENTERING_WORLD", false, false)
+  wow.fire("PLAYER_ENTERING_WORLD", false, true)
+  t.eq(stat("instancesEntered"), 1, "entered once")
+  game.inInstance = false
+  wow.fire("PLAYER_ENTERING_WORLD", false, false)
+  t.eq(CountlessCharDB.instanceID, nil, "outside")
+  game.inInstance = true
+  wow.fire("PLAYER_ENTERING_WORLD", false, false)
+  t.eq(stat("instancesEntered"), 2, "entered again")
+  t.eq(stat("instances")["The Deadmines"], 2, "per instance")
+  game.inInstance = false
+  wow.fire("PLAYER_ENTERING_WORLD", false, false)
+end)
+
+t.test("session time: reloads don't split a session", function()
+  -- Logged in at clock 1000 (see the top). Reload at 1600, log out at 1900.
+  wow.clock = 1600
+  wow.fire("PLAYER_LOGOUT")
+  t.eq(stat("sessionTime"), 600, "time after the reload")
+  wow.fire("PLAYER_ENTERING_WORLD", false, true)
+  wow.clock = 1900
+  wow.fire("PLAYER_LOGOUT")
+  t.eq(stat("sessionTime"), 900, "not counted twice")
+  t.eq(stat("longestSession"), 900, "longest")
+  -- Next login: a new session.
+  wow.clock = 5000
+  wow.fire("PLAYER_ENTERING_WORLD", true, false)
+  wow.clock = 5100
+  wow.fire("PLAYER_LOGOUT")
+  t.eq(stat("sessionTime"), 1000, "added")
+  t.eq(stat("longestSession"), 900, "record kept")
+end)
+
+t.test("all characters: sums, records with their holder, merged keyed counts", function()
+  CountlessDB.chars["Alt-Forever"] = {
+    name = "Alt",
+    realm = "Forever",
+    stats = { deaths = 4, mostMoney = 99999, zones = { Westfall = 2, Duskwood = 1 } },
+  }
+  t.eq(ns.GetStat(nil, "deaths"), 5, "summed")
+  local most, holder = ns.GetStat(nil, "mostMoney")
+  t.eq(most, 99999, "record")
+  t.eq(holder, "Alt", "record holder")
+  local zones = ns.GetStat(nil, "zones")
+  t.eq(zones.Westfall, 3, "merged")
+  t.eq(ns.CountKeys(zones), 4, "all zones")
+  t.eq(ns.GetStat(KEY, "deaths"), 1, "one character")
+  t.eq(ns.GetStat("Alt-Forever", "logins"), nil, "never counted")
+  t.eq(ns.GetStat(nil, "levelUps"), 1, "only one character has it")
+end)
+
+t.test("removing a character", function()
+  t.eq(ns.RemoveCharacter(KEY), false, "not the logged-in one")
+  t.eq(ns.RemoveCharacter("Nobody-Forever"), false, "unknown")
+  t.eq(ns.RemoveCharacter("Alt-Forever"), true, "removed")
+  t.eq(CountlessDB.chars["Alt-Forever"], nil, "gone")
+  t.eq(ns.GetStat(nil, "deaths"), 1, "totals without it")
+end)
+
+t.test("secret values are skipped, not errors", function()
+  local before = { stat("moneyEarned"), stat("moneySpent"), stat("xp"), stat("zoneChanges") }
+  _G.issecretvalue = function()
+    return true
+  end
+  game.money, game.xp, game.zone = 1, 999, "Duskwood"
+  wow.fire("PLAYER_MONEY")
+  wow.fire("PLAYER_XP_UPDATE", "player")
+  wow.fire("ZONE_CHANGED_NEW_AREA")
+  _G.issecretvalue = nil
+  t.eq(stat("moneyEarned"), before[1], "earned")
+  t.eq(stat("moneySpent"), before[2], "spent")
+  t.eq(stat("xp"), before[3], "xp")
+  t.eq(stat("zoneChanges"), before[4], "zone changes")
+  t.eq(ns.IsReadable(5), true, "readable again")
+  t.eq(ns.IsReadable(nil), false, "nil")
+end)
+
+t.test("a character's existing stats survive a new login", function()
+  local logins = stat("logins")
+  ns.InitCharacter()
+  t.eq(stat("logins"), logins, "kept")
+end)
+
+t.done()

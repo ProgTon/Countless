@@ -6,17 +6,24 @@ Counts everything your character does, from jumps to /roll results.
 
 | File | Role |
 |---|---|
-| `Database.lua` | SavedVariables defaults and migration (`ns.InitDB`). No UI. |
+| `Database.lua` | SavedVariables defaults and migration (`ns.InitDB`), this character's entry (`ns.InitCharacter`, `ns.RemoveCharacter`). No UI. |
+| `Metrics.lua` | The list of metrics (`ns.METRICS`), changing stats (`ns.Add`, `ns.SetMax`, `ns.AddKeyed`) and reading them for one or all characters (`ns.GetStat`). No events, no UI. |
 | `UI.lua` | Formatting and frame helpers (`ns.FormatMoney`, `ns.CreateButton`, ...). |
 | `Core.lua` | Event frame, `ADDON_LOADED`, `/countless` command. |
+| `Tracker.lua` | Counting: one event frame, one handler per game event. |
 | `Broker.lua` | Minimap button and LibDataBroker data source (Titan Panel). Needs `libs/`. |
 
 All addon state lives in the shared namespace `ns` (the second value of `...`).
 
 ## SavedVariables
 
-- `CountlessDB` (account): `schemaVersion`, `settings.debugMode`, `settings.minimap` (LibDBIcon).
-- `CountlessCharDB` (character): `schemaVersion`.
+- `CountlessDB` (account): `schemaVersion`, `settings.debugMode`, `settings.minimap` (LibDBIcon),
+  `chars["Name-Realm"] = { name, realm, class, level, stats }`. Every character's stats live
+  here so the window can show any character or all of them. `stats[id]` is a number, or
+  `{ [name] = count }` for "keyed" metrics (zones, instances).
+- `CountlessCharDB` (character): `schemaVersion`, and tracking state that is never shown:
+  `session = { start, counted }` (session time across `/reload`), `instanceID` (the instance
+  the character is in, so a `/reload` or login inside it isn't a new entry).
 
 Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the layout changes.
 
@@ -25,6 +32,19 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 | Event / hook | Where | Why |
 |---|---|---|
 | `ADDON_LOADED` | `Core.lua` | Load SavedVariables. |
+| `PLAYER_LOGIN` | `Tracker.lua` | Set up this character's entry, then register the events below. |
+| `PLAYER_ENTERING_WORLD` | `Tracker.lua` | Logins, reloads, session start, money and zone after a loading screen, instances entered. |
+| `PLAYER_LOGOUT` | `Tracker.lua` | Add the session time (also fires on `/reload`). |
+| `PLAYER_LEVEL_UP` | `Tracker.lua` | Level-ups. |
+| `PLAYER_XP_UPDATE` | `Tracker.lua` | XP gained (`UnitXP` difference; a drop means a level-up). |
+| `PLAYER_MONEY` | `Tracker.lua` | Gold earned, spent, most owned (`GetMoney` difference). |
+| `ZONE_CHANGED_NEW_AREA` | `Tracker.lua` | Zone changes, zones visited (`GetZoneText`). |
+| `PLAYER_REGEN_DISABLED` / `_ENABLED` | `Tracker.lua` | Fights, time in combat. |
+| `PLAYER_DEAD` | `Tracker.lua` | Deaths. |
+| `QUEST_ACCEPTED`, `QUEST_TURNED_IN` | `Tracker.lua` | Quests accepted and completed. |
+
+Values that can be secret on Forever (money, XP, zone and instance names) go through
+`ns.IsReadable` and are skipped when secret.
 
 ## Globals
 
@@ -32,4 +52,9 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 
 ## Known issues
 
-None yet.
+- Stats are collected but not shown yet: the window comes next (`docs/roadmap.md`).
+- Session time is added at logout and `/reload`. After a crash, the time since the last of
+  those is lost.
+- A `/reload` during combat loses that fight (its start time is gone).
+- XP that crosses more than one level in one update is undercounted.
+- Zone and instance names are in the client's language; switching language starts new entries.

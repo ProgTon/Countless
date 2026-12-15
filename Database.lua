@@ -2,9 +2,16 @@
 --
 -- Account-wide (CountlessDB):
 --   schemaVersion = number
---   settings = { debugMode = boolean }
--- Per character (CountlessCharDB):
+--   settings = { debugMode = boolean, minimap = LibDBIcon table }
+--   chars = { ["Name-Realm"] = { name, realm, class (file name, e.g. "MAGE"), level, stats } }
+--     stats = { [metric id] = number, or { [name] = count } for "keyed" metrics (Metrics.lua) }
+--     Every character lives here, so the window can show any character or all of them.
+-- Per character (CountlessCharDB): tracking state that only matters while this character
+-- plays, never shown as a stat.
 --   schemaVersion = number
+--   session = { start = time(), counted = seconds already added to sessionTime }
+--   instanceID = the instance the character is in (nil outside), so a /reload or a login
+--     inside the same instance isn't counted as entering it again
 local _, ns = ...
 
 ns.SCHEMA_VERSION = 1
@@ -14,9 +21,12 @@ local ACCOUNT_DEFAULTS = {
     debugMode = false,
     minimap = { hide = false }, -- LibDBIcon position and visibility
   },
+  chars = {},
 }
 
-local CHAR_DEFAULTS = {}
+local CHAR_DEFAULTS = {
+  session = {},
+}
 
 -- Adds missing keys from defaults without overwriting saved values.
 local function ApplyDefaults(target, defaults)
@@ -47,4 +57,35 @@ function ns.InitDB()
   Migrate(CountlessCharDB)
   ApplyDefaults(CountlessDB, ACCOUNT_DEFAULTS)
   ApplyDefaults(CountlessCharDB, CHAR_DEFAULTS)
+end
+
+-- Called on PLAYER_LOGIN, when the character's name and realm are known. Sets ns.charKey and
+-- ns.char (this character's entry in CountlessDB.chars), creating the entry the first time.
+function ns.InitCharacter()
+  local name = UnitName("player")
+  local realm = GetRealmName()
+  local key = name .. "-" .. realm
+  local char = CountlessDB.chars[key]
+  if type(char) ~= "table" then
+    char = {}
+    CountlessDB.chars[key] = char
+  end
+  char.name, char.realm = name, realm
+  local _, classFile = UnitClass("player")
+  char.class = classFile
+  char.level = UnitLevel("player")
+  if type(char.stats) ~= "table" then
+    char.stats = {}
+  end
+  ns.charKey, ns.char = key, char
+end
+
+-- Removes a character's stats. The logged-in character can't be removed (its stats are
+-- still being counted). Returns true if a character was removed.
+function ns.RemoveCharacter(key)
+  if key == ns.charKey or CountlessDB.chars[key] == nil then
+    return false
+  end
+  CountlessDB.chars[key] = nil
+  return true
 end
