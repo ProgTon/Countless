@@ -29,15 +29,16 @@ ive rolled 77. The more metrics, the better."
 2. ~~Account-wide or per character?~~ Both, see decisions (2026-12-15).
 3. **How are stats shown?** A window, the minimap/Titan tooltip, chat, or all three.
 4. **Distance travelled:** track it too, or leave it to Azeroth Odometer (CurseForge)?
-5. **Blizzard's own statistics:** Forever has the statistics API (26 categories in the probe).
-   If the Statistics tab is populated in game, show those too (lifetime numbers from before
-   Countless was installed) and only count what the game doesn't? Needs an in-game look.
+5. **Blizzard's own statistics:** answered in game (build 71427): 52 of 197 have values on one
+   character, including kills and killing blows that addons can't count, and lifetime numbers
+   from before Countless was installed (`docs/game-statistics.md`). Still to decide: how to
+   show them in Countless.
 
 ## Next
 
 1. In game: the checks under "Needs in-game verification" in `docs/metrics-catalogue.md`.
-   Copy-paste commands for each are in `docs/in-game-checks.md`; start with the Statistics tab
-   and the damage meter. Also check that the first-step metrics count right (below).
+   Copy-paste commands for each are in `docs/in-game-checks.md`. The build and the Statistics
+   tab are done; next the damage meter. Also check that the first-step metrics count right (below).
 2. The window (Statistics-style, character picker, remove a character), reading `ns.GetStat`.
 3. The rest of the ★ batch, once the checks are answered: jumps, flights, gold looted, items
    looted, profession skill-ups, damage meter stats, `/roll` results, emotes, played time.
