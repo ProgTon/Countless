@@ -87,5 +87,5 @@ current. Each redraw first adds the session time so far (`ns.FlushSession`). Not
 - Zone and instance names are in the client's language; switching language starts new entries.
 - Boss kills are found by their English statistic names ("<Boss> kills (<Instance>)"); other
   client languages get no boss list.
-- The game's money statistics are parsed from coin icons, or from plain "gold silver copper"
-  numbers. Which one Forever returns is unverified.
+- The game's money statistics are parsed from their coin icons (Forever's format, build 71427);
+  plain "gold silver copper" numbers are a fallback.

@@ -50,8 +50,8 @@ ive rolled 77. The more metrics, the better."
 
 `GameStats.lua`. Unverified in game:
 
-- The exact money text from `GetStatistic` (`/dump GetStatistic(328)`): coin icons or plain
-  numbers. Both are handled; a coin left out (0 silver) only works with icons.
+- ~~The exact money text from `GetStatistic`~~: coin icons (`|TInterface\MoneyFrame\UI-GoldIcon…|t`),
+  which the parser reads, a left-out coin included (build 71427).
 - The statistics have values 5 seconds after login (they're read again at logout and when the
   window opens either way).
 

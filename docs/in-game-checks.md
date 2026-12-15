@@ -37,7 +37,10 @@ Still open: the exact money text (coin icons, or plain numbers?):
 /dump GetStatistic(328)
 ```
 
-Result:
+Result (build 71427): coin icons. `/dump` showed `30| 86| 86|` and `#GetStatistic(328)` is 144,
+exactly the length of `30|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 86|T…SilverIcon…|t 86|T…CopperIcon…|t`
+(the game's coin text), and the icons render in chat. Note: the chat box turns a typed `|` into
+`||`, so a `/run` can't search for `|` by typing it; use `string.char(124)`.
 
 ## 2. Jumps
 

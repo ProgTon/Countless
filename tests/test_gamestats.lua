@@ -72,6 +72,10 @@ t.test("parsing statistic text", function()
   t.eq(P("30 86 86", true), 308686, "money without icons")
   t.eq(P("77 40", true), 7740, "silver and copper only")
   t.eq(P("--", true), nil, "no money")
+  -- Exactly what Forever returned for GetStatistic(328), 30g 86s 86c (144 characters, build 71427).
+  local forever = "30" .. GOLD .. " 86" .. SILVER .. " 86" .. COPPER
+  t.eq(#forever, 144, "same length as in game")
+  t.eq(P(forever, true), 308686, "Forever's money text")
   _G.issecretvalue = function()
     return true
   end
