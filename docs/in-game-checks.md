@@ -153,3 +153,15 @@ Then `/dance`, `/hug` with a target, and an emote from the emote menu. Does `emo
 each?
 
 Result:
+
+## Feature test (PRs #4, #6, #8, #9)
+
+The numbered list the owner tests on `feat/game-statistics`. Build 71427.
+
+| # | Check | Result |
+|---|---|---|
+| 1–3 | Ledger icon on the minimap, Titan Panel and the AddOns list | OK (2026-12-15) |
+| 4–12 | Window: `/cl` and minimap toggle, X and Escape close, position kept over `/reload`, 9 categories, scrolling, "counted since" and zones tooltips | OK (2026-12-15) |
+| 13–16 | Live session time, alt in the picker, "All characters" sum, two-click remove | OK (2026-12-15) |
+| 17–28 | Counting: logins/reloads, gold, zones, fights, quests, instances (enter, reload inside, re-enter), level-up XP, deaths | open |
+| 29–34 | Game statistics: kills, money, consumables match the game; logo only on game values; Deaths and bosses tooltips | open |
