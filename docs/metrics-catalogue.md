@@ -221,7 +221,12 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 ## Storage and performance rules for every metric
 
 - Counters and small keyed tables (`rolls[77] = n`, `emotes.dance = n`), never logs of events.
-- Per character in `CountlessCharDB`; account totals are sums, worked out when shown.
+- Stats live in the **account-wide** `CountlessDB`, one entry per character (name and realm).
+  Per-character SavedVariables (`CountlessCharDB`) are only loaded for the character that's
+  logged in, so they can't feed an all-characters view; keep them for state that only matters
+  to that character.
+- Totals are worked out when shown: counters are summed, records keep the highest (and which
+  character), sets are merged, averages come from the totals.
 - Handlers for frequent events return early and allocate nothing.
 - No `OnUpdate`. Timed sampling (distance) only through `C_Timer`, and only while moving.
 - No chat message text is stored.
