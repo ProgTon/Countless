@@ -8,7 +8,7 @@ This repo depends on the kit repo **in a sibling folder**:
 
 ```
 <parent>/
-├── Countless/         (this repo)
+├── Countless/       (this repo)
 └── wow-addon-kit/    https://github.com/ProgTon/wow-addon-kit
 ```
 
