@@ -14,7 +14,7 @@ Start with the build number, so the results can be dated:
 /dump GetBuildInfo()
 ```
 
-Result:
+Result (2026-12-15): `1.60.1`, build `71427`, `Dec 10 2026`, interface `16001`.
 
 ## 1. Blizzard's statistics
 
@@ -26,7 +26,10 @@ gold looted, ...), or all `--` / `0`?
 /run local c=GetStatisticsCategoryList() print(#c, GetCategoryInfo(c[1]))
 ```
 
-Result:
+Result (build 71427): the Statistics window exists. Some stats show numbers, many `--`,
+including every money stat. `GetStatistic` reads **52 of 197** stats with a value on this
+character, money included (the window just doesn't show those). The full list, with IDs and the
+command that lists them: `docs/game-statistics.md`.
 
 ## 2. Jumps
 
