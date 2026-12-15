@@ -15,7 +15,7 @@ local function CreateDataObject()
     type = "data source",
     label = NAME,
     text = NAME,
-    icon = "Interface\\Icons\\INV_Misc_QuestionMark", -- or "Interface\\AddOns\\Countless\\logo"
+    icon = "Interface\\AddOns\\Countless\\Media\\icon", -- drawn by tools/icon/draw_icon.py
     OnClick = function()
       if ns.ToggleWindow then
         ns.ToggleWindow()

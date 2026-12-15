@@ -21,6 +21,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-15 | **First batch: the ★ metrics** in `docs/metrics-catalogue.md`. Built in two steps: first the ones that need no in-game check (done), then the rest once `docs/in-game-checks.md` has answers. |
 | 2026-12-15 | **Every stat has a start date** per character (`since`), so a metric added later doesn't look like a lifetime number. The window shows it in the row's tooltip ("Counted since ..."); for all characters, the earliest. |
 | 2026-12-15 | **UI like Retail's Statistics view:** a category list on the left; on the right, sections with one stat per row and the value right-aligned (money as gold/silver/copper). Categorized and clear. |
+| 2026-12-15 | **Icon: an open ledger with a bar chart and a quill**, painted like the game's icons (`tools/icon/draw_icon.py`). Needs in game: the TGA loads, and the AddOns list shows `## IconTexture`. CurseForge image to upload: `docs/images/icon-curseforge.png`. |
 
 ## Open questions
 
