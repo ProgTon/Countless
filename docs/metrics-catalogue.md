@@ -175,7 +175,7 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 
 | Metric | How | API | Cost | Notes |
 |---|---|---|---|---|
-| Skill-ups | `CHAT_MSG_SKILL` | ✅ | Moderate | Message can be secret: skip those. |
+| ★ Skill-ups | `CHAT_MSG_SKILL` | ✅ | Moderate | Message can be secret: skip those (a few skill-ups may be missed). |
 | Items crafted | `CHAT_MSG_TRADESKILLS` (own) | ✅ | Frequent | 4,402 in the probe (includes other players'): filter first. |
 | Fish caught, herbs, ore | `CHAT_MSG_LOOT` while gathering | ✅ 🎮 | Frequent | Needs a way to tell gathering loot from other loot. |
 
@@ -183,7 +183,7 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 
 | Metric | How | API | Cost | Notes |
 |---|---|---|---|---|
-| Instances entered | `PLAYER_ENTERING_WORLD` + `IsInInstance` / `GetInstanceInfo` | ✅ | Rare | |
+| ★ Instances entered | `PLAYER_ENTERING_WORLD` + `IsInInstance` / `GetInstanceInfo` | ✅ | Rare | |
 | Dungeon finder groups | `LFG_PROPOSAL_SUCCEEDED`, `LFG_COMPLETION_REWARD` | ✅ | Rare | |
 | Ready checks | `READY_CHECK` | ✅ | Rare | |
 
@@ -233,10 +233,11 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 
 ## Suggested first batch
 
-The ★ rows above: cheap, all ✅ (or a small 🎮 check), and they cover each category:
+The ★ rows above: cheap, and at least one in every category. Most are ✅; jumps and flights
+use an undocumented function (🆕), and some need a small in-game check (🎮):
 logins and reloads, level-ups and XP, gold earned/spent/looted and most gold owned, items
 looted by quality, jumps, flights, zones, time in combat, damage/healing/damage taken (damage
-meter), deaths, quests accepted and completed,
+meter), deaths, quests accepted and completed, profession skill-ups, instances entered,
 `/roll` results with rolls of 77, emotes, played and session time.
 
 ## Needs in-game verification
