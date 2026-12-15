@@ -3,6 +3,7 @@
 ## Notes: Counts everything your character does, from jumps to /roll results.
 ## Author: Anton Karlsson (Prixzy)
 ## Version: 0.1.0
+## IconTexture: Interface\AddOns\Countless\Media\icon
 ## SavedVariables: CountlessDB
 ## SavedVariablesPerCharacter: CountlessCharDB
 
