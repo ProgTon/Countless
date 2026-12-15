@@ -58,6 +58,10 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 | `PLAYER_DEAD` | `Tracker.lua` | Deaths. |
 | `QUEST_ACCEPTED`, `QUEST_TURNED_IN` | `Tracker.lua` | Quests accepted and completed. |
 
+In the window, a row whose value came from the game shows the World of Warcraft logo after
+its name (`Interface\Glues\Common\Glues-WoW-Logo`, 28x14, a game texture referenced by path);
+the tooltip's "Lifetime" line carries the same logo.
+
 The game's statistics are also read when the window opens. A statistic that reads `--` never
 erases a value read before. Where the game has a value for a metric, it's shown instead of
 Countless's own count (a lifetime number); the tooltip shows Countless's count and since when.

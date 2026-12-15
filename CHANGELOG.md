@@ -20,4 +20,5 @@ All notable changes to **Countless** are documented in this file.
   was installed: kills, killing blows, bosses, gold looted, flights, hearthstones, quests
   abandoned, food and potions (new Consumables category). Where Countless counts the same thing
   (deaths, quests completed, most gold owned), the game's number is shown and Countless's own
-  count is in the tooltip.
+  count is in the tooltip. A small World of Warcraft logo marks every value that comes from the
+  game.

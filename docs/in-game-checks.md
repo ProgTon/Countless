@@ -42,6 +42,13 @@ exactly the length of `30|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 86|T…Sil
 (the game's coin text), and the icons render in chat. Note: the chat box turns a typed `|` into
 `||`, so a `/run` can't search for `|` by typing it; use `string.char(124)`.
 
+Icon for values from the game: `Interface\Glues\Common\Glues-WoW-Logo` shows in chat
+(build 71427), and is the one picked. Shown with:
+
+```
+/run for _,x in ipairs({"Glues\\Common\\Glues-WoW-Logo","Glues\\MainMenu\\Glues-BlizzardLogo"})do local t="\124TInterface\\"..x print(x:match("[^\\]+$"),t..":16\124t",t..":24:48\124t")end
+```
+
 ## 2. Jumps
 
 ```
