@@ -3,8 +3,11 @@
 -- Account-wide (CountlessDB):
 --   schemaVersion = number
 --   settings = { debugMode = boolean, minimap = LibDBIcon table }
---   chars = { ["Name-Realm"] = { name, realm, class (file name, e.g. "MAGE"), level, stats } }
+--   chars = { ["Name-Realm"] = { name, realm, class (file name, e.g. "MAGE"), level, stats, since } }
 --     stats = { [metric id] = number, or { [name] = count } for "keyed" metrics (Metrics.lua) }
+--     since = { [metric id] = time() this character started counting it }. Set at login for
+--       every metric without one, so a metric added in a later version gets that version's
+--       date: the window can say the count doesn't go back further.
 --     Every character lives here, so the window can show any character or all of them.
 -- Per character (CountlessCharDB): tracking state that only matters while this character
 -- plays, never shown as a stat.
@@ -76,6 +79,13 @@ function ns.InitCharacter()
   char.level = UnitLevel("player")
   if type(char.stats) ~= "table" then
     char.stats = {}
+  end
+  if type(char.since) ~= "table" then
+    char.since = {}
+  end
+  local now = time()
+  for _, metric in ipairs(ns.METRICS) do
+    char.since[metric.id] = char.since[metric.id] or now
   end
   ns.charKey, ns.char = key, char
 end

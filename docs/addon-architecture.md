@@ -7,7 +7,7 @@ Counts everything your character does, from jumps to /roll results.
 | File | Role |
 |---|---|
 | `Database.lua` | SavedVariables defaults and migration (`ns.InitDB`), this character's entry (`ns.InitCharacter`, `ns.RemoveCharacter`). No UI. |
-| `Metrics.lua` | The list of metrics (`ns.METRICS`), changing stats (`ns.Add`, `ns.SetMax`, `ns.AddKeyed`) and reading them for one or all characters (`ns.GetStat`). No events, no UI. |
+| `Metrics.lua` | The list of metrics (`ns.METRICS`), changing stats (`ns.Add`, `ns.SetMax`, `ns.AddKeyed`) and reading them for one or all characters (`ns.GetStat`, `ns.GetSince`). No events, no UI. |
 | `UI.lua` | Formatting and frame helpers (`ns.FormatMoney`, `ns.CreateButton`, ...). |
 | `Core.lua` | Event frame, `ADDON_LOADED`, `/countless` command. |
 | `Tracker.lua` | Counting: one event frame, one handler per game event. |
@@ -18,9 +18,11 @@ All addon state lives in the shared namespace `ns` (the second value of `...`).
 ## SavedVariables
 
 - `CountlessDB` (account): `schemaVersion`, `settings.debugMode`, `settings.minimap` (LibDBIcon),
-  `chars["Name-Realm"] = { name, realm, class, level, stats }`. Every character's stats live
-  here so the window can show any character or all of them. `stats[id]` is a number, or
-  `{ [name] = count }` for "keyed" metrics (zones, instances).
+  `chars["Name-Realm"] = { name, realm, class, level, stats, since }`. Every character's stats
+  live here so the window can show any character or all of them. `stats[id]` is a number, or
+  `{ [name] = count }` for "keyed" metrics (zones, instances). `since[id]` is when the
+  character started counting that metric (`time()`), set at login for every metric without one,
+  so a metric added in a later version shows how far back its count goes (`ns.GetSince`).
 - `CountlessCharDB` (character): `schemaVersion`, and tracking state that is never shown:
   `session = { start, counted }` (session time across `/reload`), `instanceID` (the instance
   the character is in, so a `/reload` or login inside it isn't a new entry).

@@ -227,6 +227,35 @@ t.test("secret values are skipped, not errors", function()
   t.eq(ns.IsReadable(nil), false, "nil")
 end)
 
+t.test("every metric gets a start date at the first login", function()
+  local since = CountlessDB.chars[KEY].since
+  for _, m in ipairs(ns.METRICS) do
+    t.eq(since[m.id], 1000, m.id)
+  end
+  t.eq(ns.GetSince(KEY, "deaths"), 1000, "one character")
+end)
+
+t.test("a metric added later starts at the next login; old dates stay", function()
+  table.insert(ns.METRICS, { id = "needRollsWon", kind = "sum", format = "number" })
+  wow.clock = 90000
+  ns.InitCharacter()
+  local since = CountlessDB.chars[KEY].since
+  t.eq(since.needRollsWon, 90000, "new metric")
+  t.eq(since.deaths, 1000, "old metric")
+  table.remove(ns.METRICS)
+end)
+
+t.test("start dates over all characters: earliest and latest", function()
+  CountlessDB.chars["Alt-Forever"] = { name = "Alt", stats = {}, since = { deaths = 500 } }
+  CountlessDB.chars["Old-Forever"] = { name = "Old", stats = {} } -- from before start dates
+  local earliest, latest = ns.GetSince(nil, "deaths")
+  t.eq(earliest, 500, "earliest")
+  t.eq(latest, 1000, "latest")
+  t.eq(ns.GetSince(nil, "unknownMetric"), nil, "never started")
+  t.eq(ns.GetSince("Old-Forever", "deaths"), nil, "character without dates")
+  CountlessDB.chars["Alt-Forever"], CountlessDB.chars["Old-Forever"] = nil, nil
+end)
+
 t.test("a character's existing stats survive a new login", function()
   local logins = stat("logins")
   ns.InitCharacter()

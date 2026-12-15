@@ -117,6 +117,30 @@ function ns.GetStat(charKey, id)
   return total, holder
 end
 
+-- When counting a metric started (a time() value), for the window's "counted since".
+-- charKey = a key of CountlessDB.chars, or nil for all characters: then the earliest start,
+-- and as a second value the latest (later than the first if some characters started later).
+-- nil if no character has started counting it.
+function ns.GetSince(charKey, id)
+  if charKey then
+    local char = CountlessDB.chars[charKey]
+    return char and char.since and char.since[id]
+  end
+  local earliest, latest
+  for _, char in pairs(CountlessDB.chars) do
+    local t = char.since and char.since[id]
+    if t then
+      if earliest == nil or t < earliest then
+        earliest = t
+      end
+      if latest == nil or t > latest then
+        latest = t
+      end
+    end
+  end
+  return earliest, latest
+end
+
 -- Number of names in a "keyed" value (e.g. how many different zones).
 function ns.CountKeys(t)
   local n = 0
