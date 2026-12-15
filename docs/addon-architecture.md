@@ -8,9 +8,10 @@ Counts everything your character does, from jumps to /roll results.
 |---|---|
 | `Database.lua` | SavedVariables defaults and migration (`ns.InitDB`), this character's entry (`ns.InitCharacter`, `ns.RemoveCharacter`). No UI. |
 | `Metrics.lua` | The list of metrics (`ns.METRICS`), changing stats (`ns.Add`, `ns.SetMax`, `ns.AddKeyed`) and reading them for one or all characters (`ns.GetStat`, `ns.GetSince`). No events, no UI. |
-| `UI.lua` | Formatting and frame helpers (`ns.FormatMoney`, `ns.CreateButton`, ...). |
+| `UI.lua` | Formatting (`ns.FormatCoins`, `ns.FormatNumber`, `ns.FormatDuration`, `ns.FormatDate`, `ns.ClassColored`) and frame helpers (`ns.CreateButton`, ...). |
 | `Core.lua` | Event frame, `ADDON_LOADED`, `/countless` command. |
 | `Tracker.lua` | Counting: one event frame, one handler per game event. |
+| `Window.lua` | The stats window (`ns.ToggleWindow`): character picker and Remove button on top, categories on the left, scrolling rows of stats on the right, tooltips with top names and "Counted since". Built on first open. |
 | `Broker.lua` | Minimap button and LibDataBroker data source (Titan Panel). Needs `libs/`. |
 
 All addon state lives in the shared namespace `ns` (the second value of `...`).
@@ -18,6 +19,7 @@ All addon state lives in the shared namespace `ns` (the second value of `...`).
 ## SavedVariables
 
 - `CountlessDB` (account): `schemaVersion`, `settings.debugMode`, `settings.minimap` (LibDBIcon),
+  `settings.window` (window position: `point`, `relativePoint`, `x`, `y`),
   `chars["Name-Realm"] = { name, realm, class, level, stats, since }`. Every character's stats
   live here so the window can show any character or all of them. `stats[id]` is a number, or
   `{ [name] = count }` for "keyed" metrics (zones, instances). `since[id]` is when the
@@ -51,10 +53,18 @@ Values that can be secret on Forever (money, XP, zone and instance names) go thr
 ## Globals
 
 `CountlessDB`, `CountlessCharDB`, `SLASH_COUNTLESS1`, `SLASH_COUNTLESS2`. Listed in `.luacheckrc`.
+Named frames (globals made by `CreateFrame`): `CountlessWindow` (in `UISpecialFrames`, so
+Escape closes it) and `CountlessWindowScrollFrame` (older scroll templates need a name).
+
+## Window refresh
+
+The window redraws when it opens, on every category or character switch, and once a second
+while it's open (`C_Timer.After` loop, stopped when it closes), so session time and gold stay
+current. Each redraw first adds the session time so far (`ns.FlushSession`). Nothing in
+`Tracker.lua` knows about the window.
 
 ## Known issues
 
-- Stats are collected but not shown yet: the window comes next (`docs/roadmap.md`).
 - Session time is added at logout and `/reload`. After a crash, the time since the last of
   those is lost.
 - A `/reload` during combat loses that fight (its start time is gone).

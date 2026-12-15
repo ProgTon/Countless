@@ -20,16 +20,54 @@ function ns.FormatMoney(copper)
   return str .. (copper % 100) .. "c"
 end
 
-function ns.FormatTime(sec)
-  if not sec or sec <= 0 then
-    return "unknown"
+-- Money with the game's coin icons; plain "1g 2s 3c" where those aren't available.
+function ns.FormatCoins(copper)
+  copper = math.floor(copper + 0.5)
+  if C_CurrencyInfo and C_CurrencyInfo.GetCoinTextureString and copper >= 0 then
+    return C_CurrencyInfo.GetCoinTextureString(copper)
   end
-  sec = math.floor(sec + 0.5)
-  local m, s = math.floor(sec / 60), sec % 60
-  if m > 0 then
-    return m .. "m " .. s .. "s"
+  return ns.FormatMoney(copper)
+end
+
+-- 1234567 -> "1,234,567" (the game's separator where available).
+function ns.FormatNumber(n)
+  n = math.floor(n + 0.5)
+  if BreakUpLargeNumbers then
+    return BreakUpLargeNumbers(n)
+  end
+  local s = tostring(math.abs(n))
+  local formatted = s:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")
+  return (n < 0 and "-" or "") .. formatted
+end
+
+-- Seconds -> "2d 3h 14m", "3h 14m", "14m 5s" or "5s".
+function ns.FormatDuration(sec)
+  sec = math.max(0, math.floor(sec + 0.5))
+  local d, h = math.floor(sec / 86400), math.floor(sec % 86400 / 3600)
+  local m, s = math.floor(sec % 3600 / 60), sec % 60
+  if d > 0 then
+    return string.format("%dd %dh %dm", d, h, m)
+  elseif h > 0 then
+    return string.format("%dh %dm", h, m)
+  elseif m > 0 then
+    return string.format("%dm %ds", m, s)
   end
   return s .. "s"
+end
+
+-- A time() value -> "15 Dec 2026, 20:53".
+function ns.FormatDate(t)
+  return date("%d %b %Y, %H:%M", t)
+end
+
+-- "|cffrrggbbName|r" in the class colour, or the plain name if the class isn't known.
+function ns.ClassColored(name, classFile)
+  local color = classFile and C_ClassColor and C_ClassColor.GetClassColor(classFile)
+  if not color then
+    return name
+  end
+  local r, g, b = math.floor(color.r * 255), math.floor(color.g * 255), math.floor(color.b * 255)
+  return string.format("|cff%02x%02x%02x%s|r", r, g, b, name)
 end
 
 -- XML templates aren't in the ForeverAPI reference, so only use one the client says it has.

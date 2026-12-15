@@ -26,7 +26,7 @@ ive rolled 77. The more metrics, the better."
 
 1. ~~Which metrics first?~~ The ★ batch, see decisions (2026-12-15).
 2. ~~Account-wide or per character?~~ Both, see decisions (2026-12-15).
-3. **How are stats shown?** A window, the minimap/Titan tooltip, chat, or all three.
+3. **How are stats shown?** The window is built. Also the minimap/Titan tooltip or chat?
 4. **Distance travelled:** track it too, or leave it to Azeroth Odometer (CurseForge)?
 5. **Blizzard's own statistics:** Forever has the statistics API (26 categories in the probe).
    If the Statistics tab is populated in game, show those too (lifetime numbers from before
@@ -36,18 +36,29 @@ ive rolled 77. The more metrics, the better."
 
 1. In game: the checks under "Needs in-game verification" in `docs/metrics-catalogue.md`.
    Copy-paste commands for each are in `docs/in-game-checks.md`; start with the Statistics tab
-   and the damage meter. Also check that the first-step metrics count right (below).
-2. The window (Statistics-style, character picker, remove a character), reading `ns.GetStat`.
-3. The rest of the ★ batch, once the checks are answered: jumps, flights, gold looted, items
+   and the damage meter. Also check that the first-step metrics count right, and the window
+   (below).
+2. The rest of the ★ batch, once the checks are answered: jumps, flights, gold looted, items
    looted, profession skill-ups, damage meter stats, `/roll` results, emotes, played time.
 
 ## First step of the ★ batch (done, needs in-game testing)
 
 Counted now (`Tracker.lua`): logins, reloads, level-ups, XP, gold earned/spent, most gold owned,
 zone changes, zones visited, fights, time in combat, deaths, quests accepted/completed,
-instances entered, time logged in, longest session. Until the window exists, see them with
-`/dump CountlessDB.chars`. Unverified in game:
+instances entered, time logged in, longest session. Unverified in game:
 
 - `PLAYER_XP_UPDATE` after a level-up: does `UnitXP` already hold the new level's XP?
 - `PLAYER_DEAD` fires once per death, not again at login while dead.
 - `GetZoneText` and `GetInstanceInfo` names are filled in at `PLAYER_ENTERING_WORLD`.
+
+## Stats window (done, needs in-game testing)
+
+`Window.lua`, opened by `/cl` or the minimap button. Unverified in game:
+
+- Escape closes it (`UISpecialFrames` isn't in the ForeverAPI reference).
+- The `UIPanelCloseButton` and `UIPanelScrollFrameTemplate` templates exist; without them it
+  falls back to an "X" button and mouse-wheel scrolling.
+- Coin icons (`C_CurrencyInfo.GetCoinTextureString`), class colours, the font objects
+  (`GameFontNormalLarge`, `GameFontNormal`, `GameFontHighlightSmall`), and the layout overall.
+- The reference marks widget methods such as `Show`, `SetSize` and `EnableMouse` "protected".
+  That can only mean on secure frames (every addon calls `Show`); the window's frames aren't.
