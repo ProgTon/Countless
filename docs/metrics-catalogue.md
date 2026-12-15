@@ -242,6 +242,8 @@ meter), deaths, quests accepted and completed, profession skill-ups, instances e
 
 ## Needs in-game verification
 
+Commands to run for each: `docs/in-game-checks.md`.
+
 1. Blizzard's statistics: is the Statistics tab populated? (`/dump GetStatistic(60)`)
 2. `hooksecurefunc("JumpOrAscendStart")` fires once per jump key press; how to skip swimming,
    flying and mid-air presses.

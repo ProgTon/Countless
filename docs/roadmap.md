@@ -33,6 +33,7 @@ ive rolled 77. The more metrics, the better."
 
 ## Next
 
-1. In game: the checks under "Needs in-game verification" in `docs/metrics-catalogue.md`,
-   starting with the Statistics tab and the damage meter.
+1. In game: the checks under "Needs in-game verification" in `docs/metrics-catalogue.md`.
+   Copy-paste commands for each are in `docs/in-game-checks.md`; start with the Statistics tab
+   and the damage meter.
 2. Pick the first batch (open question 1), then design the data layout and the window.
