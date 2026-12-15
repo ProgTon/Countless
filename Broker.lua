@@ -1,7 +1,7 @@
 -- Minimap button and display-addon support (Titan Panel, ChocolateBar, ...) through
 -- LibDataBroker-1.1 and LibDBIcon-1.0. The libraries are fetched by the CurseForge packager
 -- (.pkgmeta externals); without them (e.g. a plain copy of the repo) this file does nothing.
--- From SmartFlight, where it is tested in game on WoW Forever.
+-- Tested in game on WoW Forever: the minimap button and Titan Panel work.
 local _, ns = ...
 
 local NAME = "Countless"

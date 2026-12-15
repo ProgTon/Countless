@@ -1,5 +1,5 @@
 -- Shared UI helpers: formatting and frame building. Loaded before Core.lua.
--- Copied from SmartFlight; delete what this addon doesn't use.
+-- Delete what this addon doesn't use.
 local _, ns = ...
 
 function ns.FormatMoney(copper)
