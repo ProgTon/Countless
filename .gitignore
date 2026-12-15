@@ -1,0 +1,14 @@
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Libraries fetched by the packager (.pkgmeta externals) and its local build output
+libs/
+.release/
+
+# Local / temporary
+*.bak
+*.tmp
