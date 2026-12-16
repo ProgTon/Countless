@@ -4,6 +4,11 @@ All notable changes to **Countless** are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- Level-ups shows a lifetime number for every character: its level − 1, with the WoW logo. The
+  tooltip gives Countless's own count too.
+
 ### Fixed
 
 - A death is counted once. Logging in or reloading while dead no longer counts it again.
