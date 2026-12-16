@@ -94,6 +94,14 @@ local function UpdatePlayed()
   CountlessCharDB.playedAt = now -- when sessionTime was last brought up to date
 end
 
+-- Forgets the counted death (CountlessCharDB.dead) once the character is alive again.
+-- PLAYER_ALIVE also fires on releasing to a ghost, which is still dead.
+local function TrackAlive()
+  if not UnitIsDeadOrGhost("player") then
+    CountlessCharDB.dead = nil
+  end
+end
+
 -- Adds the session time not yet counted to sessionTime, and updates the longest session.
 -- Called on PLAYER_LOGOUT (which also fires on /reload); the window can call it before showing.
 function ns.FlushSession()
@@ -141,6 +149,7 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
   end
   TrackZone()
   TrackInstance()
+  TrackAlive()
   if isInitialLogin or isReloadingUi then
     -- The game's statistics may arrive from the server a little after login.
     C_Timer.After(5, ns.ReadGameStats)
@@ -214,9 +223,17 @@ function handlers.LOSS_OF_CONTROL_ADDED(unit)
   end
 end
 
+-- Counts a death once. The game also sends PLAYER_DEAD when a dead character logs in or
+-- reloads, so CountlessCharDB.dead remembers that this death was counted until the character
+-- is alive again.
 function handlers.PLAYER_DEAD()
-  ns.Add("deaths")
+  local state = CountlessCharDB
+  if state.dead then
+    return
+  end
+  state.dead = true
   died = true
+  ns.Add("deaths")
   if IsInInstance() then
     ns.Add("instanceDeaths")
   end
@@ -235,6 +252,7 @@ function handlers.PLAYER_ALIVE()
       ns.Add("spiritReleases")
     end
   end
+  TrackAlive()
 end
 
 function handlers.RESURRECT_REQUEST()
@@ -336,6 +354,8 @@ local function OnRollOnLoot(_, rollType)
     ns.Add(id)
   end
 end
+
+handlers.PLAYER_UNGHOST = TrackAlive
 
 function handlers.QUEST_ACCEPTED()
   ns.Add("questsAccepted")

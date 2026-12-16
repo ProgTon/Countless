@@ -17,11 +17,15 @@ local game = {
   inInstance = false,
   instanceName = "",
   instanceID = 0,
+  dead = false, -- dead or a ghost
   mounted = false,
   onTaxi = false,
   ghost = false,
   honorKills = 0,
 }
+function UnitIsDeadOrGhost()
+  return game.dead
+end
 function IsMounted()
   return game.mounted
 end

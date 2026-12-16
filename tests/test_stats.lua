@@ -100,6 +100,7 @@ t.test("fights and time in combat", function()
 end)
 
 t.test("deaths and quests", function()
+  game.dead = true
   wow.fire("PLAYER_DEAD")
   wow.fire("QUEST_ACCEPTED", 123)
   wow.fire("QUEST_ACCEPTED", 124)
@@ -107,6 +108,30 @@ t.test("deaths and quests", function()
   t.eq(stat("deaths"), 1, "deaths")
   t.eq(stat("questsAccepted"), 2, "accepted")
   t.eq(stat("questsCompleted"), 1, "completed")
+end)
+
+t.test("a death counts once: not again on login, reload or release while dead", function()
+  -- A login or /reload while dead: the game sends PLAYER_DEAD again. (CountlessCharDB is kept
+  -- over a logout, so a /reload stands for both.)
+  wow.fire("PLAYER_ENTERING_WORLD", false, true)
+  wow.fire("PLAYER_DEAD")
+  wow.fire("PLAYER_ALIVE") -- released: a ghost, still dead
+  wow.fire("PLAYER_DEAD")
+  t.eq(stat("deaths"), 1, "still one death")
+  game.dead = false
+  wow.fire("PLAYER_UNGHOST")
+  game.dead = true
+  wow.fire("PLAYER_DEAD")
+  t.eq(stat("deaths"), 2, "the next death counts")
+  game.dead = false
+  wow.fire("PLAYER_ALIVE") -- resurrected by a spell
+  wow.fire("PLAYER_ENTERING_WORLD", false, false)
+  game.dead = true
+  wow.fire("PLAYER_DEAD")
+  t.eq(stat("deaths"), 3, "and the one after")
+  game.dead = false
+  wow.fire("PLAYER_ALIVE")
+  CountlessDB.chars[KEY].stats.deaths = 1 -- as before, for the tests below
 end)
 
 t.test("instances: entering counts, a reload inside doesn't", function()
@@ -215,14 +240,18 @@ t.test("deaths: where, and spirit releases", function()
   local deaths = stat("deaths")
   game.zone = "Duskwood"
   wow.fire("PLAYER_ALIVE") -- alive again after the earlier test's death
-  game.ghost = true
+  game.ghost, game.dead = true, true
   wow.fire("PLAYER_ALIVE") -- a ghost without a death seen: nothing
   wow.fire("PLAYER_DEAD")
-  wow.fire("PLAYER_ALIVE")
+  wow.fire("PLAYER_ALIVE") -- released
   wow.fire("PLAYER_ALIVE") -- again: counted once
-  game.ghost = false
+  wow.fire("PLAYER_DEAD") -- sent again on a /reload as a ghost: not a new death
+  game.ghost, game.dead = false, false
+  wow.fire("PLAYER_UNGHOST") -- back at the corpse
   game.inInstance, game.instanceID = true, 36
+  game.dead = true
   wow.fire("PLAYER_DEAD")
+  game.dead = false
   wow.fire("PLAYER_ALIVE") -- resurrected before releasing
   game.inInstance, game.instanceID = false, 0
   t.eq(stat("deaths"), deaths + 2, "deaths")

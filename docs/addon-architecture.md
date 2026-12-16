@@ -48,7 +48,8 @@ uploaded by hand. Change the icon by editing the script and rerunning it, not by
 - `CountlessCharDB` (character): `schemaVersion`, and tracking state that is never shown:
   `session = { start, counted }` (session time across `/reload`), `instanceID` (the instance
   the character is in, so a `/reload` or login inside it isn't a new entry), `playedAt` (when
-  `game.sessionTime` was last brought up to date, so a `/reload` carries it on).
+  `game.sessionTime` was last brought up to date, so a `/reload` carries it on), `dead` (this death
+  is counted; the game sends `PLAYER_DEAD` again on a login or `/reload` while dead).
 
 Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the layout changes.
 
@@ -67,7 +68,8 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 | `PLAYER_MONEY` | `Tracker.lua` | Gold earned, spent, most owned (`GetMoney` difference). |
 | `ZONE_CHANGED_NEW_AREA` | `Tracker.lua` | Zone changes, zones visited (`GetZoneText`). |
 | `PLAYER_REGEN_DISABLED` / `_ENABLED` | `Tracker.lua` | Fights, time in combat. |
-| `PLAYER_DEAD` | `Tracker.lua` | Deaths. |
+| `PLAYER_DEAD` | `Tracker.lua` | Deaths, once per death (`CountlessCharDB.dead`). |
+| `PLAYER_ALIVE`, `PLAYER_UNGHOST` | `Tracker.lua` | Alive again: the next `PLAYER_DEAD` is a new death. |
 | `QUEST_ACCEPTED`, `QUEST_TURNED_IN` | `Tracker.lua` | Quests accepted and completed. |
 | `PLAYER_ENTERING_WORLD` (neither flag) | `Tracker.lua` | Loading screens. |
 | `PLAYER_EQUIPMENT_CHANGED`, `LEARNED_SPELL_IN_SKILL_LINE`, `BARBER_SHOP_OPEN`, `HEARTHSTONE_BOUND`, `SCREENSHOT_SUCCEEDED`, `PLAYER_CAMPING` | `Tracker.lua` | Character counters, one per event. |
