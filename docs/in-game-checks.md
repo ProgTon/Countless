@@ -181,8 +181,8 @@ The numbered list the owner tests on `feat/game-statistics`. Build 71427.
 | 32 | WoW logo after the names of game values only, not after Countless's own (e.g. Logins) | open |
 | 33 | Deaths tooltip: lifetime from the game, plus Countless's own count and since when | open |
 | 34 | Dungeons and raids → "Different bosses killed": the tooltip lists the bosses | open |
-| 35 | Log in: no /played line in chat, no Lua error or taint warning | open |
-| 36 | Time → "Time logged in" matches `/played` total (with the WoW logo; tooltip "from /played" and Countless's own count), and ticks up while the window is open | open |
+| 35 | Log in: one /played line in chat, no Lua error; `/reload` prints none | open |
+| 36 | Time → "Time logged in" matches `/played` total (with the WoW logo; tooltip "from /played" and Countless's own count), and ticks up while the window is open and after a `/reload` | open |
 | 37 | Type `/played` after login: it prints as usual | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests

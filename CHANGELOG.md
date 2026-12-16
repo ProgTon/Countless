@@ -25,4 +25,4 @@ All notable changes to **Countless** are documented in this file.
   count is in the tooltip. A small World of Warcraft logo marks every value that comes from the
   game.
 - "Time logged in" shows each character's full /played time once you've logged into it with
-  Countless, read quietly at login (no /played line in chat). Typing `/played` still works.
+  Countless. It's read at login, so the /played line shows in chat once per login.

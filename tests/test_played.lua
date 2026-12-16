@@ -1,5 +1,5 @@
--- Time logged in from /played: asking quietly at login, the chat frames muted only for our own
--- request, and the window showing the total. Run from the repo root:
+-- Time logged in from /played: asked once per login, chat frames left alone, carried over a
+-- /reload, and the window showing the total. Run from the repo root:
 --   lua5.1 tests/test_played.lua
 local wow = dofile("../wow-addon-kit/testing/wowstub.lua")
 local t = wow.runner()
@@ -13,33 +13,32 @@ chat:RegisterEvent("TIME_PLAYED_MSG")
 chat:SetScript("OnEvent", function(_, _, total)
   printed[#printed + 1] = total
 end)
--- Another addon's event frame: not a chat frame, so never muted.
-local other = CreateFrame("Frame")
-other.AddMessage = false -- the stub gives every frame every method; a real Frame has none
-local otherGot = 0
-other:RegisterEvent("TIME_PLAYED_MSG")
-other:SetScript("OnEvent", function()
-  otherGot = otherGot + 1
-end)
 local requests = 0
 function RequestTimePlayed()
   requests = requests + 1
 end
-function GetFramesRegisteredForEvent(event)
-  local list = {}
-  for _, f in ipairs(wow.frames) do
-    if f.events[event] then
-      list[#list + 1] = f
-    end
-  end
-  return unpack(list)
-end
-
 wow.clock = 1000
 local ns = wow.loadAddon("Countless")
 wow.fire("ADDON_LOADED", "Countless")
 wow.fire("PLAYER_LOGIN")
 wow.fire("PLAYER_ENTERING_WORLD", true, false)
+
+-- A /reload (or with login = true, logging out and in again): the old Lua state's frames go
+-- quiet, the addon loads fresh on the same SavedVariables.
+local function reload(login)
+  if not login then -- a login's logout is fired by the test, at the time it happened
+    wow.fire("PLAYER_LOGOUT")
+  end
+  for _, f in ipairs(wow.frames) do
+    if f ~= chat then
+      f:UnregisterAllEvents()
+    end
+  end
+  ns = wow.loadAddon("Countless")
+  wow.fire("ADDON_LOADED", "Countless")
+  wow.fire("PLAYER_LOGIN")
+  wow.fire("PLAYER_ENTERING_WORLD", login == true, not login)
+end
 
 -- Through ns.charKey, so the tests don't depend on how characters are keyed.
 local KEY = ns.charKey
@@ -47,21 +46,18 @@ local function char()
   return CountlessDB.chars[KEY]
 end
 
-t.test("login asks for /played without printing it", function()
+t.test("login asks for /played; chat frames are left alone", function()
   t.eq(requests, 1, "asked once")
-  t.eq(chat:IsEventRegistered("TIME_PLAYED_MSG"), false, "chat muted while the request is out")
+  t.eq(chat:IsEventRegistered("TIME_PLAYED_MSG"), true, "chat still listens")
   wow.fire("TIME_PLAYED_MSG", 360000, 3600)
-  t.eq(#printed, 0, "not printed")
-  t.eq(otherGot, 1, "other addons still get it")
+  t.eq(#printed, 1, "printed by the chat")
   t.eq(char().game.sessionTime, 360000, "total stored")
-  C_Timer.RunPending() -- the unmute (and the 5 s statistics read, and the timeout)
-  t.eq(chat:IsEventRegistered("TIME_PLAYED_MSG"), true, "chat listens again")
 end)
 
-t.test("a /played the player types still prints and updates the total", function()
+t.test("a /played the player types prints and updates the total", function()
   wow.clock = 1100
   wow.fire("TIME_PLAYED_MSG", 360100, 3700)
-  t.eq(#printed, 1, "printed")
+  t.eq(#printed, 2, "printed")
   t.eq(char().game.sessionTime, 360100, "updated")
 end)
 
@@ -81,17 +77,17 @@ t.test("reading the game's statistics doesn't erase it", function()
   t.eq(char().game.sessionTime, 360400, "kept")
 end)
 
-t.test("a /reload asks again; the answer never arrives: chat comes back after the timeout", function()
-  wow.fire("PLAYER_ENTERING_WORLD", false, true)
-  t.eq(requests, 2, "asked again")
-  t.eq(chat:IsEventRegistered("TIME_PLAYED_MSG"), false, "muted")
-  C_Timer.RunPending()
-  t.eq(chat:IsEventRegistered("TIME_PLAYED_MSG"), true, "unmuted by the timeout")
+t.test("a /reload doesn't ask again; the saved total carries on", function()
+  reload() -- at 1400
+  t.eq(requests, 1, "not asked")
+  wow.clock = 1450
+  ns.FlushSession()
+  t.eq(char().game.sessionTime, 360450, "saved total + time since it was saved")
 end)
 
 t.test("other loading screens don't ask", function()
   wow.fire("PLAYER_ENTERING_WORLD", false, false)
-  t.eq(requests, 2, "not asked")
+  t.eq(requests, 1, "not asked")
 end)
 
 t.test("logout adds the time since the total arrived", function()
@@ -100,13 +96,23 @@ t.test("logout adds the time since the total arrived", function()
   t.eq(char().game.sessionTime, 360500, "up to logout")
 end)
 
+t.test("a /reload after a login without an answer doesn't carry an old total", function()
+  wow.clock = 9000
+  reload(true) -- log out and in again; no answer this time
+  t.eq(requests, 2, "asked")
+  wow.clock = 9100
+  reload()
+  wow.clock = 9200
+  ns.FlushSession()
+  t.eq(char().game.sessionTime, 360500, "old total kept as it was, not grown by the time offline")
+end)
+
 t.test("a secret total is skipped", function()
   _G.issecretvalue = function()
     return true
   end
   wow.fire("TIME_PLAYED_MSG", 1, 1)
   _G.issecretvalue = nil
-  wow.clock = 1500
   ns.FlushSession()
   t.eq(char().game.sessionTime, 360500, "unchanged")
 end)

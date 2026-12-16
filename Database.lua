@@ -18,6 +18,7 @@
 --   session = { start = time(), counted = seconds already added to sessionTime }
 --   instanceID = the instance the character is in (nil outside), so a /reload or a login
 --     inside the same instance isn't counted as entering it again
+--   playedAt = time() the /played total (game.sessionTime) was last brought up to date
 local _, ns = ...
 
 ns.SCHEMA_VERSION = 1
