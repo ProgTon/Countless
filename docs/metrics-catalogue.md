@@ -58,7 +58,8 @@ profession skills. The rest read `--`. List with IDs: `docs/game-statistics.md`.
 ## Metrics by category
 
 Categories follow the Statistics view the owner likes (categories on the left, sections with
-right-aligned values). ★ = suggested for the first batch.
+right-aligned values). ★ = the first batch. Everything else is planned too, in the batches in
+`docs/roadmap.md` (owner, 2026-12-16: track everything that can be tracked cheaply).
 
 ### Character
 
@@ -116,7 +117,8 @@ right-aligned values). ★ = suggested for the first batch.
 | Mounts summoned | `PLAYER_MOUNT_DISPLAY_CHANGED` + `IsMounted` | ✅ | Rare | |
 | Time mounted / swimming | `IsMounted` / `IsSwimming` on movement start/stop | ✅ | Very frequent | `PLAYER_STARTED_MOVING` fired 106,085 times in the probe. |
 | Hearthstone uses | `UNIT_SPELLCAST_SUCCEEDED` ("player", spell 8690) | ✅ 🎮 | Frequent | Spell ID unverified on Forever; spell IDs can be secret. |
-| Distance travelled | `UnitPosition` sampled while moving (`C_Timer.NewTicker`) | ✅ 🎮 | Polling | Map restrictions; nil in instances. Or leave to Azeroth Odometer (roadmap question 4). |
+| Distance travelled | `UnitPosition` sampled while moving (`C_Timer.NewTicker`) | ✅ 🎮 | Polling | Map restrictions; nil in instances. Planned (roadmap, batch F). |
+| Steps (estimated) | distance on foot ÷ a stride length, from the same `UnitPosition` samples; only while not mounted, flying, on a taxi or swimming | ✅ 🎮 | Polling | No step event exists. Depends on distance tracking. Planned (roadmap, batch F). |
 
 ### Combat
 

@@ -26,6 +26,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-16 | **Every stat row expands to each character's value, in every view**, highest first, the viewed character highlighted. For comparing characters without switching to "All characters". |
 | 2026-12-16 | **Characters are saved by GUID, and shown by first name + surname and realm**: characters with the same first name overwrote each other. GUID so a recreated character with a deleted one's name starts fresh. Old entries go to the first character with that first name to log in; already mixed stats can't be split. |
 | 2026-12-16 | **Time logged in comes from /played** where the character has logged in since: asked once per login (the /played line shows in chat; muting it broke a typed /played in game), shown like a game statistic with Countless's own count in the tooltip. |
+| 2026-12-16 | **Track everything Countless can track cheaply, even when other addons already track it** (owner: "we should track everything, even if other addons also track it"). Every metric in `docs/metrics-catalogue.md` is planned, not just the ★ batch; distance travelled included (Azeroth Odometer is no reason to skip it). Performance still comes first: a metric that can only be counted on very frequent events or by polling waits until a cheap way is found. |
 | 2026-12-15 | **Icon: an open ledger with a bar chart and a quill**, painted like the game's icons (`tools/icon/draw_icon.py`). Needs in game: the TGA loads, and the AddOns list shows `## IconTexture`. CurseForge image to upload: `docs/images/icon-curseforge.png`. |
 
 ## Open questions
@@ -33,7 +34,8 @@ ive rolled 77. The more metrics, the better."
 1. ~~Which metrics first?~~ The ★ batch, see decisions (2026-12-15).
 2. ~~Account-wide or per character?~~ Both, see decisions (2026-12-15).
 3. **How are stats shown?** The window is built. Also the minimap/Titan tooltip or chat?
-4. **Distance travelled:** track it too, or leave it to Azeroth Odometer (CurseForge)?
+4. ~~Distance travelled: track it too, or leave it to Azeroth Odometer?~~ Track it, see decisions
+   (2026-12-16). Needs in-game check 7 (`UnitPosition`) first.
 5. **Blizzard's own statistics:** answered in game (build 71427): 52 of 197 have values on one
    character, including kills and killing blows that addons can't count, and lifetime numbers
    from before Countless was installed (`docs/game-statistics.md`). Decided: shown in the
@@ -45,10 +47,70 @@ ive rolled 77. The more metrics, the better."
    Copy-paste commands for each are in `docs/in-game-checks.md`. The build and the Statistics
    tab are done; next the damage meter. Also check that the first-step metrics count right, and
    the window (below).
-2. The rest of the ★ batch, once the checks are answered: jumps, items looted, profession
-   skill-ups, damage meter stats, `/roll` results, emotes. (Played time is done, see below.) (Flights and gold looted
-   now come from the game's statistics.)
-3. Check the game's statistics in Countless (below).
+2. Check the game's statistics in Countless (below).
+3. The rest of the catalogue, in the batches below. Proposed order, waiting for the owner's
+   approval before building starts. 🎮 = needs an in-game check before it's built.
+
+### Batch A: rest of the ★ batch (waits on checks)
+
+Jumps 🎮 (check 2), items looted by quality 🎮 (check 3), profession skill-ups, damage done,
+healing and absorbs, damage taken and avoidable damage taken 🎮 (check 6), `/roll` results with
+rolls of 77 and highest/lowest 🎮 (checks 3, 4), emotes per emote.
+
+### Batch B: rare-event counters (no checks needed)
+
+One event each, rare, plain counters. Can be built now, in parallel with the checks.
+
+- Character: loading screens, gear changes, spells learned, barber shop visits, hearthstone
+  bound, screenshots.
+- Loot: loot windows opened, need/greed/pass rolls, containers opened, currency gained.
+- Travel: mounts summoned.
+- Combat: boss encounters and kills, honorable kills, times crowd-controlled, longest fight.
+- Deaths: deaths per zone and in instances, spirit releases and resurrections.
+- Dungeons: dungeon finder groups, ready checks.
+- Social: groups joined/left, party invites received, trades, whispers received.
+- Time: logouts via `/camp`.
+
+### Batch C: timers and where the gold goes (no checks needed)
+
+Start/stop timers and money diffs around rare events.
+
+- Time: per level, on flights, dead, AFK, resting, in instances, mounted (from
+  `PLAYER_MOUNT_DISPLAY_CHANGED`, not movement events).
+- Wealth: gold from/spent at vendors, on repairs (🆕 hook), on flights (🆕), from quests, from
+  mail and the auction house, traded; average gold per day.
+- Deaths: times durability was lost.
+
+### Batch D: damage meter extras (after batch A's damage meter stats)
+
+Same one read per fight on `PLAYER_REGEN_ENABLED`, more types: interrupts, dispels, top spell,
+overkill damage, enemies damaged by name (capped table), group members' deaths seen. 🎮 check 6.
+
+### Batch E: busier events and message parsing
+
+Frequent events (return early, allocate nothing) or chat messages that need a global-string
+check.
+
+- Frequent, no check: subzones discovered, items used, messages said/yelled/whispered (count
+  only), items crafted (own only), spells cast, targets selected.
+- 🎮 checks needed: reputation changes (faction message format), kills that gave XP (XP
+  message format), duels won (winner text), items destroyed, quests abandoned, times sat down,
+  fish/herbs/ore gathered, hearthstone uses (spell ID, check 5). Quests abandoned and
+  hearthstone uses already show the game's lifetime number; Countless's own count goes in the
+  tooltip.
+
+### Batch F: distance travelled and steps
+
+`UnitPosition` sampled with `C_Timer` only while moving. Steps (estimated): distance on foot
+divided by a stride length, counted only when not mounted, flying, on a taxi or swimming (there's
+no step event). 🎮 check 7 (map restrictions, nil in
+instances). Last, because it's the only metric that polls: measure the cost in game before
+release.
+
+### Not planned yet
+
+- Time swimming: only countable from movement events (`PLAYER_STARTED_MOVING` fired 106,085
+  times in the probe) or polling. Revisit if a cheap event turns up.
 
 ## Time logged in from /played (done, needs in-game testing)
 
