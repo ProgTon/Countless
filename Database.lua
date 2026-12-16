@@ -85,11 +85,11 @@ local function PlayerName()
   return first, first
 end
 
--- The character's ruleset, read from the game rules, named like the game's ruleset choice
--- screen: "Roleplay PvP", "PvP", "Roleplay", or "Normal" when none of those is active (Normal
--- and PvP confirmed in game 2026-12-16; the PvP rule was true on a PvP character)
--- ("Hardcore" too, though Forever offers none yet) (seen in game 2026-12-16 on a Normal realm: hardcore,
--- PvP and RP rules all false). nil if the game rules can't be read.
+-- The character's ruleset, read from the game rules and named like the game's ruleset choice
+-- screen: "Roleplay PvP", "PvP", "Roleplay", or "Normal" when none of those is active
+-- ("Hardcore" too, though Forever offers none yet). Seen in game 2026-12-16: on Normal the
+-- hardcore, PvP and RP rules were all false; on PvP only the PvP rule was true. nil if the game
+-- rules can't be read.
 function ns.Ruleset()
   local rules = C_GameRules
   local gameRule = Enum and Enum.GameRule
