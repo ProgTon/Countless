@@ -41,7 +41,8 @@ wow.fire("ADDON_LOADED", "Countless")
 wow.fire("PLAYER_LOGIN")
 wow.fire("PLAYER_ENTERING_WORLD", true, false)
 
-local KEY = "Prixzy-Forever"
+-- Through ns.charKey, so the tests don't depend on how characters are keyed.
+local KEY = ns.charKey
 local function char()
   return CountlessDB.chars[KEY]
 end
