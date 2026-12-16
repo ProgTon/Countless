@@ -11,6 +11,10 @@ local TOP = 66 -- below the title and the character picker
 local LEFT_WIDTH = 190
 local ROW_HEIGHT = 24 -- stat rows, like the game's
 local MENU_ROW_HEIGHT = 20
+-- The character picker grows with its text, up to where the window title starts; longer names
+-- are cut off with "...". The menu grows with its widest row.
+local PICKER_MIN_WIDTH, PICKER_MAX_WIDTH, PICKER_PADDING = 200, 270, 30
+local MENU_MIN_WIDTH = 260
 local CHILD_INDENT = 34 -- a character's row under an expanded stat
 local TOOLTIP_TOP = 10 -- names shown in a "keyed" stat's tooltip
 local GREY = "|cff888888"
@@ -434,17 +438,42 @@ local function RefreshStats()
   content:SetHeight(math.max(1, n * ROW_HEIGHT))
 end
 
+-- The width a font string needs for its text on one line, or nil if the client can't say.
+local function TextWidth(fontString)
+  if not fontString then
+    return nil
+  end
+  for _, method in ipairs({ "GetUnboundedStringWidth", "GetStringWidth" }) do
+    local width = fontString[method] and fontString[method](fontString)
+    if type(width) == "number" and width > 0 then
+      return width
+    end
+  end
+  return nil
+end
+
+-- Sets the picker's text and fits the button to it (see PICKER_MAX_WIDTH).
+local function SetPickerText(text)
+  pickerButton:SetText(text)
+  local fontString = pickerButton:GetFontString()
+  local needed = TextWidth(fontString)
+  if not needed then
+    return
+  end
+  local width = math.min(PICKER_MAX_WIDTH, math.max(PICKER_MIN_WIDTH, needed + PICKER_PADDING))
+  pickerButton:SetWidth(width)
+  fontString:SetWidth(width - PICKER_PADDING + 10)
+  fontString:SetWordWrap(false)
+end
+
 local function RefreshHeader()
   local text
   if selectedChar == false then
     text = "All characters"
   else
     text = CountlessDB.chars[selectedChar] and CharacterName(selectedChar) or "?"
-    if selectedChar == ns.charKey then
-      text = text .. " " .. GREY .. "(this character)|r"
-    end
   end
-  pickerButton:SetText(text)
+  SetPickerText(text)
   removeButton:SetShown(selectedChar ~= false and selectedChar ~= ns.charKey)
   removeButton:SetText(removeArmed and "Click again to remove" or "Remove character")
   for i, button in ipairs(categoryButtons) do
@@ -496,6 +525,7 @@ end
 
 local function ShowMenu()
   local entries = MenuEntries()
+  local widest = 0
   for i, key in ipairs(entries) do
     local button = menuButtons[i]
     if not button then
@@ -519,10 +549,15 @@ local function ShowMenu()
     else
       local char = CountlessDB.chars[key]
       local details = (char.realm or "") .. (char.level and ", level " .. char.level or "")
+      if key == ns.charKey then
+        details = details .. ", this character"
+      end
       button.text:SetText(CharacterName(key) .. " " .. GREY .. details .. "|r")
     end
     button:Show()
+    widest = math.max(widest, TextWidth(button.text) or 0)
   end
+  menu:SetWidth(math.max(MENU_MIN_WIDTH, widest + 24))
   for i = #entries + 1, #menuButtons do
     menuButtons[i]:Hide()
   end
@@ -757,7 +792,7 @@ local function CreateWindow()
   removeButton:SetPoint("TOPRIGHT", window, "TOPRIGHT", -INSET - 8, -35)
 
   menu = ns.CreateBackdropFrame(nil, window)
-  menu:SetWidth(260)
+  menu:SetWidth(MENU_MIN_WIDTH)
   menu:SetPoint("TOPLEFT", pickerButton, "BOTTOMLEFT", 0, -2)
   menu:SetFrameStrata("FULLSCREEN_DIALOG")
   menu:EnableMouse(true)

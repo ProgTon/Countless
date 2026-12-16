@@ -105,7 +105,7 @@ t.test("the first category shows this character's stats", function()
   t.eq(value("Logins"), "1", "logins")
   t.eq(value("UI reloads"), "0", "never counted shows 0")
   t.eq(parts.picker:GetText():find("Prixzy", 1, true) ~= nil, true, "picker shows the character")
-  t.eq(parts.picker:GetText():find("this character", 1, true) ~= nil, true, "marked as this one")
+  t.eq(parts.picker:GetText(), ns.ClassColored("Prixzy Ashveil", "MAGE") .. " |cff888888(Normal)|r", "name and ruleset")
   t.eq(parts.removeButton:IsShown(), false, "can't remove this character")
 end)
 
@@ -159,6 +159,7 @@ t.test("all characters: summed, records with their holder", function()
   click(parts.picker)
   t.eq(parts.menu:IsShown(), true, "menu open")
   t.eq(parts.menuButtons[1].key, KEY, "this character first")
+  t.eq(parts.menuButtons[1].text:GetText():find("this character", 1, true) ~= nil, true, "marked in the menu")
   t.eq(parts.menuButtons[2].key, "Alt-Forever", "then the others")
   t.eq(parts.menuButtons[3].key, false, "then all characters")
   t.eq(parts.menuButtons[2].text:GetText(), "Alt |cff888888Forever, level 20|r", "name, realm, level")
@@ -272,6 +273,44 @@ t.test("namesakes are told apart by ruleset, and by level on the same one", func
   ns.RefreshWindow()
 end)
 
+t.test("the picker fits its text, up to a limit; the menu fits its widest row", function()
+  local parts = ns.GetWindowParts()
+  local fs = parts.picker:GetFontString()
+  local widths, set = {}, {}
+  parts.picker.SetWidth = function(_, w)
+    widths[#widths + 1] = w
+  end
+  fs.SetWidth = function(_, w)
+    set.text = w
+  end
+  fs.GetStringWidth = function()
+    return 150
+  end
+  ns.RefreshWindow()
+  t.eq(widths[#widths], 200, "short name: the minimum")
+  fs.GetStringWidth = function()
+    return 220
+  end
+  ns.RefreshWindow()
+  t.eq(widths[#widths], 250, "grows with the text")
+  fs.GetStringWidth = function()
+    return 400
+  end
+  ns.RefreshWindow()
+  t.eq(widths[#widths], 270, "stops before the title")
+  t.eq(set.text, 250, "the text is cut off inside the button")
+  parts.picker.SetWidth, fs.SetWidth, fs.GetStringWidth = nil, nil, nil
+
+  local menuWidth
+  parts.menu.SetWidth = function(_, w)
+    menuWidth = w
+  end
+  click(parts.picker)
+  t.eq(menuWidth, 260, "unknown text width: the minimum")
+  click(parts.picker)
+  parts.menu.SetWidth = nil
+end)
+
 t.test("session time is live while the window is open", function()
   local parts = ns.GetWindowParts()
   click(parts.menuButtons[1]) -- back to this character
@@ -305,7 +344,7 @@ t.test("removing a character needs two clicks", function()
   click(parts.removeButton)
   t.eq(CountlessDB.chars["Alt-Forever"], nil, "removed")
   t.eq(wow.chat[#wow.chat]:find("Removed Alt-Forever", 1, true) ~= nil, true, "confirmed in chat")
-  t.eq(parts.picker:GetText():find("this character", 1, true) ~= nil, true, "back to this character")
+  t.eq(parts.picker:GetText():find("Prixzy", 1, true) ~= nil, true, "back to this character")
   t.eq(parts.removeButton:IsShown(), false, "hidden again")
 end)
 
@@ -324,7 +363,7 @@ t.test("a selected character that disappears falls back to this one", function()
   t.eq(rows[2].viewed, true, "highlighted while viewed")
   CountlessDB.chars["Gone-Forever"] = nil
   ns.RefreshWindow()
-  t.eq(parts.picker:GetText():find("this character", 1, true) ~= nil, true, "fallback")
+  t.eq(parts.picker:GetText():find("Prixzy", 1, true) ~= nil, true, "fallback")
 end)
 
 t.test("moving the window saves its position", function()
