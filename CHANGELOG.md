@@ -4,6 +4,12 @@ All notable changes to **Countless** are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- Characters with the same name no longer share (and overwrite) each other's stats. Each
+  character is now saved under its own ID. Stats saved before this go to the first of them to
+  log in. Characters with the same name and realm show their level in the window.
+
 ### Added
 
 - An icon (an open ledger with a bar chart) for the minimap button, Titan Panel and the AddOns list.

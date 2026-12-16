@@ -24,6 +24,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-15 | **Use the game's own statistics** where it has values: metrics only the game can count (kills, killing blows, bosses, consumables, gold looted, flights, hearthstones) and lifetime numbers for ones Countless also counts (the game's shown, Countless's in the tooltip). Read at login, logout and window open, saved per character. |
 | 2026-12-16 | **Before the first release: the window looks like the game's Achievements > Statistics window** (owner's screenshot): ornate wood and metal frame, bronze category buttons on parchment, banner section headers, light/dark striped rows. Uses the game's own art by path. |
 | 2026-12-16 | **Every stat row expands to each character's value, in every view**, highest first, the viewed character highlighted. For comparing characters without switching to "All characters". |
+| 2026-12-16 | **Characters are saved by GUID**, not by name: characters with the same first name overwrote each other. Old entries go to the first character with that name to log in; already mixed stats can't be split. |
 | 2026-12-15 | **Icon: an open ledger with a bar chart and a quill**, painted like the game's icons (`tools/icon/draw_icon.py`). Needs in game: the TGA loads, and the AddOns list shows `## IconTexture`. CurseForge image to upload: `docs/images/icon-curseforge.png`. |
 
 ## Open questions

@@ -188,7 +188,7 @@ box, so: run the first line once after each login or `/reload`, then `/dump C` b
 each step. For check 27, also `/dump` the XP.
 
 ```
-/run C=CountlessDB.chars[UnitName("player").."-"..GetRealmName()].stats
+/run C=CountlessDB.chars[UnitGUID("player")].stats
 /dump C
 /dump UnitXP("player"),UnitXPMax("player")
 ```

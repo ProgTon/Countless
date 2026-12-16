@@ -30,7 +30,11 @@ uploaded by hand. Change the icon by editing the script and rerunning it, not by
 
 - `CountlessDB` (account): `schemaVersion`, `settings.debugMode`, `settings.minimap` (LibDBIcon),
   `settings.window` (window position: `point`, `relativePoint`, `x`, `y`),
-  `chars["Name-Realm"] = { name, realm, class, level, stats, since }`. Every character's stats
+  `chars[player GUID] = { guid, name, realm, class, level, stats, since }`. Keyed by
+  `UnitGUID("player")`, not by name: on Forever, characters with the same first name report the
+  same name and realm. Entries saved before this are keyed `"Name-Realm"`; the first character
+  with that name and realm to log in moves it to its GUID (`ns.InitCharacter`), others start
+  fresh. Namesakes on one realm are told apart in the window by their level. Every character's stats
   live here so the window can show any character or all of them. `stats[id]` is a number, or
   `{ [name] = count }` for "keyed" metrics (zones, instances). `game[id]`: the game's own statistic for the metric (same shapes), read by `GameStats.lua`. `since[id]` is when the
   character started counting that metric (`time()`), set at login for every metric without one,

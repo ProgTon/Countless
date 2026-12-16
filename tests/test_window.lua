@@ -9,7 +9,7 @@ wow.fire("ADDON_LOADED", "Countless")
 wow.fire("PLAYER_LOGIN")
 wow.fire("PLAYER_ENTERING_WORLD", true, false)
 
-local KEY = "Prixzy-Forever"
+local KEY = "Player-1-0000000A" -- the GUID in tests/support/game.lua
 
 -- The shown row with this label, or nil.
 local function row(label)
@@ -224,6 +224,40 @@ t.test("every row expands to each character's value, in every view", function()
   click(line)
   t.eq(#characterRows("Logins"), 0, "clicking again collapses")
   t.eq(value("UI reloads"), "0", "rows below move back up")
+end)
+
+t.test("namesakes on the same realm are told apart by level", function()
+  local parts = ns.GetWindowParts()
+  CountlessDB.chars["Player-2-0000000B"] = {
+    name = "Prixzy",
+    realm = "Forever",
+    class = "MAGE",
+    level = 30,
+    stats = { logins = 2 },
+    since = {},
+  }
+  click(parts.categoryButtons[1])
+  local wasCollapsed = #characterRows("Logins") == 0
+  if wasCollapsed then
+    click(row("Logins"))
+  end
+  local labels = {}
+  for _, line in ipairs(characterRows("Logins")) do
+    labels[line.charKey] = line.label:GetText()
+  end
+  local name = ns.ClassColored("Prixzy", "MAGE")
+  t.eq(labels[KEY], name .. " |cff888888level 10|r", "this one")
+  t.eq(labels["Player-2-0000000B"], name .. " |cff888888level 30|r", "the namesake")
+  t.eq(labels["Alt-Forever"], ns.ClassColored("Alt", "WARRIOR"), "others unchanged")
+  click(parts.picker)
+  t.eq(parts.menuButtons[2].key, "Alt-Forever", "menu: others by name, not by key")
+  t.eq(parts.menuButtons[3].key, "Player-2-0000000B", "then the namesake")
+  click(parts.picker)
+  if wasCollapsed then
+    click(row("Logins"))
+  end
+  CountlessDB.chars["Player-2-0000000B"] = nil
+  ns.RefreshWindow()
 end)
 
 t.test("session time is live while the window is open", function()

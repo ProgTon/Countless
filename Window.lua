@@ -316,15 +316,51 @@ local function SortValue(metric, value)
   return value
 end
 
+-- Characters that share their name and realm with another: shown with their level too, so
+-- they can be told apart. Returns { [key] = true }.
+local function Namesakes()
+  local byName, namesakes = {}, {}
+  for key, char in pairs(CountlessDB.chars) do
+    local id = (char.name or key) .. "-" .. (char.realm or "")
+    if byName[id] then
+      namesakes[byName[id]], namesakes[key] = true, true
+    end
+    byName[id] = key
+  end
+  return namesakes
+end
+
+-- Orders character keys by name, then realm, then key.
+local function ByName(a, b)
+  local ca, cb = CountlessDB.chars[a], CountlessDB.chars[b]
+  local na, nb = ca.name or a, cb.name or b
+  if na ~= nb then
+    return na < nb
+  end
+  local ra, rb = ca.realm or "", cb.realm or ""
+  if ra ~= rb then
+    return ra < rb
+  end
+  return a < b
+end
+
 -- Every character's value for a metric, biggest first, then by name.
 local function CharacterEntries(metric)
   local realm = ns.char and ns.char.realm
+  local namesakes = Namesakes()
   local entries = {}
   for key, char in pairs(CountlessDB.chars) do
     local value, _, fromGame = ns.GetStat(key, metric.id)
     local name = ns.ClassColored(char.name or key, char.class)
+    local details = {}
     if char.realm and char.realm ~= realm then
-      name = name .. " " .. GREY .. char.realm .. "|r"
+      details[#details + 1] = char.realm
+    end
+    if namesakes[key] and char.level then
+      details[#details + 1] = "level " .. char.level
+    end
+    if #details > 0 then
+      name = name .. " " .. GREY .. table.concat(details, ", ") .. "|r"
     end
     entries[#entries + 1] = {
       key = key,
@@ -430,7 +466,7 @@ local function MenuEntries()
       others[#others + 1] = key
     end
   end
-  table.sort(others)
+  table.sort(others, ByName)
   local entries = {}
   if ns.charKey then
     entries[1] = ns.charKey
@@ -495,8 +531,10 @@ local function OnRemoveClick()
     return
   end
   local key = selectedChar
+  local char = CountlessDB.chars[key]
+  local label = char and char.name and (char.name .. (char.realm and "-" .. char.realm or "")) or tostring(key)
   if ns.RemoveCharacter(key) then
-    ns.Print("Removed " .. key .. ".")
+    ns.Print("Removed " .. label .. ".")
   end
   Select(ns.charKey or false)
 end

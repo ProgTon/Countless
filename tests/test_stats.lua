@@ -10,7 +10,7 @@ wow.fire("ADDON_LOADED", "Countless")
 wow.fire("PLAYER_LOGIN")
 wow.fire("PLAYER_ENTERING_WORLD", true, false)
 
-local KEY = "Prixzy-Forever"
+local KEY = "Player-1-0000000A" -- the GUID in tests/support/game.lua
 local function stat(id)
   return CountlessDB.chars[KEY].stats[id]
 end
@@ -209,6 +209,48 @@ t.test("start dates over all characters: earliest and latest", function()
   t.eq(ns.GetSince(nil, "unknownMetric"), nil, "never started")
   t.eq(ns.GetSince("Old-Forever", "deaths"), nil, "character without dates")
   CountlessDB.chars["Alt-Forever"], CountlessDB.chars["Old-Forever"] = nil, nil
+end)
+
+t.test("characters are saved by GUID, so namesakes don't share stats", function()
+  t.eq(CountlessDB.chars[KEY].guid, KEY, "GUID saved")
+  t.eq(CountlessDB.chars["Prixzy-Forever"], nil, "no name key")
+  game.guid = "Player-2-0000000B" -- same name and realm name, another character
+  ns.InitCharacter()
+  t.eq(ns.charKey, "Player-2-0000000B", "own key")
+  t.eq(ns.char.stats.logins, nil, "own stats")
+  t.eq(CountlessDB.chars[KEY].stats.logins ~= nil, true, "the other's stats untouched")
+  CountlessDB.chars["Player-2-0000000B"] = nil
+  game.guid = KEY
+  ns.InitCharacter()
+end)
+
+t.test("an entry saved by name goes to the first namesake to log in", function()
+  local mine = CountlessDB.chars[KEY]
+  CountlessDB.chars[KEY] = nil
+  CountlessDB.chars["Prixzy-Forever"] = mine
+  mine.guid = nil
+  ns.InitCharacter()
+  t.eq(CountlessDB.chars[KEY], mine, "moved to the GUID")
+  t.eq(CountlessDB.chars["Prixzy-Forever"], nil, "old key gone")
+  t.eq(mine.guid, KEY, "GUID saved")
+  game.guid = "Player-2-0000000B"
+  ns.InitCharacter()
+  t.eq(ns.char ~= mine, true, "the second namesake starts its own entry")
+  t.eq(ns.char.stats.logins, nil, "with no stats")
+  CountlessDB.chars["Player-2-0000000B"] = nil
+  game.guid = KEY
+  ns.InitCharacter()
+  t.eq(ns.char, mine, "back")
+end)
+
+t.test("without a GUID, the name key is used", function()
+  game.guid = nil
+  ns.InitCharacter()
+  t.eq(ns.charKey, "Prixzy-Forever", "name key")
+  t.eq(ns.char.guid, nil, "no GUID")
+  CountlessDB.chars["Prixzy-Forever"] = nil
+  game.guid = KEY
+  ns.InitCharacter()
 end)
 
 t.test("a character's existing stats survive a new login", function()

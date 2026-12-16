@@ -3,7 +3,10 @@
 -- Account-wide (CountlessDB):
 --   schemaVersion = number
 --   settings = { debugMode = boolean, minimap = LibDBIcon table, window = position }
---   chars = { ["Name-Realm"] = { name, realm, class (file name, e.g. "MAGE"), level, stats, since } }
+--   chars = { [player GUID] = { guid, name, realm, class (file name, e.g. "MAGE"), level, stats, since } }
+--     Keyed by GUID, not name: characters with the same name can report the same realm name.
+--     Entries saved by older versions are keyed "Name-Realm"; the first character with that
+--     name and realm to log in takes the entry over (ns.InitCharacter).
 --     stats = { [metric id] = number, or { [name] = count } for "keyed" metrics (Metrics.lua) }
 --     game = { [metric id] = number, or { [name] = count } }: the game's own statistics
 --       (GameStats.lua), lifetime numbers shown instead of Countless's count where present.
@@ -68,15 +71,24 @@ end
 -- Called on PLAYER_LOGIN, when the character's name and realm are known. Sets ns.charKey and
 -- ns.char (this character's entry in CountlessDB.chars), creating the entry the first time.
 function ns.InitCharacter()
+  local chars = CountlessDB.chars
   local name = UnitName("player")
   local realm = GetRealmName()
-  local key = name .. "-" .. realm
-  local char = CountlessDB.chars[key]
+  local oldKey = name .. "-" .. realm
+  local key = UnitGUID("player") or oldKey
+  local char = chars[key]
+  if type(char) ~= "table" and key ~= oldKey and type(chars[oldKey]) == "table" then
+    -- Saved by a version that keyed characters by name: move it to this character's GUID. Any
+    -- other character with the same name and realm then starts its own entry.
+    char = chars[oldKey]
+    chars[oldKey] = nil
+    chars[key] = char
+  end
   if type(char) ~= "table" then
     char = {}
-    CountlessDB.chars[key] = char
+    chars[key] = char
   end
-  char.name, char.realm = name, realm
+  char.guid, char.name, char.realm = key ~= oldKey and key or nil, name, realm
   local _, classFile = UnitClass("player")
   char.class = classFile
   char.level = UnitLevel("player")

@@ -2,6 +2,7 @@
 --   local game = dofile("tests/support/game.lua")
 -- Tests change the returned table, then fire events.
 local game = {
+  guid = "Player-1-0000000A",
   name = "Prixzy",
   realm = "Forever",
   level = 10,
@@ -15,6 +16,9 @@ local game = {
 }
 function UnitName()
   return game.name
+end
+function UnitGUID()
+  return game.guid
 end
 function GetRealmName()
   return game.realm
