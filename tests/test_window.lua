@@ -226,11 +226,21 @@ t.test("every row expands to each character's value, in every view", function()
   t.eq(value("UI reloads"), "0", "rows below move back up")
 end)
 
-t.test("namesakes on the same realm are told apart by level", function()
+t.test("namesakes are told apart by ruleset, and by level on the same one", function()
   local parts = ns.GetWindowParts()
+  CountlessDB.chars["Player-3-0000000D"] = {
+    name = "Prixzy Ashveil",
+    realm = "Forever",
+    ruleset = "PvP",
+    class = "MAGE",
+    level = 40,
+    stats = { logins = 3 },
+    since = {},
+  }
   CountlessDB.chars["Player-2-0000000B"] = {
     name = "Prixzy Ashveil",
     realm = "Forever",
+    ruleset = "Normal",
     class = "MAGE",
     level = 30,
     stats = { logins = 2 },
@@ -246,17 +256,19 @@ t.test("namesakes on the same realm are told apart by level", function()
     labels[line.charKey] = line.label:GetText()
   end
   local name = ns.ClassColored("Prixzy Ashveil", "MAGE")
-  t.eq(labels[KEY], name .. " |cff888888level 10|r", "this one")
-  t.eq(labels["Player-2-0000000B"], name .. " |cff888888level 30|r", "the namesake")
+  t.eq(labels[KEY], name .. " |cff888888(Normal)|r |cff888888level 10|r", "this one")
+  t.eq(labels["Player-2-0000000B"], name .. " |cff888888(Normal)|r |cff888888level 30|r", "same ruleset: level")
+  t.eq(labels["Player-3-0000000D"], name .. " |cff888888(PvP)|r", "other ruleset: no level needed")
   t.eq(labels["Alt-Forever"], ns.ClassColored("Alt", "WARRIOR"), "others unchanged")
   click(parts.picker)
   t.eq(parts.menuButtons[2].key, "Alt-Forever", "menu: others by name, not by key")
-  t.eq(parts.menuButtons[3].key, "Player-2-0000000B", "then the namesake")
+  t.eq(parts.menuButtons[3].key, "Player-2-0000000B", "then the namesakes, by ruleset")
+  t.eq(parts.menuButtons[4].key, "Player-3-0000000D", "PvP after Normal")
   click(parts.picker)
   if wasCollapsed then
     click(row("Logins"))
   end
-  CountlessDB.chars["Player-2-0000000B"] = nil
+  CountlessDB.chars["Player-2-0000000B"], CountlessDB.chars["Player-3-0000000D"] = nil, nil
   ns.RefreshWindow()
 end)
 

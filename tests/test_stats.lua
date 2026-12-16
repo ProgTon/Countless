@@ -276,6 +276,26 @@ t.test("names without a surname, or with a surname that is also the realm's name
   t.eq(ns.char.name, "Prixzy Ashveil", "back")
 end)
 
+t.test("the ruleset is saved at login, named like the game's ruleset screen", function()
+  t.eq(ns.char.ruleset, "Normal", "no PvP or RP rule (seen in game)")
+  local cases = {
+    { pvp = true, rp = false, want = "PvP" },
+    { pvp = false, rp = true, want = "Roleplay" },
+    { pvp = true, rp = true, want = "Roleplay PvP" },
+  }
+  for _, c in ipairs(cases) do
+    game.pvp, game.rp = c.pvp, c.rp
+    t.eq(ns.Ruleset(), c.want, c.want)
+  end
+  game.pvp, game.rp = false, false
+  local rules = C_GameRules
+  C_GameRules = nil
+  t.eq(ns.Ruleset(), nil, "no game rules API: unknown")
+  ns.InitCharacter()
+  t.eq(ns.char.ruleset, "Normal", "an unknown ruleset keeps the saved one")
+  C_GameRules = rules
+end)
+
 t.test("a character's existing stats survive a new login", function()
   local logins = stat("logins")
   ns.InitCharacter()

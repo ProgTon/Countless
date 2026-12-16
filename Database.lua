@@ -5,6 +5,8 @@
 --   settings = { debugMode = boolean, minimap = LibDBIcon table, window = position }
 --   chars = { [player GUID] = { guid, name, realm, class (file name, e.g. "MAGE"), level, stats, since } }
 --     name = first name and surname ("First Last"; Forever characters have both).
+--     ruleset = "Normal", "PvP", "Roleplay" or "Roleplay PvP", the names on Forever's ruleset
+--       choice screen (ns.Ruleset); nil if unknown.
 --     Keyed by GUID, not name, so a deleted character's stats never go to a new character
 --     with the same name. Older versions keyed entries "First-Realm" (first name only); the
 --     first character with that first name and realm to log in takes the entry over.
@@ -83,6 +85,31 @@ local function PlayerName()
   return first, first
 end
 
+-- The character's ruleset, read from the game rules, named like the game's ruleset choice
+-- screen: "Roleplay PvP", "PvP", "Roleplay", or "Normal" when none of those is active
+-- ("Hardcore" too, though Forever offers none yet) (seen in game 2026-12-16 on a Normal realm: hardcore,
+-- PvP and RP rules all false). nil if the game rules can't be read.
+function ns.Ruleset()
+  local rules = C_GameRules
+  local gameRule = Enum and Enum.GameRule
+  if type(rules) ~= "table" or type(rules.IsGameRuleActive) ~= "function" or type(gameRule) ~= "table" then
+    return nil
+  end
+  if rules.IsHardcoreActive and rules.IsHardcoreActive() then
+    return "Hardcore"
+  end
+  local pvp = gameRule.PvPRuleset and rules.IsGameRuleActive(gameRule.PvPRuleset)
+  local rp = gameRule.RPRuleset and rules.IsGameRuleActive(gameRule.RPRuleset)
+  if pvp and rp then
+    return "Roleplay PvP"
+  elseif pvp then
+    return "PvP"
+  elseif rp then
+    return "Roleplay"
+  end
+  return "Normal"
+end
+
 -- Called on PLAYER_LOGIN, when the character's name and realm are known. Sets ns.charKey and
 -- ns.char (this character's entry in CountlessDB.chars), creating the entry the first time.
 function ns.InitCharacter()
@@ -104,6 +131,7 @@ function ns.InitCharacter()
     chars[key] = char
   end
   char.guid, char.name, char.realm = UnitGUID("player"), name, realm
+  char.ruleset = ns.Ruleset() or char.ruleset
   local _, classFile = UnitClass("player")
   char.class = classFile
   char.level = UnitLevel("player")

@@ -19,6 +19,19 @@ local GAME_ICON = "Interface\\Glues\\Common\\Glues-WoW-Logo"
 local GAME_ICON_HEIGHT, GAME_ICON_WIDTH = 14, 28
 local GAME_ICON_TEXT = "|T" .. GAME_ICON .. ":" .. GAME_ICON_HEIGHT .. ":" .. GAME_ICON_WIDTH .. "|t"
 
+-- A character's name in its class colour, with its ruleset in grey: "Name Surname (Normal)".
+local function CharacterName(key)
+  local char = CountlessDB.chars[key]
+  if not char then
+    return tostring(key)
+  end
+  local text = ns.ClassColored(char.name or key, char.class)
+  if char.ruleset then
+    text = text .. " " .. GREY .. "(" .. char.ruleset .. ")|r"
+  end
+  return text
+end
+
 -- The game's Achievements window art (Blizzard_AchievementUI), referenced by path.
 local ART = "Interface\\AchievementFrame\\UI-Achievement-"
 local STAT_BUTTONS = ART .. "Stat-Buttons" -- header banner and the two row stripes
@@ -104,8 +117,7 @@ local function ShowStatTooltip(line)
   GameTooltip:SetOwner(line, "ANCHOR_RIGHT")
   GameTooltip:AddLine(metric.label, 1, 1, 1)
   if line.charKey then
-    local char = CountlessDB.chars[key]
-    GameTooltip:AddLine(char and ns.ClassColored(char.name or key, char.class) or key)
+    GameTooltip:AddLine(CharacterName(key))
   end
   if metric.kind == "keyed" then
     local entries = {}
@@ -322,7 +334,7 @@ end
 local function Namesakes()
   local byName, namesakes = {}, {}
   for key, char in pairs(CountlessDB.chars) do
-    local id = (char.name or key) .. "-" .. (char.realm or "")
+    local id = (char.name or key) .. "-" .. (char.realm or "") .. "-" .. (char.ruleset or "")
     if byName[id] then
       namesakes[byName[id]], namesakes[key] = true, true
     end
@@ -331,12 +343,16 @@ local function Namesakes()
   return namesakes
 end
 
--- Orders character keys by name, then realm, then key.
+-- Orders character keys by name, then ruleset, then realm, then key.
 local function ByName(a, b)
   local ca, cb = CountlessDB.chars[a], CountlessDB.chars[b]
   local na, nb = ca.name or a, cb.name or b
   if na ~= nb then
     return na < nb
+  end
+  local sa, sb = ca.ruleset or "", cb.ruleset or ""
+  if sa ~= sb then
+    return sa < sb
   end
   local ra, rb = ca.realm or "", cb.realm or ""
   if ra ~= rb then
@@ -352,7 +368,7 @@ local function CharacterEntries(metric)
   local entries = {}
   for key, char in pairs(CountlessDB.chars) do
     local value, _, fromGame = ns.GetStat(key, metric.id)
-    local name = ns.ClassColored(char.name or key, char.class)
+    local name = CharacterName(key)
     local details = {}
     if char.realm and char.realm ~= realm then
       details[#details + 1] = char.realm
@@ -423,8 +439,7 @@ local function RefreshHeader()
   if selectedChar == false then
     text = "All characters"
   else
-    local char = CountlessDB.chars[selectedChar]
-    text = char and ns.ClassColored(char.name or selectedChar, char.class) or "?"
+    text = CountlessDB.chars[selectedChar] and CharacterName(selectedChar) or "?"
     if selectedChar == ns.charKey then
       text = text .. " " .. GREY .. "(this character)|r"
     end
@@ -504,7 +519,7 @@ local function ShowMenu()
     else
       local char = CountlessDB.chars[key]
       local details = (char.realm or "") .. (char.level and ", level " .. char.level or "")
-      button.text:SetText(ns.ClassColored(char.name or key, char.class) .. " " .. GREY .. details .. "|r")
+      button.text:SetText(CharacterName(key) .. " " .. GREY .. details .. "|r")
     end
     button:Show()
   end
@@ -533,7 +548,13 @@ local function OnRemoveClick()
   end
   local key = selectedChar
   local char = CountlessDB.chars[key]
-  local label = char and char.name and (char.name .. (char.realm and "-" .. char.realm or "")) or tostring(key)
+  local label = tostring(key)
+  if char and char.name then
+    label = char.name .. (char.realm and "-" .. char.realm or "")
+    if char.ruleset then
+      label = label .. " (" .. char.ruleset .. ")"
+    end
+  end
   if ns.RemoveCharacter(key) then
     ns.Print("Removed " .. label .. ".")
   end
