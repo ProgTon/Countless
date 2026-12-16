@@ -57,9 +57,23 @@ Jumps 🎮 (check 2), items looted by quality 🎮 (check 3), profession skill-u
 healing and absorbs, damage taken and avoidable damage taken 🎮 (check 6), `/roll` results with
 rolls of 77 and highest/lowest 🎮 (checks 3, 4), emotes per emote.
 
-### Batch B: rare-event counters (no checks needed)
+### Batch B: rare-event counters (built, needs in-game testing)
 
-One event each, rare, plain counters. Can be built now, in parallel with the checks.
+One event each, rare, plain counters. Built on `feat/rare-event-counters`, except currency
+gained (counted as currency reward messages) and groups left (not counted: leaving isn't
+interesting on its own). Unverified in game:
+
+- `PLAYER_EQUIPMENT_CHANGED` fires once per slot changed, not for every slot at login.
+- `CHAT_MSG_OPENING` is only the player's own opening (not other players').
+- `PLAYER_MOUNT_DISPLAY_CHANGED`: taking a flight path isn't counted as a mount
+  (`UnitOnTaxi` already true when it fires).
+- `PLAYER_ALIVE` fires on releasing the spirit with `UnitIsGhost("player")` already true.
+- `RollOnLoot` rollType values 0 pass, 1 need, 2 greed, 3 disenchant; a bind-on-pickup roll
+  cancelled at the confirmation still counts.
+- `PLAYER_CAMPING` counts a `/camp` that is cancelled; the window shows the game's "Times
+  camped" anyway.
+- `GetPVPLifetimeStats()` returns honorable kills out of combat (not secret).
+- The left column fits the 11 categories.
 
 - Character: loading screens, gear changes, spells learned, barber shop visits, hearthstone
   bound, screenshots.
