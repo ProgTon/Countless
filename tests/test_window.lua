@@ -288,8 +288,8 @@ t.test("namesakes are told apart by ruleset, and by level on the same one", func
     "grouped by ruleset in the game's order, this character first")
   t.eq(menuButton("Player-3-0000000D").text:GetText(),
     ns.ClassColored("Prixzy Ashveil", "MAGE") .. " |cff888888Forever, level 40|r", "no ruleset in the row")
-  local header = parts.menuButtons[4]
-  header:GetScript("OnClick")(header)
+  local headerButton = parts.menuButtons[4]
+  headerButton:GetScript("OnClick")(headerButton)
   t.eq(parts.menu:IsShown(), true, "a header isn't clickable")
   click(parts.picker)
   if wasCollapsed then
