@@ -18,22 +18,38 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-15 | **Performance comes first.** A metric is only added if it can be tracked cheaply: events over polling, little work in frequent events, aggregated counts instead of logs, bounded SavedVariables. |
 | 2026-12-15 | **Minimap button and Titan Panel support** from the start (kit `--minimap` extra). |
 | 2026-12-15 | **Stats per character and in total.** Every character's stats are stored in the account-wide `CountlessDB` (per-character SavedVariables only load for the logged-in character). The window shows this character, any other character, or all characters: counters summed, records the highest with the character's name, sets merged. A character can be removed from the list. |
+| 2026-12-15 | **First batch: the ★ metrics** in `docs/metrics-catalogue.md`. Built in two steps: first the ones that need no in-game check (done), then the rest once `docs/in-game-checks.md` has answers. |
+| 2026-12-15 | **Every stat has a start date** per character (`since`), so a metric added later doesn't look like a lifetime number. The window shows it in the row's tooltip ("Counted since ..."); for all characters, the earliest. |
 | 2026-12-15 | **UI like Retail's Statistics view:** a category list on the left; on the right, sections with one stat per row and the value right-aligned (money as gold/silver/copper). Categorized and clear. |
 | 2026-12-15 | **Icon: an open ledger with a bar chart and a quill**, painted like the game's icons (`tools/icon/draw_icon.py`). Needs in game: the TGA loads, and the AddOns list shows `## IconTexture`. CurseForge image to upload: `docs/images/icon-curseforge.png`. |
 
 ## Open questions
 
-1. **Which metrics first?** The catalogue is in `docs/metrics-catalogue.md` (how each is
-   tracked, API status, cost). It suggests a first batch (★). Owner to pick.
+1. ~~Which metrics first?~~ The ★ batch, see decisions (2026-12-15).
 2. ~~Account-wide or per character?~~ Both, see decisions (2026-12-15).
 3. **How are stats shown?** A window, the minimap/Titan tooltip, chat, or all three.
 4. **Distance travelled:** track it too, or leave it to Azeroth Odometer (CurseForge)?
-5. **Blizzard's own statistics:** Forever has the statistics API (26 categories in the probe).
-   If the Statistics tab is populated in game, show those too (lifetime numbers from before
-   Countless was installed) and only count what the game doesn't? Needs an in-game look.
+5. **Blizzard's own statistics:** answered in game (build 71427): 52 of 197 have values on one
+   character, including kills and killing blows that addons can't count, and lifetime numbers
+   from before Countless was installed (`docs/game-statistics.md`). Still to decide: how to
+   show them in Countless.
 
 ## Next
 
-1. In game: the checks under "Needs in-game verification" in `docs/metrics-catalogue.md`,
-   starting with the Statistics tab and the damage meter.
-2. Pick the first batch (open question 1), then design the data layout and the window.
+1. In game: the checks under "Needs in-game verification" in `docs/metrics-catalogue.md`.
+   Copy-paste commands for each are in `docs/in-game-checks.md`. The build and the Statistics
+   tab are done; next the damage meter. Also check that the first-step metrics count right (below).
+2. The window (Statistics-style, character picker, remove a character), reading `ns.GetStat`.
+3. The rest of the ★ batch, once the checks are answered: jumps, flights, gold looted, items
+   looted, profession skill-ups, damage meter stats, `/roll` results, emotes, played time.
+
+## First step of the ★ batch (done, needs in-game testing)
+
+Counted now (`Tracker.lua`): logins, reloads, level-ups, XP, gold earned/spent, most gold owned,
+zone changes, zones visited, fights, time in combat, deaths, quests accepted/completed,
+instances entered, time logged in, longest session. Until the window exists, see them with
+`/dump CountlessDB.chars`. Unverified in game:
+
+- `PLAYER_XP_UPDATE` after a level-up: does `UnitXP` already hold the new level's XP?
+- `PLAYER_DEAD` fires once per death, not again at login while dead.
+- `GetZoneText` and `GetInstanceInfo` names are filled in at `PLAYER_ENTERING_WORLD`.

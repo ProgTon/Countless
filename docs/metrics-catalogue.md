@@ -49,8 +49,11 @@ the probe, and `GetStatistic(id)` and `GetCategoryInfo(id)` exist (🆕, used by
 numbers for free, including from **before** it was installed (deaths, gold looted, quests,
 ...), and only has to count what Blizzard doesn't.
 
-🎮 Check in game: does the Achievements window (`Y`) have a populated **Statistics** tab?
-`/dump GetStatistic(60)` (total deaths on Retail; IDs on Forever are unverified).
+Checked in game (build 71427): yes, partly. `GetStatistic` gave a value for **52 of 197**
+stats on one character: kills and killing blows (which addons can't count: the combat log is
+closed), deaths, quests completed and abandoned, flights, hearthstone uses, most gold owned,
+gold looted and from quests and vendors, food and potions, dungeons entered, boss kills,
+profession skills. The rest read `--`. List with IDs: `docs/game-statistics.md`.
 
 ## Metrics by category
 
@@ -242,7 +245,9 @@ meter), deaths, quests accepted and completed, profession skill-ups, instances e
 
 ## Needs in-game verification
 
-1. Blizzard's statistics: is the Statistics tab populated? (`/dump GetStatistic(60)`)
+Commands to run for each: `docs/in-game-checks.md`.
+
+1. ~~Blizzard's statistics: is the Statistics tab populated?~~ Partly: 52 of 197 on one character (`docs/game-statistics.md`).
 2. `hooksecurefunc("JumpOrAscendStart")` fires once per jump key press; how to skip swimming,
    flying and mid-air presses.
 3. Global strings: `RANDOM_ROLL_RESULT`, and the loot, money, XP and faction message formats.
