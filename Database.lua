@@ -72,11 +72,12 @@ function ns.InitDB()
 end
 
 -- The player's first name and surname, "First Last". On Forever, UnitName's second value is
--- the surname (where Retail returns a realm, nil for "player"). Without a surname, or if the
--- second value is the realm, just the first name.
-local function PlayerName(realm)
+-- the surname (Retail returns the realm there, nil for "player"; seen in game 2026-12-16:
+-- "Plutonius", "Forever"). Without a surname, just the first name. Don't compare it with the
+-- realm: a surname can be the same word as the realm name.
+local function PlayerName()
   local first, surname = UnitName("player")
-  if type(surname) == "string" and surname ~= "" and surname ~= realm then
+  if type(surname) == "string" and surname ~= "" then
     return first .. " " .. surname, first
   end
   return first, first
@@ -87,7 +88,7 @@ end
 function ns.InitCharacter()
   local chars = CountlessDB.chars
   local realm = GetRealmName()
-  local name, first = PlayerName(realm)
+  local name, first = PlayerName()
   local oldKey = first .. "-" .. realm -- the key older versions used
   local key = UnitGUID("player") or (name .. "-" .. realm)
   local char = chars[key]

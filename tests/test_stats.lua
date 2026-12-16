@@ -264,13 +264,13 @@ t.test("a deleted character's stats don't go to a new one with the same name", f
   ns.InitCharacter()
 end)
 
-t.test("names without a surname, or with the realm as UnitName's second value", function()
+t.test("names without a surname, or with a surname that is also the realm's name", function()
   game.surname = nil
   ns.InitCharacter()
   t.eq(ns.char.name, "Prixzy", "no surname")
   game.surname = "Forever"
   ns.InitCharacter()
-  t.eq(ns.char.name, "Prixzy", "realm isn't a surname")
+  t.eq(ns.char.name, "Prixzy Forever", "surname same as the realm (Plutonius Forever in game)")
   game.surname = "Ashveil"
   ns.InitCharacter()
   t.eq(ns.char.name, "Prixzy Ashveil", "back")
