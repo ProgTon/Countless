@@ -175,7 +175,7 @@ The numbered list the owner tests on `feat/game-statistics`. Build 71427.
 | 26 | Level-up: Level-ups +1, new level shown in the character picker | OK (2026-12-16) |
 | 27 | XP across a level-up: `xp` grows by (old max − old XP) + new XP | OK (2026-12-16): 358/400 → 8/900, xp +50 |
 | 28 | Deaths: die once (`deaths` +1), log out dead and back in (no change) | Failed on main (2026-12-16): a login as an unreleased corpse (which releases to a ghost) counted the death again; a `/reload` as a corpse, and a login or `/reload` as a ghost, didn't. OK with the fix (PR #14, 2026-12-16) |
-| 29 | Combat → Kills matches the game's Statistics window | open |
+| 29 | Combat → Kills matches the game's Statistics window | OK (2026-12-16) |
 | 30 | Wealth → Income, Spending, Auction house match `GetStatistic` (the game window shows `--` for money) | open |
 | 31 | Travel → Getting around and Consumables match the game's Statistics window | open |
 | 32 | WoW logo after the names of game values only, not after Countless's own (e.g. Logins) | open |
@@ -184,6 +184,7 @@ The numbered list the owner tests on `feat/game-statistics`. Build 71427.
 | 35 | Log in: one /played line in chat, no Lua error; `/reload` prints none | open |
 | 36 | Time → "Time logged in" matches `/played` total (with the WoW logo; tooltip "from /played" and Countless's own count), and ticks up while the window is open and after a `/reload` | open |
 | 37 | Type `/played` after login: it prints as usual | open |
+| 38 | Level-ups: every character shows level − 1 with the WoW logo (alts too, and the sum under All characters); tooltip "Lifetime, from the character's level" plus Countless's own count | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat

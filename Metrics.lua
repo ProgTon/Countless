@@ -91,6 +91,7 @@ for _, m in ipairs(ns.METRICS) do
   ns.METRIC_BY_ID[m.id] = m
 end
 ns.METRIC_BY_ID.sessionTime.gameSource = "/played"
+ns.METRIC_BY_ID.levelUps.gameSource = "the character's level" -- Database.lua: ns.SetLevel
 
 -- True if the addon can use the value (not nil, not secret). issecretvalue only exists in
 -- clients with secret values; elsewhere every value is readable.

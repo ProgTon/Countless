@@ -111,6 +111,20 @@ function ns.Ruleset()
   return "Normal"
 end
 
+-- Saves a character's level, and its lifetime level-ups: every Forever character starts at
+-- level 1 (no boosts), so level - 1 is exact. Kept with the game's values (char.game), so the
+-- window shows it like them.
+function ns.SetLevel(char, level)
+  if type(level) ~= "number" or level < 1 then
+    return
+  end
+  char.level = level
+  if type(char.game) ~= "table" then
+    char.game = {}
+  end
+  char.game.levelUps = level - 1
+end
+
 -- Called on PLAYER_LOGIN, when the character's name and realm are known. Sets ns.charKey and
 -- ns.char (this character's entry in CountlessDB.chars), creating the entry the first time.
 function ns.InitCharacter()
@@ -135,7 +149,13 @@ function ns.InitCharacter()
   char.ruleset = ns.Ruleset() or char.ruleset
   local _, classFile = UnitClass("player")
   char.class = classFile
-  char.level = UnitLevel("player")
+  ns.SetLevel(char, UnitLevel("player"))
+  -- Characters saved by older versions get theirs from their saved level.
+  for _, other in pairs(chars) do
+    if type(other) == "table" and not (type(other.game) == "table" and other.game.levelUps) then
+      ns.SetLevel(other, other.level)
+    end
+  end
   if type(char.stats) ~= "table" then
     char.stats = {}
   end

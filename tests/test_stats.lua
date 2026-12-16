@@ -179,7 +179,25 @@ t.test("all characters: sums, records with their holder, merged keyed counts", f
   t.eq(ns.CountKeys(zones), 4, "all zones")
   t.eq(ns.GetStat(KEY, "deaths"), 1, "one character")
   t.eq(ns.GetStat("Alt-Forever", "logins"), nil, "never counted")
-  t.eq(ns.GetStat(nil, "levelUps"), 1, "only one character has it")
+  t.eq(ns.GetStat(nil, "levelUps"), 10, "only one character has a level: 11 - 1")
+end)
+
+t.test("lifetime level-ups from the level, for every character", function()
+  local v, _, fromGame = ns.GetStat(KEY, "levelUps")
+  t.eq(v, 10, "level 11: 10 level-ups")
+  t.eq(fromGame, true, "shown like a game value")
+  t.eq((ns.GetOwnStat(KEY, "levelUps")), 1, "Countless's own count stays")
+  -- An alt saved by an older version, with a level but no lifetime value yet: filled at login.
+  CountlessDB.chars["Old-Forever"] = { name = "Old", level = 25, stats = { levelUps = 2 } }
+  CountlessDB.chars["Bad-Forever"] = { name = "Bad", level = "x", stats = {} }
+  ns.InitCharacter()
+  t.eq((ns.GetStat("Old-Forever", "levelUps")), 24, "alt: 25 - 1")
+  t.eq(ns.GetStat("Bad-Forever", "levelUps"), nil, "no usable level: no value")
+  t.eq((ns.GetStat(nil, "levelUps")), 10 + 24, "all characters")
+  game.level = 12
+  wow.fire("PLAYER_LEVEL_UP", 12)
+  t.eq((ns.GetStat(KEY, "levelUps")), 11, "goes up with a level-up")
+  CountlessDB.chars["Old-Forever"], CountlessDB.chars["Bad-Forever"] = nil, nil
 end)
 
 t.test("removing a character", function()
