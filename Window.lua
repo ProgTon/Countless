@@ -127,7 +127,8 @@ local function ShowStatTooltip(line)
   end
   local _, _, fromGame = ns.GetStat(key, metric.id)
   if fromGame then
-    GameTooltip:AddLine(GAME_ICON_TEXT .. " Lifetime, from the game's statistics", 0.6, 0.6, 0.6)
+    local source = metric.gameSource or "the game's statistics"
+    GameTooltip:AddLine(GAME_ICON_TEXT .. " Lifetime, from " .. source, 0.6, 0.6, 0.6)
   elseif metric.gameOnly then
     GameTooltip:AddLine("From the game's statistics: no value yet", 0.6, 0.6, 0.6)
   end

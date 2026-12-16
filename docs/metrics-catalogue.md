@@ -207,7 +207,7 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 
 | Metric | How | API | Cost | Notes |
 |---|---|---|---|---|
-| ★ Played time | `RequestTimePlayed` → `TIME_PLAYED_MSG` | ✅ | Rare | Prints a chat line by default; asking quietly needs a look at how Blizzard's chat frame handles it. |
+| ★ Played time | `RequestTimePlayed` → `TIME_PLAYED_MSG` | ✅ | Rare | Done: "Time logged in" shows /played. Prints the /played line once per login: muting the chat frames for the answer broke a typed /played. |
 | ★ Session length, longest session | `PLAYER_LOGIN` → `PLAYER_LOGOUT` (`time()`) | ✅ | Rare | |
 | Time AFK | `PLAYER_FLAGS_CHANGED` + `UnitIsAFK` | ✅ | Moderate | |
 | Time resting / in cities | `PLAYER_UPDATE_RESTING` + `IsResting` | ✅ | Rare | |
