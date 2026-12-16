@@ -4,9 +4,10 @@
 --   schemaVersion = number
 --   settings = { debugMode = boolean, minimap = LibDBIcon table, window = position }
 --   chars = { [player GUID] = { guid, name, realm, class (file name, e.g. "MAGE"), level, stats, since } }
---     Keyed by GUID, not name: characters with the same name can report the same realm name.
---     Entries saved by older versions are keyed "Name-Realm"; the first character with that
---     name and realm to log in takes the entry over (ns.InitCharacter).
+--     name = first name and surname ("First Last"; Forever characters have both).
+--     Keyed by GUID, not name, so a deleted character's stats never go to a new character
+--     with the same name. Older versions keyed entries "First-Realm" (first name only); the
+--     first character with that first name and realm to log in takes the entry over.
 --     stats = { [metric id] = number, or { [name] = count } for "keyed" metrics (Metrics.lua) }
 --     game = { [metric id] = number, or { [name] = count } }: the game's own statistics
 --       (GameStats.lua), lifetime numbers shown instead of Countless's count where present.
@@ -68,14 +69,25 @@ function ns.InitDB()
   ApplyDefaults(CountlessCharDB, CHAR_DEFAULTS)
 end
 
+-- The player's first name and surname, "First Last". On Forever, UnitName's second value is
+-- the surname (where Retail returns a realm, nil for "player"). Without a surname, or if the
+-- second value is the realm, just the first name.
+local function PlayerName(realm)
+  local first, surname = UnitName("player")
+  if type(surname) == "string" and surname ~= "" and surname ~= realm then
+    return first .. " " .. surname, first
+  end
+  return first, first
+end
+
 -- Called on PLAYER_LOGIN, when the character's name and realm are known. Sets ns.charKey and
 -- ns.char (this character's entry in CountlessDB.chars), creating the entry the first time.
 function ns.InitCharacter()
   local chars = CountlessDB.chars
-  local name = UnitName("player")
   local realm = GetRealmName()
-  local oldKey = name .. "-" .. realm
-  local key = UnitGUID("player") or oldKey
+  local name, first = PlayerName(realm)
+  local oldKey = first .. "-" .. realm -- the key older versions used
+  local key = UnitGUID("player") or (name .. "-" .. realm)
   local char = chars[key]
   if type(char) ~= "table" and key ~= oldKey and type(chars[oldKey]) == "table" then
     -- Saved by a version that keyed characters by name: move it to this character's GUID. Any
@@ -88,7 +100,7 @@ function ns.InitCharacter()
     char = {}
     chars[key] = char
   end
-  char.guid, char.name, char.realm = key ~= oldKey and key or nil, name, realm
+  char.guid, char.name, char.realm = UnitGUID("player"), name, realm
   local _, classFile = UnitClass("player")
   char.class = classFile
   char.level = UnitLevel("player")

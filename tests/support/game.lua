@@ -4,6 +4,7 @@
 local game = {
   guid = "Player-1-0000000A",
   name = "Prixzy",
+  surname = "Ashveil", -- UnitName's second value on Forever
   realm = "Forever",
   level = 10,
   xp = 100,
@@ -15,7 +16,7 @@ local game = {
   instanceID = 0,
 }
 function UnitName()
-  return game.name
+  return game.name, game.surname
 end
 function UnitGUID()
   return game.guid

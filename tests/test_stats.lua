@@ -17,7 +17,8 @@ end
 
 t.test("login creates the character and counts a login", function()
   local char = CountlessDB.chars[KEY]
-  t.eq(char.name, "Prixzy", "name")
+  t.eq(char.name, "Prixzy Ashveil", "first name and surname")
+  t.eq(char.realm, "Forever", "realm")
   t.eq(char.class, "MAGE", "class")
   t.eq(char.level, 10, "level")
   t.eq(stat("logins"), 1, "logins")
@@ -246,11 +247,33 @@ end)
 t.test("without a GUID, the name key is used", function()
   game.guid = nil
   ns.InitCharacter()
-  t.eq(ns.charKey, "Prixzy-Forever", "name key")
+  t.eq(ns.charKey, "Prixzy Ashveil-Forever", "full name key")
   t.eq(ns.char.guid, nil, "no GUID")
-  CountlessDB.chars["Prixzy-Forever"] = nil
+  CountlessDB.chars["Prixzy Ashveil-Forever"] = nil
   game.guid = KEY
   ns.InitCharacter()
+end)
+
+t.test("a deleted character's stats don't go to a new one with the same name", function()
+  game.guid = "Player-1-0000000C" -- same first name, surname and realm, new character
+  ns.InitCharacter()
+  t.eq(ns.char.name, "Prixzy Ashveil", "same name")
+  t.eq(ns.char.stats.logins, nil, "own stats")
+  CountlessDB.chars["Player-1-0000000C"] = nil
+  game.guid = KEY
+  ns.InitCharacter()
+end)
+
+t.test("names without a surname, or with the realm as UnitName's second value", function()
+  game.surname = nil
+  ns.InitCharacter()
+  t.eq(ns.char.name, "Prixzy", "no surname")
+  game.surname = "Forever"
+  ns.InitCharacter()
+  t.eq(ns.char.name, "Prixzy", "realm isn't a surname")
+  game.surname = "Ashveil"
+  ns.InitCharacter()
+  t.eq(ns.char.name, "Prixzy Ashveil", "back")
 end)
 
 t.test("a character's existing stats survive a new login", function()

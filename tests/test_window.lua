@@ -229,7 +229,7 @@ end)
 t.test("namesakes on the same realm are told apart by level", function()
   local parts = ns.GetWindowParts()
   CountlessDB.chars["Player-2-0000000B"] = {
-    name = "Prixzy",
+    name = "Prixzy Ashveil",
     realm = "Forever",
     class = "MAGE",
     level = 30,
@@ -245,7 +245,7 @@ t.test("namesakes on the same realm are told apart by level", function()
   for _, line in ipairs(characterRows("Logins")) do
     labels[line.charKey] = line.label:GetText()
   end
-  local name = ns.ClassColored("Prixzy", "MAGE")
+  local name = ns.ClassColored("Prixzy Ashveil", "MAGE")
   t.eq(labels[KEY], name .. " |cff888888level 10|r", "this one")
   t.eq(labels["Player-2-0000000B"], name .. " |cff888888level 30|r", "the namesake")
   t.eq(labels["Alt-Forever"], ns.ClassColored("Alt", "WARRIOR"), "others unchanged")

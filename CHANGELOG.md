@@ -6,9 +6,10 @@ All notable changes to **Countless** are documented in this file.
 
 ### Fixed
 
-- Characters with the same name no longer share (and overwrite) each other's stats. Each
-  character is now saved under its own ID. Stats saved before this go to the first of them to
-  log in. Characters with the same name and realm show their level in the window.
+- Characters with the same first name no longer share (and overwrite) each other's stats. Each
+  character is now saved under its own ID, so a new character never gets the stats of a
+  deleted one with the same name. Stats saved before this go to the first of them to log in.
+  The window shows first name and surname, and the level when two characters share a name.
 
 ### Added
 
