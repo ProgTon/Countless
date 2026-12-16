@@ -76,9 +76,8 @@ instances entered, time logged in, longest session. Unverified in game:
   falls back to an "X" button and mouse-wheel scrolling.
 - Coin icons (`C_CurrencyInfo.GetCoinTextureString`), class colours, the font objects
   (`GameFontNormalLarge`, `GameFontNormal`, `GameFontHighlightSmall`), and the layout overall.
-- The Statistics look (2026-12-16): every Achievements texture shows (wood border, metal
-  border and corners, parchment, watermark, category buttons and their highlight, banners,
-  stripes, `+`/`-`), and the rock background atlas. Text is readable on the stripes. Rows
-  expand and collapse on click; scrolling still reaches the last row when expanded.
+- ~~The Statistics look~~: the window looks right in game (owner, 2026-12-16).
+- Per-character rows: expand and collapse on click; scrolling still reaches the last row
+  when expanded.
 - The reference marks widget methods such as `Show`, `SetSize` and `EnableMouse` "protected".
   That can only mean on secure frames (every addon calls `Show`); the window's frames aren't.
