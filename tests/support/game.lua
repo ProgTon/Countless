@@ -2,8 +2,13 @@
 --   local game = dofile("tests/support/game.lua")
 -- Tests change the returned table, then fire events.
 local game = {
+  guid = "Player-1-0000000A",
   name = "Prixzy",
+  surname = "Ashveil", -- UnitName's second value on Forever
   realm = "Forever",
+  pvp = false, -- the ruleset's game rules
+  rp = false,
+  hardcore = false,
   level = 10,
   xp = 100,
   xpMax = 1000,
@@ -14,11 +19,29 @@ local game = {
   instanceID = 0,
 }
 function UnitName()
-  return game.name
+  return game.name, game.surname
+end
+function UnitGUID()
+  return game.guid
 end
 function GetRealmName()
   return game.realm
 end
+Enum = Enum or {}
+Enum.GameRule = { HardcoreRuleset = 10, PvPRuleset = 213, RPRuleset = 214 }
+C_GameRules = {
+  IsHardcoreActive = function()
+    return game.hardcore
+  end,
+  IsGameRuleActive = function(rule)
+    if rule == Enum.GameRule.PvPRuleset then
+      return game.pvp
+    elseif rule == Enum.GameRule.RPRuleset then
+      return game.rp
+    end
+    return false
+  end,
+}
 function UnitClass()
   return "Mage", "MAGE", 8
 end

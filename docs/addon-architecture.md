@@ -30,7 +30,17 @@ uploaded by hand. Change the icon by editing the script and rerunning it, not by
 
 - `CountlessDB` (account): `schemaVersion`, `settings.debugMode`, `settings.minimap` (LibDBIcon),
   `settings.window` (window position: `point`, `relativePoint`, `x`, `y`),
-  `chars["Name-Realm"] = { name, realm, class, level, stats, since }`. Every character's stats
+  `chars[player GUID] = { guid, name, realm, ruleset, class, level, stats, since }`. `name` is the
+  first name and surname ("First Last": on Forever, `UnitName("player")` returns the surname
+  where Retail returns a realm), `realm` is `GetRealmName()`. Keyed by `UnitGUID("player")`,
+  not by name: older versions used `"First-Realm"`, so characters with the same first name
+  shared an entry, and a deleted character's stats would go to a new one with the same name.
+  The first character with that first name and realm to log in moves an old entry to its GUID
+  (`ns.InitCharacter`); others start fresh. Characters with the same name and realm are told
+  apart in the window by their level. `ruleset` ("Normal", "PvP", "Roleplay", "Roleplay PvP")
+  comes from `C_GameRules` (`ns.Ruleset`: `IsHardcoreActive`, `IsGameRuleActive` with
+  `Enum.GameRule.PvPRuleset` / `RPRuleset`) and is shown in parentheses after every character
+  name: realms don't separate rulesets on Forever. Every character's stats
   live here so the window can show any character or all of them. `stats[id]` is a number, or
   `{ [name] = count }` for "keyed" metrics (zones, instances). `game[id]`: the game's own statistic for the metric (same shapes), read by `GameStats.lua`; `game.sessionTime` is the /played total (`Tracker.lua`). `since[id]` is when the
   character started counting that metric (`time()`), set at login for every metric without one,

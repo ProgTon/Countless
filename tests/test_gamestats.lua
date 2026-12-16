@@ -51,7 +51,7 @@ local ns = wow.loadAddon("Countless")
 wow.fire("ADDON_LOADED", "Countless")
 wow.fire("PLAYER_LOGIN")
 wow.fire("PLAYER_ENTERING_WORLD", true, false)
-local KEY = "Prixzy-Forever"
+local KEY = "Player-1-0000000A" -- the GUID in tests/support/game.lua
 local function game(id)
   return CountlessDB.chars[KEY].game and CountlessDB.chars[KEY].game[id]
 end

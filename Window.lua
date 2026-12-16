@@ -11,6 +11,12 @@ local TOP = 66 -- below the title and the character picker
 local LEFT_WIDTH = 190
 local ROW_HEIGHT = 24 -- stat rows, like the game's
 local MENU_ROW_HEIGHT = 20
+-- The character picker grows with its text, up to where the window title starts; longer names
+-- are cut off with "...". The menu grows with its widest row.
+local PICKER_MIN_WIDTH, PICKER_MAX_WIDTH, PICKER_PADDING = 200, 270, 30
+local MENU_MIN_WIDTH = 260
+local MENU_INDENT = 16 -- characters under their ruleset's header
+local GOLD = "|cffffd100" -- gold, like the game's headers
 local CHILD_INDENT = 34 -- a character's row under an expanded stat
 local TOOLTIP_TOP = 10 -- names shown in a "keyed" stat's tooltip
 local GREY = "|cff888888"
@@ -18,6 +24,20 @@ local GREY = "|cff888888"
 local GAME_ICON = "Interface\\Glues\\Common\\Glues-WoW-Logo"
 local GAME_ICON_HEIGHT, GAME_ICON_WIDTH = 14, 28
 local GAME_ICON_TEXT = "|T" .. GAME_ICON .. ":" .. GAME_ICON_HEIGHT .. ":" .. GAME_ICON_WIDTH .. "|t"
+
+-- A character's name in its class colour, with its ruleset in grey: "Name Surname (Normal)".
+-- nameOnly leaves the ruleset out (the picker button: the menu below it shows the ruleset).
+local function CharacterName(key, nameOnly)
+  local char = CountlessDB.chars[key]
+  if not char then
+    return tostring(key)
+  end
+  local text = ns.ClassColored(char.name or key, char.class)
+  if char.ruleset and not nameOnly then
+    text = text .. " " .. GREY .. "(" .. char.ruleset .. ")|r"
+  end
+  return text
+end
 
 -- The game's Achievements window art (Blizzard_AchievementUI), referenced by path.
 local ART = "Interface\\AchievementFrame\\UI-Achievement-"
@@ -104,8 +124,7 @@ local function ShowStatTooltip(line)
   GameTooltip:SetOwner(line, "ANCHOR_RIGHT")
   GameTooltip:AddLine(metric.label, 1, 1, 1)
   if line.charKey then
-    local char = CountlessDB.chars[key]
-    GameTooltip:AddLine(char and ns.ClassColored(char.name or key, char.class) or key)
+    GameTooltip:AddLine(CharacterName(key))
   end
   if metric.kind == "keyed" then
     local entries = {}
@@ -317,15 +336,55 @@ local function SortValue(metric, value)
   return value
 end
 
+-- Characters that share their name and realm with another: shown with their level too, so
+-- they can be told apart. Returns { [key] = true }.
+local function Namesakes()
+  local byName, namesakes = {}, {}
+  for key, char in pairs(CountlessDB.chars) do
+    local id = (char.name or key) .. "-" .. (char.realm or "") .. "-" .. (char.ruleset or "")
+    if byName[id] then
+      namesakes[byName[id]], namesakes[key] = true, true
+    end
+    byName[id] = key
+  end
+  return namesakes
+end
+
+-- Orders character keys by name, then ruleset, then realm, then key.
+local function ByName(a, b)
+  local ca, cb = CountlessDB.chars[a], CountlessDB.chars[b]
+  local na, nb = ca.name or a, cb.name or b
+  if na ~= nb then
+    return na < nb
+  end
+  local sa, sb = ca.ruleset or "", cb.ruleset or ""
+  if sa ~= sb then
+    return sa < sb
+  end
+  local ra, rb = ca.realm or "", cb.realm or ""
+  if ra ~= rb then
+    return ra < rb
+  end
+  return a < b
+end
+
 -- Every character's value for a metric, biggest first, then by name.
 local function CharacterEntries(metric)
   local realm = ns.char and ns.char.realm
+  local namesakes = Namesakes()
   local entries = {}
   for key, char in pairs(CountlessDB.chars) do
     local value, _, fromGame = ns.GetStat(key, metric.id)
-    local name = ns.ClassColored(char.name or key, char.class)
+    local name = CharacterName(key)
+    local details = {}
     if char.realm and char.realm ~= realm then
-      name = name .. " " .. GREY .. char.realm .. "|r"
+      details[#details + 1] = char.realm
+    end
+    if namesakes[key] and char.level then
+      details[#details + 1] = "level " .. char.level
+    end
+    if #details > 0 then
+      name = name .. " " .. GREY .. table.concat(details, ", ") .. "|r"
     end
     entries[#entries + 1] = {
       key = key,
@@ -382,18 +441,42 @@ local function RefreshStats()
   content:SetHeight(math.max(1, n * ROW_HEIGHT))
 end
 
+-- The width a font string needs for its text on one line, or nil if the client can't say.
+local function TextWidth(fontString)
+  if not fontString then
+    return nil
+  end
+  for _, method in ipairs({ "GetUnboundedStringWidth", "GetStringWidth" }) do
+    local width = fontString[method] and fontString[method](fontString)
+    if type(width) == "number" and width > 0 then
+      return width
+    end
+  end
+  return nil
+end
+
+-- Sets the picker's text and fits the button to it (see PICKER_MAX_WIDTH).
+local function SetPickerText(text)
+  pickerButton:SetText(text)
+  local fontString = pickerButton:GetFontString()
+  local needed = TextWidth(fontString)
+  if not needed then
+    return
+  end
+  local width = math.min(PICKER_MAX_WIDTH, math.max(PICKER_MIN_WIDTH, needed + PICKER_PADDING))
+  pickerButton:SetWidth(width)
+  fontString:SetWidth(width - PICKER_PADDING + 10)
+  fontString:SetWordWrap(false)
+end
+
 local function RefreshHeader()
   local text
   if selectedChar == false then
     text = "All characters"
   else
-    local char = CountlessDB.chars[selectedChar]
-    text = char and ns.ClassColored(char.name or selectedChar, char.class) or "?"
-    if selectedChar == ns.charKey then
-      text = text .. " " .. GREY .. "(this character)|r"
-    end
+    text = CountlessDB.chars[selectedChar] and CharacterName(selectedChar, true) or "?"
   end
-  pickerButton:SetText(text)
+  SetPickerText(text)
   removeButton:SetShown(selectedChar ~= false and selectedChar ~= ns.charKey)
   removeButton:SetText(removeArmed and "Click again to remove" or "Remove character")
   for i, button in ipairs(categoryButtons) do
@@ -423,21 +506,51 @@ local function Select(charKey)
   ns.RefreshWindow()
 end
 
--- This character first, then the others by name, then "All characters".
+-- Rulesets in the order of the game's ruleset choice screen; others after them, unknown last.
+local RULESET_ORDER = { Normal = 1, PvP = 2, Roleplay = 3, ["Roleplay PvP"] = 4 }
+local UNKNOWN_RULESET = "Unknown ruleset" -- saved before rulesets were, not logged in since
+
+local function RulesetOrder(ruleset)
+  if ruleset == nil then
+    return math.huge, ""
+  end
+  return RULESET_ORDER[ruleset] or 100, ruleset
+end
+
+-- The menu: characters grouped under a header per ruleset, this character first in its group,
+-- then the others by name; "All characters" last. Each entry is a character key, false for
+-- all characters, or { header = text }.
 local function MenuEntries()
-  local others = {}
-  for key in pairs(CountlessDB.chars) do
-    if key ~= ns.charKey then
-      others[#others + 1] = key
+  local groups, names = {}, {}
+  for key, char in pairs(CountlessDB.chars) do
+    local ruleset = char.ruleset or UNKNOWN_RULESET
+    if not groups[ruleset] then
+      groups[ruleset] = {}
+      names[#names + 1] = ruleset
     end
+    table.insert(groups[ruleset], key)
   end
-  table.sort(others)
+  table.sort(names, function(a, b)
+    local oa, na = RulesetOrder(a ~= UNKNOWN_RULESET and a or nil)
+    local ob, nb = RulesetOrder(b ~= UNKNOWN_RULESET and b or nil)
+    if oa ~= ob then
+      return oa < ob
+    end
+    return na < nb
+  end)
   local entries = {}
-  if ns.charKey then
-    entries[1] = ns.charKey
-  end
-  for _, key in ipairs(others) do
-    entries[#entries + 1] = key
+  for _, ruleset in ipairs(names) do
+    entries[#entries + 1] = { header = ruleset }
+    local keys = groups[ruleset]
+    table.sort(keys, function(a, b)
+      if (a == ns.charKey) ~= (b == ns.charKey) then
+        return a == ns.charKey
+      end
+      return ByName(a, b)
+    end)
+    for _, key in ipairs(keys) do
+      entries[#entries + 1] = key
+    end
   end
   entries[#entries + 1] = false
   return entries
@@ -445,7 +558,8 @@ end
 
 local function ShowMenu()
   local entries = MenuEntries()
-  for i, key in ipairs(entries) do
+  local widest = 0
+  for i, entry in ipairs(entries) do
     local button = menuButtons[i]
     if not button then
       button = CreateFrame("Button", nil, menu)
@@ -453,25 +567,42 @@ local function ShowMenu()
       button:SetPoint("TOPLEFT", menu, "TOPLEFT", 6, -6 - (i - 1) * MENU_ROW_HEIGHT)
       button:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -6, -6 - (i - 1) * MENU_ROW_HEIGHT)
       button.text = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-      button.text:SetPoint("LEFT", button, "LEFT", 4, 0)
-      local highlight = button:CreateTexture(nil, "HIGHLIGHT")
-      highlight:SetAllPoints(button)
-      highlight:SetColorTexture(1, 1, 1, 0.1)
+      button.highlight = button:CreateTexture(nil, "HIGHLIGHT")
+      button.highlight:SetAllPoints(button)
+      button.highlight:SetColorTexture(1, 1, 1, 0.1)
       button:SetScript("OnClick", function(self)
-        Select(self.key)
+        if self.key ~= nil then -- headers aren't clickable
+          Select(self.key)
+        end
       end)
       menuButtons[i] = button
     end
-    button.key = key
-    if key == false then
-      button.text:SetText("All characters")
+    local indent = 4
+    if type(entry) == "table" then
+      button.key, button.header = nil, entry.header
+      button.text:SetText(GOLD .. entry.header .. "|r")
     else
-      local char = CountlessDB.chars[key]
-      local details = (char.realm or "") .. (char.level and ", level " .. char.level or "")
-      button.text:SetText(ns.ClassColored(char.name or key, char.class) .. " " .. GREY .. details .. "|r")
+      button.key, button.header = entry, nil
+      if entry == false then
+        button.text:SetText("All characters")
+      else
+        indent = MENU_INDENT
+        local char = CountlessDB.chars[entry]
+        local details = (char.realm or "") .. (char.level and ", level " .. char.level or "")
+        if entry == ns.charKey then
+          details = details .. ", this character"
+        end
+        -- The header above already names the ruleset.
+        button.text:SetText(CharacterName(entry, true) .. " " .. GREY .. details .. "|r")
+      end
     end
+    button.highlight:SetShown(button.header == nil)
+    button.text:ClearAllPoints()
+    button.text:SetPoint("LEFT", button, "LEFT", indent, 0)
     button:Show()
+    widest = math.max(widest, (TextWidth(button.text) or 0) + indent)
   end
+  menu:SetWidth(math.max(MENU_MIN_WIDTH, widest + 20))
   for i = #entries + 1, #menuButtons do
     menuButtons[i]:Hide()
   end
@@ -496,8 +627,16 @@ local function OnRemoveClick()
     return
   end
   local key = selectedChar
+  local char = CountlessDB.chars[key]
+  local label = tostring(key)
+  if char and char.name then
+    label = char.name .. (char.realm and "-" .. char.realm or "")
+    if char.ruleset then
+      label = label .. " (" .. char.ruleset .. ")"
+    end
+  end
   if ns.RemoveCharacter(key) then
-    ns.Print("Removed " .. key .. ".")
+    ns.Print("Removed " .. label .. ".")
   end
   Select(ns.charKey or false)
 end
@@ -698,7 +837,7 @@ local function CreateWindow()
   removeButton:SetPoint("TOPRIGHT", window, "TOPRIGHT", -INSET - 8, -35)
 
   menu = ns.CreateBackdropFrame(nil, window)
-  menu:SetWidth(260)
+  menu:SetWidth(MENU_MIN_WIDTH)
   menu:SetPoint("TOPLEFT", pickerButton, "BOTTOMLEFT", 0, -2)
   menu:SetFrameStrata("FULLSCREEN_DIALOG")
   menu:EnableMouse(true)

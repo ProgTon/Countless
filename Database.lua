@@ -3,7 +3,13 @@
 -- Account-wide (CountlessDB):
 --   schemaVersion = number
 --   settings = { debugMode = boolean, minimap = LibDBIcon table, window = position }
---   chars = { ["Name-Realm"] = { name, realm, class (file name, e.g. "MAGE"), level, stats, since } }
+--   chars = { [player GUID] = { guid, name, realm, class (file name, e.g. "MAGE"), level, stats, since } }
+--     name = first name and surname ("First Last"; Forever characters have both).
+--     ruleset = "Normal", "PvP", "Roleplay" or "Roleplay PvP", the names on Forever's ruleset
+--       choice screen (ns.Ruleset); nil if unknown.
+--     Keyed by GUID, not name, so a deleted character's stats never go to a new character
+--     with the same name. Older versions keyed entries "First-Realm" (first name only); the
+--     first character with that first name and realm to log in takes the entry over.
 --     stats = { [metric id] = number, or { [name] = count } for "keyed" metrics (Metrics.lua) }
 --     game = { [metric id] = number, or { [name] = count } }: the game's own statistics
 --       (GameStats.lua), lifetime numbers shown instead of Countless's count where present.
@@ -67,18 +73,66 @@ function ns.InitDB()
   ApplyDefaults(CountlessCharDB, CHAR_DEFAULTS)
 end
 
+-- The player's first name and surname, "First Last". On Forever, UnitName's second value is
+-- the surname (Retail returns the realm there, nil for "player"; seen in game 2026-12-16:
+-- "Plutonius", "Forever"). Without a surname, just the first name. Don't compare it with the
+-- realm: a surname can be the same word as the realm name.
+local function PlayerName()
+  local first, surname = UnitName("player")
+  if type(surname) == "string" and surname ~= "" then
+    return first .. " " .. surname, first
+  end
+  return first, first
+end
+
+-- The character's ruleset, read from the game rules and named like the game's ruleset choice
+-- screen: "Roleplay PvP", "PvP", "Roleplay", or "Normal" when none of those is active
+-- ("Hardcore" too, though Forever offers none yet). Seen in game 2026-12-16: on Normal the
+-- hardcore, PvP and RP rules were all false; on PvP only the PvP rule, on Roleplay only the RP
+-- rule; on Roleplay PvP both. nil if the game rules can't be read.
+function ns.Ruleset()
+  local rules = C_GameRules
+  local gameRule = Enum and Enum.GameRule
+  if type(rules) ~= "table" or type(rules.IsGameRuleActive) ~= "function" or type(gameRule) ~= "table" then
+    return nil
+  end
+  if rules.IsHardcoreActive and rules.IsHardcoreActive() then
+    return "Hardcore"
+  end
+  local pvp = gameRule.PvPRuleset and rules.IsGameRuleActive(gameRule.PvPRuleset)
+  local rp = gameRule.RPRuleset and rules.IsGameRuleActive(gameRule.RPRuleset)
+  if pvp and rp then
+    return "Roleplay PvP"
+  elseif pvp then
+    return "PvP"
+  elseif rp then
+    return "Roleplay"
+  end
+  return "Normal"
+end
+
 -- Called on PLAYER_LOGIN, when the character's name and realm are known. Sets ns.charKey and
 -- ns.char (this character's entry in CountlessDB.chars), creating the entry the first time.
 function ns.InitCharacter()
-  local name = UnitName("player")
+  local chars = CountlessDB.chars
   local realm = GetRealmName()
-  local key = name .. "-" .. realm
-  local char = CountlessDB.chars[key]
+  local name, first = PlayerName()
+  local oldKey = first .. "-" .. realm -- the key older versions used
+  local key = UnitGUID("player") or (name .. "-" .. realm)
+  local char = chars[key]
+  if type(char) ~= "table" and key ~= oldKey and type(chars[oldKey]) == "table" then
+    -- Saved by a version that keyed characters by name: move it to this character's GUID. Any
+    -- other character with the same name and realm then starts its own entry.
+    char = chars[oldKey]
+    chars[oldKey] = nil
+    chars[key] = char
+  end
   if type(char) ~= "table" then
     char = {}
-    CountlessDB.chars[key] = char
+    chars[key] = char
   end
-  char.name, char.realm = name, realm
+  char.guid, char.name, char.realm = UnitGUID("player"), name, realm
+  char.ruleset = ns.Ruleset() or char.ruleset
   local _, classFile = UnitClass("player")
   char.class = classFile
   char.level = UnitLevel("player")

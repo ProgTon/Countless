@@ -4,6 +4,15 @@ All notable changes to **Countless** are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- Characters with the same first name no longer share (and overwrite) each other's stats. Each
+  character is now saved under its own ID, so a new character never gets the stats of a
+  deleted one with the same name. Stats saved before this go to the first of them to log in.
+  The window shows first name and surname with the ruleset in parentheses, e.g.
+  "Plutonius Forever (Normal)", and the level when two characters share both. The character
+  menu groups characters under their ruleset.
+
 ### Added
 
 - An icon (an open ledger with a bar chart) for the minimap button, Titan Panel and the AddOns list.

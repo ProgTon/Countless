@@ -9,7 +9,7 @@ wow.fire("ADDON_LOADED", "Countless")
 wow.fire("PLAYER_LOGIN")
 wow.fire("PLAYER_ENTERING_WORLD", true, false)
 
-local KEY = "Prixzy-Forever"
+local KEY = "Player-1-0000000A" -- the GUID in tests/support/game.lua
 
 -- The shown row with this label, or nil.
 local function row(label)
@@ -42,6 +42,24 @@ local function characterRows(label)
     end
   end
   return rows
+end
+-- The shown menu entries' keys and header texts, in order: keys, false, or "# header".
+local function menuList()
+  local list = {}
+  for _, b in ipairs(ns.GetWindowParts().menuButtons) do
+    if b:IsShown() then
+      list[#list + 1] = b.header and ("# " .. b.header) or b.key
+    end
+  end
+  return list
+end
+-- The shown menu button for a character key (or false for all characters).
+local function menuButton(key)
+  for _, b in ipairs(ns.GetWindowParts().menuButtons) do
+    if b:IsShown() and b.header == nil and b.key == key then
+      return b
+    end
+  end
 end
 local function value(label)
   local line = row(label)
@@ -105,7 +123,7 @@ t.test("the first category shows this character's stats", function()
   t.eq(value("Logins"), "1", "logins")
   t.eq(value("UI reloads"), "0", "never counted shows 0")
   t.eq(parts.picker:GetText():find("Prixzy", 1, true) ~= nil, true, "picker shows the character")
-  t.eq(parts.picker:GetText():find("this character", 1, true) ~= nil, true, "marked as this one")
+  t.eq(parts.picker:GetText(), ns.ClassColored("Prixzy Ashveil", "MAGE"), "name only, no ruleset")
   t.eq(parts.removeButton:IsShown(), false, "can't remove this character")
 end)
 
@@ -158,11 +176,15 @@ t.test("all characters: summed, records with their holder", function()
   local parts = ns.GetWindowParts()
   click(parts.picker)
   t.eq(parts.menu:IsShown(), true, "menu open")
-  t.eq(parts.menuButtons[1].key, KEY, "this character first")
-  t.eq(parts.menuButtons[2].key, "Alt-Forever", "then the others")
-  t.eq(parts.menuButtons[3].key, false, "then all characters")
-  t.eq(parts.menuButtons[2].text:GetText(), "Alt |cff888888Forever, level 20|r", "name, realm, level")
-  click(parts.menuButtons[3])
+  t.eq(table.concat(menuList(), "|", 1, 2), "# Normal|" .. KEY, "this character first in its ruleset")
+  t.eq(menuButton(KEY).text:GetText():find("this character", 1, true) ~= nil, true, "marked in the menu")
+  t.eq(menuButton(KEY).text:GetText():find("(Normal)", 1, true), nil, "the header names the ruleset")
+  local list = menuList()
+  t.eq(list[3], "# Unknown ruleset", "characters without a saved ruleset last")
+  t.eq(list[4], "Alt-Forever", "under it")
+  t.eq(list[5], false, "then all characters")
+  t.eq(menuButton("Alt-Forever").text:GetText(), "Alt |cff888888Forever, level 20|r", "name, realm, level")
+  click(menuButton(false))
   t.eq(parts.menu:IsShown(), false, "menu closed")
   t.eq(parts.picker:GetText(), "All characters", "picker")
   click(parts.categoryButtons[1])
@@ -192,7 +214,7 @@ t.test("every row expands to each character's value, in every view", function()
   t.eq(value("Logins"), "5", "the stat's row still shows the total")
   t.eq(rows[1].viewed, false, "all characters: nobody highlighted")
 
-  click(parts.menuButtons[1]) -- this character
+  click(menuButton(KEY)) -- this character
   rows = characterRows("Logins")
   t.eq(#rows, 2, "still expanded for one character")
   t.eq(rows[2].viewed, true, "the viewed character is highlighted")
@@ -226,9 +248,98 @@ t.test("every row expands to each character's value, in every view", function()
   t.eq(value("UI reloads"), "0", "rows below move back up")
 end)
 
+t.test("namesakes are told apart by ruleset, and by level on the same one", function()
+  local parts = ns.GetWindowParts()
+  CountlessDB.chars["Player-3-0000000D"] = {
+    name = "Prixzy Ashveil",
+    realm = "Forever",
+    ruleset = "PvP",
+    class = "MAGE",
+    level = 40,
+    stats = { logins = 3 },
+    since = {},
+  }
+  CountlessDB.chars["Player-2-0000000B"] = {
+    name = "Prixzy Ashveil",
+    realm = "Forever",
+    ruleset = "Normal",
+    class = "MAGE",
+    level = 30,
+    stats = { logins = 2 },
+    since = {},
+  }
+  click(parts.categoryButtons[1])
+  local wasCollapsed = #characterRows("Logins") == 0
+  if wasCollapsed then
+    click(row("Logins"))
+  end
+  local labels = {}
+  for _, line in ipairs(characterRows("Logins")) do
+    labels[line.charKey] = line.label:GetText()
+  end
+  local name = ns.ClassColored("Prixzy Ashveil", "MAGE")
+  t.eq(labels[KEY], name .. " |cff888888(Normal)|r |cff888888level 10|r", "this one")
+  t.eq(labels["Player-2-0000000B"], name .. " |cff888888(Normal)|r |cff888888level 30|r", "same ruleset: level")
+  t.eq(labels["Player-3-0000000D"], name .. " |cff888888(PvP)|r", "other ruleset: no level needed")
+  t.eq(labels["Alt-Forever"], ns.ClassColored("Alt", "WARRIOR"), "others unchanged")
+  click(parts.picker)
+  t.eq(table.concat(menuList(), ", ", 1, 6),
+    "# Normal, " .. KEY .. ", Player-2-0000000B, # PvP, Player-3-0000000D, # Unknown ruleset",
+    "grouped by ruleset in the game's order, this character first")
+  t.eq(menuButton("Player-3-0000000D").text:GetText(),
+    ns.ClassColored("Prixzy Ashveil", "MAGE") .. " |cff888888Forever, level 40|r", "no ruleset in the row")
+  local headerButton = parts.menuButtons[4]
+  headerButton:GetScript("OnClick")(headerButton)
+  t.eq(parts.menu:IsShown(), true, "a header isn't clickable")
+  click(parts.picker)
+  if wasCollapsed then
+    click(row("Logins"))
+  end
+  CountlessDB.chars["Player-2-0000000B"], CountlessDB.chars["Player-3-0000000D"] = nil, nil
+  ns.RefreshWindow()
+end)
+
+t.test("the picker fits its text, up to a limit; the menu fits its widest row", function()
+  local parts = ns.GetWindowParts()
+  local fs = parts.picker:GetFontString()
+  local widths, set = {}, {}
+  parts.picker.SetWidth = function(_, w)
+    widths[#widths + 1] = w
+  end
+  fs.SetWidth = function(_, w)
+    set.text = w
+  end
+  fs.GetStringWidth = function()
+    return 150
+  end
+  ns.RefreshWindow()
+  t.eq(widths[#widths], 200, "short name: the minimum")
+  fs.GetStringWidth = function()
+    return 220
+  end
+  ns.RefreshWindow()
+  t.eq(widths[#widths], 250, "grows with the text")
+  fs.GetStringWidth = function()
+    return 400
+  end
+  ns.RefreshWindow()
+  t.eq(widths[#widths], 270, "stops before the title")
+  t.eq(set.text, 250, "the text is cut off inside the button")
+  parts.picker.SetWidth, fs.SetWidth, fs.GetStringWidth = nil, nil, nil
+
+  local menuWidth
+  parts.menu.SetWidth = function(_, w)
+    menuWidth = w
+  end
+  click(parts.picker)
+  t.eq(menuWidth, 260, "unknown text width: the minimum")
+  click(parts.picker)
+  parts.menu.SetWidth = nil
+end)
+
 t.test("session time is live while the window is open", function()
   local parts = ns.GetWindowParts()
-  click(parts.menuButtons[1]) -- back to this character
+  click(menuButton(KEY)) -- back to this character
   click(parts.categoryButtons[9]) -- Time
   wow.clock = wow.clock + 125
   C_Timer.RunPending()
@@ -247,7 +358,7 @@ end)
 t.test("removing a character needs two clicks", function()
   local parts = ns.GetWindowParts()
   click(parts.picker)
-  click(parts.menuButtons[2]) -- Alt
+  click(menuButton("Alt-Forever")) -- Alt
   t.eq(parts.removeButton:IsShown(), true, "shown for another character")
   click(parts.removeButton)
   t.eq(parts.removeButton:GetText(), "Click again to remove", "armed")
@@ -259,7 +370,7 @@ t.test("removing a character needs two clicks", function()
   click(parts.removeButton)
   t.eq(CountlessDB.chars["Alt-Forever"], nil, "removed")
   t.eq(wow.chat[#wow.chat]:find("Removed Alt-Forever", 1, true) ~= nil, true, "confirmed in chat")
-  t.eq(parts.picker:GetText():find("this character", 1, true) ~= nil, true, "back to this character")
+  t.eq(parts.picker:GetText():find("Prixzy", 1, true) ~= nil, true, "back to this character")
   t.eq(parts.removeButton:IsShown(), false, "hidden again")
 end)
 
@@ -267,8 +378,8 @@ t.test("a selected character that disappears falls back to this one", function()
   CountlessDB.chars["Gone-Forever"] = { name = "Gone", stats = {} } -- no realm, class or level
   local parts = ns.GetWindowParts()
   click(parts.picker)
-  t.eq(parts.menuButtons[2].text:GetText(), "Gone |cff888888|r", "missing details don't break the menu")
-  click(parts.menuButtons[2])
+  t.eq(menuButton("Gone-Forever").text:GetText(), "Gone |cff888888|r", "missing details don't break the menu")
+  click(menuButton("Gone-Forever"))
   click(parts.categoryButtons[1])
   click(row("Logins"))
   local rows = characterRows("Logins")
@@ -278,7 +389,7 @@ t.test("a selected character that disappears falls back to this one", function()
   t.eq(rows[2].viewed, true, "highlighted while viewed")
   CountlessDB.chars["Gone-Forever"] = nil
   ns.RefreshWindow()
-  t.eq(parts.picker:GetText():find("this character", 1, true) ~= nil, true, "fallback")
+  t.eq(parts.picker:GetText():find("Prixzy", 1, true) ~= nil, true, "fallback")
 end)
 
 t.test("moving the window saves its position", function()
