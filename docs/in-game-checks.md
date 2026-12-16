@@ -184,7 +184,7 @@ The numbered list the owner tests on `feat/game-statistics`. Build 71427.
 | 35 | Log in: one /played line in chat, no Lua error; `/reload` prints none | open |
 | 36 | Time → "Time logged in" matches `/played` total (with the WoW logo; tooltip "from /played" and Countless's own count), and ticks up while the window is open and after a `/reload` | open |
 | 37 | Type `/played` after login: it prints as usual | open |
-| 38 | Level-ups: every character shows level − 1 with the WoW logo (alts too, and the sum under All characters); tooltip "Lifetime, from the character's level" plus Countless's own count | open |
+| 38 | Level-ups: every character shows level − 1 with the WoW logo (alts too, and the sum under All characters); tooltip "Lifetime, from the character's level" plus Countless's own count | OK (2026-12-16) |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat
