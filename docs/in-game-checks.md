@@ -163,18 +163,18 @@ The numbered list the owner tests on `feat/game-statistics`. Build 71427.
 | 1–3 | Ledger icon on the minimap, Titan Panel and the AddOns list | OK (2026-12-15) |
 | 4–12 | Window: `/cl` and minimap toggle, X and Escape close, position kept over `/reload`, 9 categories, scrolling, "counted since" and zones tooltips | OK (2026-12-15) |
 | 13–16 | Live session time, alt in the picker, "All characters" sum, two-click remove | OK (2026-12-15) |
-| 17 | Logins: log out to character select and back in. `logins` +1 | open |
-| 18 | Reloads: `/reload`. `reloads` +1, `logins` unchanged | open |
-| 19 | Gold: sell something, buy something. Gold earned and Gold spent change by those amounts | open |
-| 20 | Zones: cross into another zone. Zone changes +1, the zone in the "Zones visited" tooltip | open |
-| 21 | Fights: one fight. Fights +1, Time in combat grows by about its length | open |
-| 22 | Quests: accept one (`questsAccepted` +1), turn one in (`questsCompleted` +1, also in the Quests completed tooltip) | open |
-| 23 | Instances: enter a dungeon. Instances entered +1, its name in the Instances tooltip | open |
-| 24 | `/reload` inside the dungeon: Instances entered unchanged | open |
-| 25 | Leave and enter again: Instances entered +1 | open |
-| 26 | Level-up: Level-ups +1, new level shown in the character picker | open |
-| 27 | XP across a level-up: `xp` grows by (old max − old XP) + new XP | open |
-| 28 | Deaths: die once (`deaths` +1), log out dead and back in (no change) | open |
+| 17 | Logins: log out to character select and back in. `logins` +1 | OK (2026-12-16) |
+| 18 | Reloads: `/reload`. `reloads` +1, `logins` unchanged | OK (2026-12-16) |
+| 19 | Gold: sell something, buy something. Gold earned and Gold spent change by those amounts | OK (2026-12-16), to the copper |
+| 20 | Zones: cross into another zone. Zone changes +1, the zone in the "Zones visited" tooltip | OK (2026-12-16) |
+| 21 | Fights: one fight. Fights +1, Time in combat grows by about its length | OK (2026-12-16) |
+| 22 | Quests: accept one (`questsAccepted` +1), turn one in (`questsCompleted` +1, also in the Quests completed tooltip) | OK (2026-12-16) |
+| 23 | Instances: enter a dungeon. Instances entered +1, its name in the Instances tooltip | OK (2026-12-16), in The Hall of Thanes |
+| 24 | `/reload` inside the dungeon: Instances entered unchanged | OK (2026-12-16) |
+| 25 | Leave and enter again: Instances entered +1 | OK (2026-12-16) |
+| 26 | Level-up: Level-ups +1, new level shown in the character picker | OK (2026-12-16) |
+| 27 | XP across a level-up: `xp` grows by (old max − old XP) + new XP | OK (2026-12-16): 358/400 → 8/900, xp +50 |
+| 28 | Deaths: die once (`deaths` +1), log out dead and back in (no change) | Failed (2026-12-16): 2 after logging in and reloading while dead. Fixed in `fix/death-on-login`; test again |
 | 29 | Combat → Kills matches the game's Statistics window | open |
 | 30 | Wealth → Income, Spending, Auction house match `GetStatistic` (the game window shows `--` for money) | open |
 | 31 | Travel → Getting around and Consumables match the game's Statistics window | open |

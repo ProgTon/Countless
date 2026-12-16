@@ -95,6 +95,7 @@ t.test("fights and time in combat", function()
 end)
 
 t.test("deaths and quests", function()
+  game.dead = true
   wow.fire("PLAYER_DEAD")
   wow.fire("QUEST_ACCEPTED", 123)
   wow.fire("QUEST_ACCEPTED", 124)
@@ -102,6 +103,30 @@ t.test("deaths and quests", function()
   t.eq(stat("deaths"), 1, "deaths")
   t.eq(stat("questsAccepted"), 2, "accepted")
   t.eq(stat("questsCompleted"), 1, "completed")
+end)
+
+t.test("a death counts once: not again on login, reload or release while dead", function()
+  -- A login or /reload while dead: the game sends PLAYER_DEAD again. (CountlessCharDB is kept
+  -- over a logout, so a /reload stands for both.)
+  wow.fire("PLAYER_ENTERING_WORLD", false, true)
+  wow.fire("PLAYER_DEAD")
+  wow.fire("PLAYER_ALIVE") -- released: a ghost, still dead
+  wow.fire("PLAYER_DEAD")
+  t.eq(stat("deaths"), 1, "still one death")
+  game.dead = false
+  wow.fire("PLAYER_UNGHOST")
+  game.dead = true
+  wow.fire("PLAYER_DEAD")
+  t.eq(stat("deaths"), 2, "the next death counts")
+  game.dead = false
+  wow.fire("PLAYER_ALIVE") -- resurrected by a spell
+  wow.fire("PLAYER_ENTERING_WORLD", false, false)
+  game.dead = true
+  wow.fire("PLAYER_DEAD")
+  t.eq(stat("deaths"), 3, "and the one after")
+  game.dead = false
+  wow.fire("PLAYER_ALIVE")
+  CountlessDB.chars[KEY].stats.deaths = 1 -- as before, for the tests below
 end)
 
 t.test("instances: entering counts, a reload inside doesn't", function()

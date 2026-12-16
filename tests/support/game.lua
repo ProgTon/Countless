@@ -17,7 +17,11 @@ local game = {
   inInstance = false,
   instanceName = "",
   instanceID = 0,
+  dead = false, -- dead or a ghost
 }
+function UnitIsDeadOrGhost()
+  return game.dead
+end
 function UnitName()
   return game.name, game.surname
 end
