@@ -183,11 +183,14 @@ The numbered list the owner tests on `feat/game-statistics`. Build 71427.
 | 34 | Dungeons and raids → "Different bosses killed": the tooltip lists the bosses | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
-completed, so read Countless's own count here). Run before and after each step:
+completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat
+box, so: run the first line once after each login or `/reload`, then `/dump C` before and after
+each step. For check 27, also `/dump` the XP.
 
 ```
-/run local s=CountlessDB.chars[UnitName("player").."-"..GetRealmName()].stats for _,k in ipairs({"logins","reloads","moneyEarned","moneySpent","zoneChanges","fights","combatTime","questsAccepted","questsCompleted"}) do print(k,s[k]) end
-/run local s=CountlessDB.chars[UnitName("player").."-"..GetRealmName()].stats print("inst",s.instancesEntered,"lvl",s.levelUps,"xp",s.xp,"deaths",s.deaths,"now",UnitXP("player"),UnitXPMax("player"))
+/run C=CountlessDB.chars[UnitName("player").."-"..GetRealmName()].stats
+/dump C
+/dump UnitXP("player"),UnitXPMax("player")
 ```
 
 The game's money statistics for check 30 (copper values in coin icons):
