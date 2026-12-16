@@ -15,6 +15,8 @@ local MENU_ROW_HEIGHT = 20
 -- are cut off with "...". The menu grows with its widest row.
 local PICKER_MIN_WIDTH, PICKER_MAX_WIDTH, PICKER_PADDING = 200, 270, 30
 local MENU_MIN_WIDTH = 260
+local MENU_INDENT = 16 -- characters under their ruleset's header
+local GOLD = "|cffffd100" -- gold, like the game's headers
 local CHILD_INDENT = 34 -- a character's row under an expanded stat
 local TOOLTIP_TOP = 10 -- names shown in a "keyed" stat's tooltip
 local GREY = "|cff888888"
@@ -504,21 +506,51 @@ local function Select(charKey)
   ns.RefreshWindow()
 end
 
--- This character first, then the others by name, then "All characters".
+-- Rulesets in the order of the game's ruleset choice screen; others after them, unknown last.
+local RULESET_ORDER = { Normal = 1, PvP = 2, Roleplay = 3, ["Roleplay PvP"] = 4 }
+local UNKNOWN_RULESET = "Unknown ruleset" -- saved before rulesets were, not logged in since
+
+local function RulesetOrder(ruleset)
+  if ruleset == nil then
+    return math.huge, ""
+  end
+  return RULESET_ORDER[ruleset] or 100, ruleset
+end
+
+-- The menu: characters grouped under a header per ruleset, this character first in its group,
+-- then the others by name; "All characters" last. Each entry is a character key, false for
+-- all characters, or { header = text }.
 local function MenuEntries()
-  local others = {}
-  for key in pairs(CountlessDB.chars) do
-    if key ~= ns.charKey then
-      others[#others + 1] = key
+  local groups, names = {}, {}
+  for key, char in pairs(CountlessDB.chars) do
+    local ruleset = char.ruleset or UNKNOWN_RULESET
+    if not groups[ruleset] then
+      groups[ruleset] = {}
+      names[#names + 1] = ruleset
     end
+    table.insert(groups[ruleset], key)
   end
-  table.sort(others, ByName)
+  table.sort(names, function(a, b)
+    local oa, na = RulesetOrder(a ~= UNKNOWN_RULESET and a or nil)
+    local ob, nb = RulesetOrder(b ~= UNKNOWN_RULESET and b or nil)
+    if oa ~= ob then
+      return oa < ob
+    end
+    return na < nb
+  end)
   local entries = {}
-  if ns.charKey then
-    entries[1] = ns.charKey
-  end
-  for _, key in ipairs(others) do
-    entries[#entries + 1] = key
+  for _, ruleset in ipairs(names) do
+    entries[#entries + 1] = { header = ruleset }
+    local keys = groups[ruleset]
+    table.sort(keys, function(a, b)
+      if (a == ns.charKey) ~= (b == ns.charKey) then
+        return a == ns.charKey
+      end
+      return ByName(a, b)
+    end)
+    for _, key in ipairs(keys) do
+      entries[#entries + 1] = key
+    end
   end
   entries[#entries + 1] = false
   return entries
@@ -527,7 +559,7 @@ end
 local function ShowMenu()
   local entries = MenuEntries()
   local widest = 0
-  for i, key in ipairs(entries) do
+  for i, entry in ipairs(entries) do
     local button = menuButtons[i]
     if not button then
       button = CreateFrame("Button", nil, menu)
@@ -535,30 +567,42 @@ local function ShowMenu()
       button:SetPoint("TOPLEFT", menu, "TOPLEFT", 6, -6 - (i - 1) * MENU_ROW_HEIGHT)
       button:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -6, -6 - (i - 1) * MENU_ROW_HEIGHT)
       button.text = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-      button.text:SetPoint("LEFT", button, "LEFT", 4, 0)
-      local highlight = button:CreateTexture(nil, "HIGHLIGHT")
-      highlight:SetAllPoints(button)
-      highlight:SetColorTexture(1, 1, 1, 0.1)
+      button.highlight = button:CreateTexture(nil, "HIGHLIGHT")
+      button.highlight:SetAllPoints(button)
+      button.highlight:SetColorTexture(1, 1, 1, 0.1)
       button:SetScript("OnClick", function(self)
-        Select(self.key)
+        if self.key ~= nil then -- headers aren't clickable
+          Select(self.key)
+        end
       end)
       menuButtons[i] = button
     end
-    button.key = key
-    if key == false then
-      button.text:SetText("All characters")
+    local indent = 4
+    if type(entry) == "table" then
+      button.key, button.header = nil, entry.header
+      button.text:SetText(GOLD .. entry.header .. "|r")
     else
-      local char = CountlessDB.chars[key]
-      local details = (char.realm or "") .. (char.level and ", level " .. char.level or "")
-      if key == ns.charKey then
-        details = details .. ", this character"
+      button.key, button.header = entry, nil
+      if entry == false then
+        button.text:SetText("All characters")
+      else
+        indent = MENU_INDENT
+        local char = CountlessDB.chars[entry]
+        local details = (char.realm or "") .. (char.level and ", level " .. char.level or "")
+        if entry == ns.charKey then
+          details = details .. ", this character"
+        end
+        -- The header above already names the ruleset.
+        button.text:SetText(CharacterName(entry, true) .. " " .. GREY .. details .. "|r")
       end
-      button.text:SetText(CharacterName(key) .. " " .. GREY .. details .. "|r")
     end
+    button.highlight:SetShown(button.header == nil)
+    button.text:ClearAllPoints()
+    button.text:SetPoint("LEFT", button, "LEFT", indent, 0)
     button:Show()
-    widest = math.max(widest, TextWidth(button.text) or 0)
+    widest = math.max(widest, (TextWidth(button.text) or 0) + indent)
   end
-  menu:SetWidth(math.max(MENU_MIN_WIDTH, widest + 24))
+  menu:SetWidth(math.max(MENU_MIN_WIDTH, widest + 20))
   for i = #entries + 1, #menuButtons do
     menuButtons[i]:Hide()
   end
