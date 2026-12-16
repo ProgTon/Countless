@@ -24,13 +24,14 @@ local GAME_ICON_HEIGHT, GAME_ICON_WIDTH = 14, 28
 local GAME_ICON_TEXT = "|T" .. GAME_ICON .. ":" .. GAME_ICON_HEIGHT .. ":" .. GAME_ICON_WIDTH .. "|t"
 
 -- A character's name in its class colour, with its ruleset in grey: "Name Surname (Normal)".
-local function CharacterName(key)
+-- nameOnly leaves the ruleset out (the picker button: the menu below it shows the ruleset).
+local function CharacterName(key, nameOnly)
   local char = CountlessDB.chars[key]
   if not char then
     return tostring(key)
   end
   local text = ns.ClassColored(char.name or key, char.class)
-  if char.ruleset then
+  if char.ruleset and not nameOnly then
     text = text .. " " .. GREY .. "(" .. char.ruleset .. ")|r"
   end
   return text
@@ -471,7 +472,7 @@ local function RefreshHeader()
   if selectedChar == false then
     text = "All characters"
   else
-    text = CountlessDB.chars[selectedChar] and CharacterName(selectedChar) or "?"
+    text = CountlessDB.chars[selectedChar] and CharacterName(selectedChar, true) or "?"
   end
   SetPickerText(text)
   removeButton:SetShown(selectedChar ~= false and selectedChar ~= ns.charKey)

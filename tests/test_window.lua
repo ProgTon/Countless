@@ -105,7 +105,7 @@ t.test("the first category shows this character's stats", function()
   t.eq(value("Logins"), "1", "logins")
   t.eq(value("UI reloads"), "0", "never counted shows 0")
   t.eq(parts.picker:GetText():find("Prixzy", 1, true) ~= nil, true, "picker shows the character")
-  t.eq(parts.picker:GetText(), ns.ClassColored("Prixzy Ashveil", "MAGE") .. " |cff888888(Normal)|r", "name and ruleset")
+  t.eq(parts.picker:GetText(), ns.ClassColored("Prixzy Ashveil", "MAGE"), "name only, no ruleset")
   t.eq(parts.removeButton:IsShown(), false, "can't remove this character")
 end)
 
