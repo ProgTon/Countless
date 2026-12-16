@@ -70,9 +70,57 @@ local function TrackInstance()
   end
 end
 
+-- Time played (/played). RequestTimePlayed is answered by TIME_PLAYED_MSG, which every chat
+-- frame registered for it prints. To ask quietly, those frames stop listening until the answer
+-- has arrived (or PLAYED_TIMEOUT seconds have passed); a /played the player types still prints.
+-- Only chat frames (frames with AddMessage) are muted: other addons still get the answer.
+local PLAYED_TIMEOUT = 10
+local playedTotal, playedAt -- the last /played total (seconds) and when it arrived (time())
+local mutedFrames -- the chat frames that stopped listening, while a request is out
+
+local function UnmuteChat()
+  if mutedFrames then
+    for _, f in ipairs(mutedFrames) do
+      f:RegisterEvent("TIME_PLAYED_MSG")
+    end
+    mutedFrames = nil
+  end
+end
+
+local function RequestPlayedQuietly()
+  if not RequestTimePlayed then
+    return
+  end
+  if not mutedFrames and GetFramesRegisteredForEvent then
+    mutedFrames = {}
+    for _, f in ipairs({ GetFramesRegisteredForEvent("TIME_PLAYED_MSG") }) do
+      if f ~= frame and f.AddMessage then
+        f:UnregisterEvent("TIME_PLAYED_MSG")
+        mutedFrames[#mutedFrames + 1] = f
+      end
+    end
+    C_Timer.After(PLAYED_TIMEOUT, UnmuteChat)
+  end
+  RequestTimePlayed()
+end
+
+-- The game's "Time logged in": the /played total plus the time since it arrived, kept in the
+-- character's game table like the game's statistics (shown instead of Countless's own count).
+local function UpdatePlayed()
+  local char = ns.char
+  if not (char and playedTotal) then
+    return
+  end
+  if type(char.game) ~= "table" then
+    char.game = {}
+  end
+  char.game.sessionTime = playedTotal + math.max(0, time() - playedAt)
+end
+
 -- Adds the session time not yet counted to sessionTime, and updates the longest session.
 -- Called on PLAYER_LOGOUT (which also fires on /reload); the window can call it before showing.
 function ns.FlushSession()
+  UpdatePlayed()
   local session = CountlessCharDB.session
   if not (ns.char and session.start) then
     return
@@ -116,12 +164,25 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
   if isInitialLogin or isReloadingUi then
     -- The game's statistics may arrive from the server a little after login.
     C_Timer.After(5, ns.ReadGameStats)
+    RequestPlayedQuietly()
   end
 end
 
 function handlers.PLAYER_LOGOUT()
   ns.FlushSession()
   ns.ReadGameStats()
+end
+
+-- Answers our request and a /played the player types alike.
+function handlers.TIME_PLAYED_MSG(total)
+  if mutedFrames then
+    -- Not in this event: a frame registered now might still get it.
+    C_Timer.After(0, UnmuteChat)
+  end
+  if type(total) == "number" and ns.IsReadable(total) then
+    playedTotal, playedAt = total, time()
+    UpdatePlayed()
+  end
 end
 
 function handlers.PLAYER_LEVEL_UP(level)

@@ -12,6 +12,8 @@
 --            into the character's game table. Where the game has a value, the window shows
 --            it: a lifetime number, from before Countless was installed.
 --   gameOnly true if Countless can't count it itself (kills: the combat log is closed).
+--   gameSource  where the game's value comes from, for the tooltip, if not the statistics
+--            (Time logged in: /played, read by Tracker.lua).
 local _, ns = ...
 
 local function M(id, category, section, label, kind, format, game)
@@ -88,6 +90,7 @@ for _, m in ipairs(ns.METRICS) do
   m.format = m.format or "number"
   ns.METRIC_BY_ID[m.id] = m
 end
+ns.METRIC_BY_ID.sessionTime.gameSource = "/played"
 
 -- True if the addon can use the value (not nil, not secret). issecretvalue only exists in
 -- clients with secret values; elsewhere every value is readable.

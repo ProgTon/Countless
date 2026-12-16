@@ -24,3 +24,5 @@ All notable changes to **Countless** are documented in this file.
   (deaths, quests completed, most gold owned), the game's number is shown and Countless's own
   count is in the tooltip. A small World of Warcraft logo marks every value that comes from the
   game.
+- "Time logged in" shows each character's full /played time once you've logged into it with
+  Countless, read quietly at login (no /played line in chat). Typing `/played` still works.
