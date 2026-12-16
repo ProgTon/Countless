@@ -25,6 +25,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-16 | **Before the first release: the window looks like the game's Achievements > Statistics window** (owner's screenshot): ornate wood and metal frame, bronze category buttons on parchment, banner section headers, light/dark striped rows. Uses the game's own art by path. |
 | 2026-12-16 | **Every stat row expands to each character's value, in every view**, highest first, the viewed character highlighted. For comparing characters without switching to "All characters". |
 | 2026-12-16 | **Characters are saved by GUID, and shown by first name + surname and realm**: characters with the same first name overwrote each other. GUID so a recreated character with a deleted one's name starts fresh. Old entries go to the first character with that first name to log in; already mixed stats can't be split. |
+| 2026-12-16 | **Time logged in comes from /played** where the character has logged in since: asked once per login (the /played line shows in chat; muting it broke a typed /played in game), shown like a game statistic with Countless's own count in the tooltip. |
 | 2026-12-15 | **Icon: an open ledger with a bar chart and a quill**, painted like the game's icons (`tools/icon/draw_icon.py`). Needs in game: the TGA loads, and the AddOns list shows `## IconTexture`. CurseForge image to upload: `docs/images/icon-curseforge.png`. |
 
 ## Open questions
@@ -45,9 +46,19 @@ ive rolled 77. The more metrics, the better."
    tab are done; next the damage meter. Also check that the first-step metrics count right, and
    the window (below).
 2. The rest of the ★ batch, once the checks are answered: jumps, items looted, profession
-   skill-ups, damage meter stats, `/roll` results, emotes, played time. (Flights and gold looted
+   skill-ups, damage meter stats, `/roll` results, emotes. (Played time is done, see below.) (Flights and gold looted
    now come from the game's statistics.)
 3. Check the game's statistics in Countless (below).
+
+## Time logged in from /played (done, needs in-game testing)
+
+`Tracker.lua`. Unverified in game:
+
+- The total in the window matches `/played` and keeps counting while the window is open, and
+  after a `/reload`.
+- ~~Asking quietly~~: unregistering `TIME_PLAYED_MSG` on the chat frames and registering it
+  again left a typed `/played` printing nothing (owner, 2026-12-16). Dropped; the line prints
+  once per login.
 
 ## Game statistics in Countless (done, needs in-game testing)
 

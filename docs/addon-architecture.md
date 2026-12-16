@@ -39,12 +39,13 @@ uploaded by hand. Change the icon by editing the script and rerunning it, not by
   (`ns.InitCharacter`); others start fresh. Characters with the same name and realm are told
   apart in the window by their level. Every character's stats
   live here so the window can show any character or all of them. `stats[id]` is a number, or
-  `{ [name] = count }` for "keyed" metrics (zones, instances). `game[id]`: the game's own statistic for the metric (same shapes), read by `GameStats.lua`. `since[id]` is when the
+  `{ [name] = count }` for "keyed" metrics (zones, instances). `game[id]`: the game's own statistic for the metric (same shapes), read by `GameStats.lua`; `game.sessionTime` is the /played total (`Tracker.lua`). `since[id]` is when the
   character started counting that metric (`time()`), set at login for every metric without one,
   so a metric added in a later version shows how far back its count goes (`ns.GetSince`).
 - `CountlessCharDB` (character): `schemaVersion`, and tracking state that is never shown:
   `session = { start, counted }` (session time across `/reload`), `instanceID` (the instance
-  the character is in, so a `/reload` or login inside it isn't a new entry).
+  the character is in, so a `/reload` or login inside it isn't a new entry), `playedAt` (when
+  `game.sessionTime` was last brought up to date, so a `/reload` carries it on).
 
 Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the layout changes.
 
@@ -56,6 +57,7 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 | `PLAYER_LOGIN` | `Tracker.lua` | Set up this character's entry, then register the events below. |
 | `PLAYER_ENTERING_WORLD` | `Tracker.lua` | Logins, reloads, session start, money and zone after a loading screen, instances entered. |
 | `PLAYER_LOGOUT` | `Tracker.lua` | Add the session time (also fires on `/reload`), read the game's statistics. |
+| `RequestTimePlayed` at login, `TIME_PLAYED_MSG` | `Tracker.lua` | The character's /played total, for "Time logged in" (below). |
 | 5 s after login / `/reload` | `Tracker.lua` | Read the game's statistics (the server may send them a little after login). |
 | `PLAYER_LEVEL_UP` | `Tracker.lua` | Level-ups. |
 | `PLAYER_XP_UPDATE` | `Tracker.lua` | XP gained (`UnitXP` difference; a drop means a level-up). |
@@ -64,6 +66,21 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 | `PLAYER_REGEN_DISABLED` / `_ENABLED` | `Tracker.lua` | Fights, time in combat. |
 | `PLAYER_DEAD` | `Tracker.lua` | Deaths. |
 | `QUEST_ACCEPTED`, `QUEST_TURNED_IN` | `Tracker.lua` | Quests accepted and completed. |
+
+## Time played
+
+"Time logged in" shows the character's /played total once the character has logged in with
+this version: `Tracker.lua` calls `RequestTimePlayed()` once per login and stores
+`TIME_PLAYED_MSG`'s total in `game.sessionTime`, so it's shown like a game statistic (WoW logo;
+the tooltip says "from /played" via the metric's `gameSource`, and has Countless's own count).
+`ns.FlushSession` adds the time since the total arrived, so it stays live in the window and is
+current at logout; `CountlessCharDB.playedAt` records when, so after a `/reload` the saved
+total carries on without asking again (only if it was saved during this login). Characters
+that haven't logged in since show Countless's own count.
+
+The answer prints the /played line in chat once per login. Muting the chat frames for it
+(unregistering `TIME_PLAYED_MSG` on them, then registering it again) left a typed /played
+printing nothing in game (Forever 1.60.1), so the chat frames are left alone.
 
 ## Window art
 
@@ -105,6 +122,7 @@ current. Each redraw first adds the session time so far (`ns.FlushSession`). Not
 
 ## Known issues
 
+- Every login prints the /played line in chat (the answer to Countless's request).
 - Session time is added at logout and `/reload`. After a crash, the time since the last of
   those is lost.
 - A `/reload` during combat loses that fight (its start time is gone).

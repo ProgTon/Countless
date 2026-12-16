@@ -70,9 +70,32 @@ local function TrackInstance()
   end
 end
 
+-- Time played (/played). RequestTimePlayed is answered by TIME_PLAYED_MSG, which the chat
+-- prints like a typed /played, so it's asked once per login; after a /reload the total saved
+-- at the reload's logout carries on from when it was saved (CountlessCharDB.playedAt).
+-- Muting the chat frames for the answer broke a typed /played in game (Forever 1.60.1), so
+-- the line is printed.
+local playedTotal, playedAt -- the last /played total (seconds) and when it arrived (time())
+
+-- The game's "Time logged in": the /played total plus the time since it arrived, kept in the
+-- character's game table like the game's statistics (shown instead of Countless's own count).
+local function UpdatePlayed()
+  local char = ns.char
+  if not (char and playedTotal) then
+    return
+  end
+  if type(char.game) ~= "table" then
+    char.game = {}
+  end
+  local now = time()
+  char.game.sessionTime = playedTotal + math.max(0, now - playedAt)
+  CountlessCharDB.playedAt = now -- when sessionTime was last brought up to date
+end
+
 -- Adds the session time not yet counted to sessionTime, and updates the longest session.
 -- Called on PLAYER_LOGOUT (which also fires on /reload); the window can call it before showing.
 function ns.FlushSession()
+  UpdatePlayed()
   local session = CountlessCharDB.session
   if not (ns.char and session.start) then
     return
@@ -116,12 +139,27 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
   if isInitialLogin or isReloadingUi then
     -- The game's statistics may arrive from the server a little after login.
     C_Timer.After(5, ns.ReadGameStats)
+    local game, savedAt = ns.char.game, CountlessCharDB.playedAt
+    if isInitialLogin and RequestTimePlayed then
+      RequestTimePlayed()
+    elseif not playedTotal and type(game) == "table" and game.sessionTime and savedAt
+      and savedAt >= session.start then -- saved during this login, not an earlier one
+      playedTotal, playedAt = game.sessionTime, savedAt
+    end
   end
 end
 
 function handlers.PLAYER_LOGOUT()
   ns.FlushSession()
   ns.ReadGameStats()
+end
+
+-- Answers our request and a /played the player types alike.
+function handlers.TIME_PLAYED_MSG(total)
+  if type(total) == "number" and ns.IsReadable(total) then
+    playedTotal, playedAt = total, time()
+    UpdatePlayed()
+  end
 end
 
 function handlers.PLAYER_LEVEL_UP(level)
