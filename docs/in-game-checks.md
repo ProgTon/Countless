@@ -163,5 +163,35 @@ The numbered list the owner tests on `feat/game-statistics`. Build 71427.
 | 1–3 | Ledger icon on the minimap, Titan Panel and the AddOns list | OK (2026-12-15) |
 | 4–12 | Window: `/cl` and minimap toggle, X and Escape close, position kept over `/reload`, 9 categories, scrolling, "counted since" and zones tooltips | OK (2026-12-15) |
 | 13–16 | Live session time, alt in the picker, "All characters" sum, two-click remove | OK (2026-12-15) |
-| 17–28 | Counting: logins/reloads, gold, zones, fights, quests, instances (enter, reload inside, re-enter), level-up XP, deaths | open |
-| 29–34 | Game statistics: kills, money, consumables match the game; logo only on game values; Deaths and bosses tooltips | open |
+| 17 | Logins: log out to character select and back in. `logins` +1 | open |
+| 18 | Reloads: `/reload`. `reloads` +1, `logins` unchanged | open |
+| 19 | Gold: sell something, buy something. Gold earned and Gold spent change by those amounts | open |
+| 20 | Zones: cross into another zone. Zone changes +1, the zone in the "Zones visited" tooltip | open |
+| 21 | Fights: one fight. Fights +1, Time in combat grows by about its length | open |
+| 22 | Quests: accept one (`questsAccepted` +1), turn one in (`questsCompleted` +1, also in the Quests completed tooltip) | open |
+| 23 | Instances: enter a dungeon. Instances entered +1, its name in the Instances tooltip | open |
+| 24 | `/reload` inside the dungeon: Instances entered unchanged | open |
+| 25 | Leave and enter again: Instances entered +1 | open |
+| 26 | Level-up: Level-ups +1, new level shown in the character picker | open |
+| 27 | XP across a level-up: `xp` grows by (old max − old XP) + new XP | open |
+| 28 | Deaths: die once (`deaths` +1), log out dead and back in (no change) | open |
+| 29 | Combat → Kills matches the game's Statistics window | open |
+| 30 | Wealth → Income, Spending, Auction house match `GetStatistic` (the game window shows `--` for money) | open |
+| 31 | Travel → Getting around and Consumables match the game's Statistics window | open |
+| 32 | WoW logo after the names of game values only, not after Countless's own (e.g. Logins) | open |
+| 33 | Deaths tooltip: lifetime from the game, plus Countless's own count and since when | open |
+| 34 | Dungeons and raids → "Different bosses killed": the tooltip lists the bosses | open |
+
+Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
+completed, so read Countless's own count here). Run before and after each step:
+
+```
+/run local s=CountlessDB.chars[UnitName("player").."-"..GetRealmName()].stats for _,k in ipairs({"logins","reloads","moneyEarned","moneySpent","zoneChanges","fights","combatTime","questsAccepted","questsCompleted"}) do print(k,s[k]) end
+/run local s=CountlessDB.chars[UnitName("player").."-"..GetRealmName()].stats print("inst",s.instancesEntered,"lvl",s.levelUps,"xp",s.xp,"deaths",s.deaths,"now",UnitXP("player"),UnitXPMax("player"))
+```
+
+The game's money statistics for check 30 (copper values in coin icons):
+
+```
+/run for _,i in ipairs({328,333,326,921,1146,1148,330,331}) do print(i,GetStatistic(i)) end
+```
