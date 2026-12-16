@@ -11,8 +11,10 @@ All notable changes to **Countless** are documented in this file.
 - Counts, per character: logins, UI reloads, level-ups, experience gained, gold earned and spent,
   most gold owned, zone changes and zones visited, fights and time in combat, deaths, quests
   accepted and completed, instances entered (and which), time logged in and longest session.
-- A stats window, like the game's Statistics view: categories on the left, stats on the right.
+- A stats window that looks like the game's Achievements > Statistics window: bronze category
+  buttons on parchment on the left, banner headers and striped rows on the right.
   Show this character, another one, or all characters together (records show whose they are).
+  Click a stat to compare it across characters: each character's value, highest first.
   Hover over a stat to see since when it's been counted, and for lists such as zones the top
   entries. Remove characters you no longer play. Opens with `/countless`, `/cl` or the minimap
   button; Escape closes it.

@@ -12,7 +12,7 @@ Counts everything your character does, from jumps to /roll results.
 | `UI.lua` | Formatting (`ns.FormatCoins`, `ns.FormatNumber`, `ns.FormatDuration`, `ns.FormatDate`, `ns.ClassColored`) and frame helpers (`ns.CreateButton`, ...). |
 | `Core.lua` | Event frame, `ADDON_LOADED`, `/countless` command. |
 | `Tracker.lua` | Counting: one event frame, one handler per game event. |
-| `Window.lua` | The stats window (`ns.ToggleWindow`): character picker and Remove button on top, categories on the left, scrolling rows of stats on the right, tooltips with top names and "Counted since". Built on first open. |
+| `Window.lua` | The stats window (`ns.ToggleWindow`), styled like the game's Achievements > Statistics window: character picker and Remove button on top, categories on the left, scrolling rows of stats on the right, tooltips with top names and "Counted since". Clicking a stat row expands it into one row per character (in every view, the viewed character highlighted). Built on first open. |
 | `Broker.lua` | Minimap button and LibDataBroker data source (Titan Panel). Needs `libs/`. |
 
 All addon state lives in the shared namespace `ns` (the second value of `...`).
@@ -57,6 +57,20 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 | `PLAYER_REGEN_DISABLED` / `_ENABLED` | `Tracker.lua` | Fights, time in combat. |
 | `PLAYER_DEAD` | `Tracker.lua` | Deaths. |
 | `QUEST_ACCEPTED`, `QUEST_TURNED_IN` | `Tracker.lua` | Quests accepted and completed. |
+
+## Window art
+
+The window reuses the game's Achievements window art by path (`Interface\AchievementFrame\UI-Achievement-*`),
+with the sizes and texture coordinates of `Blizzard_AchievementUI.xml` (Retail source): `WoodBorder`
+(backdrop edge, only with `BackdropTemplate`), `MetalBorder-Left/-Top/-Joint`, `WoodBorder-Corner`,
+`Parchment` and `AchievementWatermark` (left), `Category-Background/-Highlight` (category buttons),
+`StatsBackground` (right), `Stat-Buttons` (section banners and the light/dark row stripes),
+`PlusMinus` (expand toggle), `RecentHeader` (title banner). The rock background is the atlas
+`UI-Background-Rock-Brown` if `C_Texture.GetAtlasInfo` knows it, else a dark brown colour. A
+missing file draws nothing; it doesn't error. No art files ship with the addon.
+
+Expanded stats (`expanded[metric id]`) last until `/reload`; they're not saved. With only one
+character there is nothing to compare, so rows don't expand.
 
 In the window, a row whose value came from the game shows the World of Warcraft logo after
 its name (`Interface\Glues\Common\Glues-WoW-Logo`, 28x14, a game texture referenced by path);
