@@ -1,18 +1,29 @@
--- The stats window, laid out like the game's Statistics view: a character picker on top,
--- categories on the left, and on the right sections with one stat per row, value right-aligned.
--- Reads stats through ns.GetStat / ns.GetSince (Metrics.lua); never changes them, except
--- removing a character on request.
+-- The stats window, styled like the game's Achievements > Statistics window: a character
+-- picker on top, bronze category buttons on parchment on the left, and on the right banner
+-- section headers over striped stat rows, value right-aligned. Every stat row expands to show
+-- each character's value. Reads stats through ns.GetStat / ns.GetSince (Metrics.lua); never
+-- changes them, except removing a character on request.
 local _, ns = ...
 
-local WIDTH, HEIGHT = 640, 440
-local LEFT_WIDTH = 160
-local ROW_HEIGHT = 20
+local WIDTH, HEIGHT = 720, 500
+local INSET = 24 -- inside the wood border
+local TOP = 66 -- below the title and the character picker
+local LEFT_WIDTH = 190
+local ROW_HEIGHT = 24 -- stat rows, like the game's
+local MENU_ROW_HEIGHT = 20
+local CHILD_INDENT = 34 -- a character's row under an expanded stat
 local TOOLTIP_TOP = 10 -- names shown in a "keyed" stat's tooltip
 local GREY = "|cff888888"
 -- Marks values from the game's own statistics: the World of Warcraft logo, 2:1 (in game, build 71427).
 local GAME_ICON = "Interface\\Glues\\Common\\Glues-WoW-Logo"
 local GAME_ICON_HEIGHT, GAME_ICON_WIDTH = 14, 28
 local GAME_ICON_TEXT = "|T" .. GAME_ICON .. ":" .. GAME_ICON_HEIGHT .. ":" .. GAME_ICON_WIDTH .. "|t"
+
+-- The game's Achievements window art (Blizzard_AchievementUI), referenced by path.
+local ART = "Interface\\AchievementFrame\\UI-Achievement-"
+local STAT_BUTTONS = ART .. "Stat-Buttons" -- header banner and the two row stripes
+local PLUS_MINUS = ART .. "PlusMinus"
+local BACKGROUND_ATLAS = "UI-Background-Rock-Brown"
 
 local window, scrollFrame, content, pickerButton, removeButton, menu
 local categoryButtons = {}
@@ -23,6 +34,7 @@ local refreshLoop = 0 -- bumped on every show, so only the newest refresh loop k
 -- What's shown. selectedChar: a key of CountlessDB.chars, or false for all characters.
 local selectedChar, selectedCategory
 local removeArmed = false
+local expanded = {} -- [metric id] = true while its per-character rows are shown
 
 -- Categories in the order of ns.METRICS, each with its sections and metrics in order.
 local function BuildCategories()
@@ -77,14 +89,24 @@ function ns.FormatStat(metric, value, holder)
   return text
 end
 
+-- A row's tooltip: for the character the row shows (a per-character row), else the picker's.
 local function ShowStatTooltip(line)
   local metric = line.metric
   if not metric then
     return
   end
-  local key = CharKey()
+  local key
+  if line.charKey then
+    key = line.charKey
+  else
+    key = CharKey()
+  end
   GameTooltip:SetOwner(line, "ANCHOR_RIGHT")
   GameTooltip:AddLine(metric.label, 1, 1, 1)
+  if line.charKey then
+    local char = CountlessDB.chars[key]
+    GameTooltip:AddLine(char and ns.ClassColored(char.name or key, char.class) or key)
+  end
   if metric.kind == "keyed" then
     local entries = {}
     for name, count in pairs(ns.GetStat(key, metric.id) or {}) do
@@ -109,20 +131,22 @@ local function ShowStatTooltip(line)
   elseif metric.gameOnly then
     GameTooltip:AddLine("From the game's statistics: no value yet", 0.6, 0.6, 0.6)
   end
-  if metric.gameOnly then
-    GameTooltip:Show()
-    return
+  if not metric.gameOnly then
+    local since, latest = ns.GetSince(key, metric.id)
+    if since then
+      local own = ""
+      if fromGame then
+        own = ns.FormatStat(metric, (ns.GetOwnStat(key, metric.id))) .. ", "
+      end
+      GameTooltip:AddLine("Countless: " .. own .. "counted since " .. ns.FormatDate(since), 0.6, 0.6, 0.6)
+      if latest and latest > since then
+        GameTooltip:AddLine("Some characters started later (up to " .. ns.FormatDate(latest) .. ")", 0.6, 0.6, 0.6)
+      end
+    end
   end
-  local since, latest = ns.GetSince(key, metric.id)
-  if since then
-    local own = ""
-    if fromGame then
-      own = ns.FormatStat(metric, (ns.GetOwnStat(key, metric.id))) .. ", "
-    end
-    GameTooltip:AddLine("Countless: " .. own .. "counted since " .. ns.FormatDate(since), 0.6, 0.6, 0.6)
-    if latest and latest > since then
-      GameTooltip:AddLine("Some characters started later (up to " .. ns.FormatDate(latest) .. ")", 0.6, 0.6, 0.6)
-    end
+  if line.canExpand then
+    GameTooltip:AddLine(expanded[metric.id] and "Click to hide the characters" or "Click to compare characters",
+      0, 1, 0)
   end
   GameTooltip:Show()
 end
@@ -131,28 +155,69 @@ local function HideTooltip()
   GameTooltip:Hide()
 end
 
--- A row on the right: a section header, or a stat with its value right-aligned.
+-- Stat rows -----------------------------------------------------------------------------------
+
+local function OnLineClick(line)
+  if line.canExpand then
+    expanded[line.metric.id] = not expanded[line.metric.id] or nil
+    ns.RefreshWindow()
+    if GameTooltip:IsOwned(line) then
+      ShowStatTooltip(line)
+    end
+  end
+end
+
+-- A texture from UI-Achievement-Stat-Buttons with the given texture coordinates.
+local function StatButtonsTexture(line, left, right, top, bottom)
+  local tex = line:CreateTexture(nil, "BACKGROUND")
+  tex:SetTexture(STAT_BUTTONS)
+  tex:SetTexCoord(left, right, top, bottom)
+  return tex
+end
+
+-- A row on the right: a section header (banner with a centred title), a stat (label left,
+-- value right, +/- to expand), or one character's value under an expanded stat.
 local function GetLine(i)
   local line = lines[i]
   if not line then
-    line = CreateFrame("Frame", nil, content)
+    line = CreateFrame("Button", nil, content)
     line:SetHeight(ROW_HEIGHT)
     line:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -(i - 1) * ROW_HEIGHT)
     line:SetPoint("TOPRIGHT", content, "TOPRIGHT", 0, -(i - 1) * ROW_HEIGHT)
-    line:EnableMouse(true)
-    line.label = line:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    line.label:SetPoint("LEFT", line, "LEFT", 8, 0)
+    -- Section header: the banner, as in the game's AchievementStatTemplate.
+    line.bannerLeft = StatButtonsTexture(line, 0, 0.08984375, 0, 0.1796875)
+    line.bannerLeft:SetSize(23, 23)
+    line.bannerLeft:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", 0, -1)
+    line.bannerRight = StatButtonsTexture(line, 0.91015625, 1, 0, 0.1796875)
+    line.bannerRight:SetSize(23, 23)
+    line.bannerRight:SetPoint("BOTTOMRIGHT", line, "BOTTOMRIGHT", 0, -1)
+    line.bannerMiddle = StatButtonsTexture(line, 0.08984375, 0.91015625, 0, 0.1796875)
+    line.bannerMiddle:SetHeight(23)
+    line.bannerMiddle:SetPoint("TOPLEFT", line.bannerLeft, "TOPRIGHT")
+    line.bannerMiddle:SetPoint("TOPRIGHT", line.bannerRight, "TOPLEFT")
+    line.title = line:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    line.title:SetPoint("CENTER", line, "CENTER", 0, 0)
+    -- Stat row: a stripe, set per row (light or dark).
+    line.stripe = line:CreateTexture(nil, "BACKGROUND")
+    line.stripe:SetTexture(STAT_BUTTONS)
+    line.stripe:SetAllPoints(line)
+    -- Per-character row: a darker band; gold for the character being viewed.
+    line.band = line:CreateTexture(nil, "BACKGROUND")
+    line.band:SetAllPoints(line)
+    line.toggle = line:CreateTexture(nil, "ARTWORK")
+    line.toggle:SetTexture(PLUS_MINUS)
+    line.toggle:SetSize(15, 15)
+    line.toggle:SetPoint("LEFT", line, "LEFT", 5, 0)
+    line.label = line:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     line.label:SetJustifyH("LEFT")
-    line.value = line:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    line.value = line:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     line.value:SetPoint("RIGHT", line, "RIGHT", -8, 0)
     line.value:SetJustifyH("RIGHT")
     line.gameIcon = line:CreateTexture(nil, "OVERLAY")
     line.gameIcon:SetTexture(GAME_ICON)
     line.gameIcon:SetSize(GAME_ICON_WIDTH, GAME_ICON_HEIGHT)
     line.gameIcon:SetPoint("LEFT", line.label, "RIGHT", 4, 0)
-    line.stripe = line:CreateTexture(nil, "BACKGROUND")
-    line.stripe:SetAllPoints(line)
-    line.stripe:SetColorTexture(1, 1, 1, 0.04)
+    line:SetScript("OnClick", OnLineClick)
     line:SetScript("OnEnter", ShowStatTooltip)
     line:SetScript("OnLeave", HideTooltip)
     lines[i] = line
@@ -161,44 +226,157 @@ local function GetLine(i)
   return line
 end
 
+local function ShowBanner(line, shown)
+  line.bannerLeft:SetShown(shown)
+  line.bannerMiddle:SetShown(shown)
+  line.bannerRight:SetShown(shown)
+  line.title:SetShown(shown)
+end
+
+local function PlaceLabel(line, x)
+  line.label:ClearAllPoints()
+  line.label:SetPoint("LEFT", line, "LEFT", x, 0)
+end
+
 local function SetHeader(line, text)
-  line.metric = nil
-  line.label:SetFontObject("GameFontNormal")
-  line.label:SetText(text)
+  line.metric, line.charKey, line.canExpand, line.viewed = nil, nil, false, nil
+  ShowBanner(line, true)
+  line.title:SetText(text)
+  line.label:SetText("")
   line.value:SetText("")
   line.gameIcon:Hide()
   line.stripe:Hide()
+  line.band:Hide()
+  line.toggle:Hide()
 end
 
-local function SetStat(line, metric, striped)
-  line.metric = metric
-  line.label:SetFontObject("GameFontHighlightSmall")
+-- Every other row light, like the game's (UI-Achievement-Stat-Buttons stripes).
+local function SetStripe(stripe, light)
+  if light then
+    stripe:SetTexCoord(0, 1, 0.1875, 0.3671875)
+    stripe:SetBlendMode("BLEND")
+    stripe:SetAlpha(1)
+  else
+    stripe:SetTexCoord(0, 1, 0.375, 0.5390625)
+    stripe:SetBlendMode("ADD")
+    stripe:SetAlpha(0.5)
+  end
+  stripe:Show()
+end
+
+local function SetStat(line, metric, light, canExpand)
+  line.metric, line.charKey, line.canExpand, line.viewed = metric, nil, canExpand, nil
+  ShowBanner(line, false)
+  line.band:Hide()
+  SetStripe(line.stripe, light)
+  if canExpand then
+    -- Plus to expand, minus to collapse (UI-Achievement-PlusMinus).
+    if expanded[metric.id] then
+      line.toggle:SetTexCoord(0.5, 1, 0, 0.25)
+    else
+      line.toggle:SetTexCoord(0, 0.5, 0, 0.25)
+    end
+    line.toggle:Show()
+    PlaceLabel(line, 24)
+  else
+    line.toggle:Hide()
+    PlaceLabel(line, 8)
+  end
   line.label:SetText(metric.label)
   local value, holder, fromGame = ns.GetStat(CharKey(), metric.id)
   line.value:SetText(ns.FormatStat(metric, value, holder))
   line.gameIcon:SetShown(fromGame == true)
-  line.stripe:SetShown(striped)
+end
+
+local function SetCharacterLine(line, metric, entry)
+  line.metric, line.charKey, line.canExpand = metric, entry.key, false
+  ShowBanner(line, false)
+  line.stripe:Hide()
+  line.toggle:Hide()
+  line.viewed = entry.key == selectedChar
+  if line.viewed then
+    line.band:SetColorTexture(1, 0.82, 0, 0.3)
+  else
+    line.band:SetColorTexture(0, 0, 0, 0.35)
+  end
+  line.band:Show()
+  PlaceLabel(line, CHILD_INDENT)
+  line.label:SetText(entry.name)
+  line.value:SetText(ns.FormatStat(metric, entry.value))
+  line.gameIcon:SetShown(entry.fromGame == true)
+end
+
+-- A value's place in the per-character list: bigger first, no value last.
+local function SortValue(metric, value)
+  if value == nil then
+    return -math.huge
+  elseif metric.kind == "keyed" then
+    return ns.CountKeys(value)
+  end
+  return value
+end
+
+-- Every character's value for a metric, biggest first, then by name.
+local function CharacterEntries(metric)
+  local realm = ns.char and ns.char.realm
+  local entries = {}
+  for key, char in pairs(CountlessDB.chars) do
+    local value, _, fromGame = ns.GetStat(key, metric.id)
+    local name = ns.ClassColored(char.name or key, char.class)
+    if char.realm and char.realm ~= realm then
+      name = name .. " " .. GREY .. char.realm .. "|r"
+    end
+    entries[#entries + 1] = {
+      key = key,
+      sortName = char.name or key,
+      name = name,
+      value = value,
+      fromGame = fromGame,
+      order = SortValue(metric, value),
+    }
+  end
+  table.sort(entries, function(a, b)
+    if a.order ~= b.order then
+      return a.order > b.order
+    end
+    if a.sortName ~= b.sortName then
+      return a.sortName < b.sortName
+    end
+    return a.key < b.key
+  end)
+  return entries
+end
+
+local function CountCharacters()
+  local n = 0
+  for _ in pairs(CountlessDB.chars) do
+    n = n + 1
+  end
+  return n
 end
 
 local function RefreshStats()
   local category = categories[selectedCategory]
+  -- With one character there's nothing to compare.
+  local canExpand = CountCharacters() > 1
   local n = 0
-  for s, section in ipairs(category.sections) do
-    if s > 1 then
-      n = n + 1
-      local spacer = GetLine(n)
-      SetHeader(spacer, "")
-    end
+  for _, section in ipairs(category.sections) do
     n = n + 1
     SetHeader(GetLine(n), section.name)
     for m, metric in ipairs(section.metrics) do
       n = n + 1
-      SetStat(GetLine(n), metric, m % 2 == 0)
+      SetStat(GetLine(n), metric, m % 2 == 1, canExpand)
+      if canExpand and expanded[metric.id] then
+        for _, entry in ipairs(CharacterEntries(metric)) do
+          n = n + 1
+          SetCharacterLine(GetLine(n), metric, entry)
+        end
+      end
     end
   end
   for i = n + 1, #lines do
     lines[i]:Hide()
-    lines[i].metric = nil
+    lines[i].metric, lines[i].charKey, lines[i].canExpand = nil, nil, false
   end
   content:SetHeight(math.max(1, n * ROW_HEIGHT))
 end
@@ -270,9 +448,9 @@ local function ShowMenu()
     local button = menuButtons[i]
     if not button then
       button = CreateFrame("Button", nil, menu)
-      button:SetHeight(ROW_HEIGHT)
-      button:SetPoint("TOPLEFT", menu, "TOPLEFT", 6, -6 - (i - 1) * ROW_HEIGHT)
-      button:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -6, -6 - (i - 1) * ROW_HEIGHT)
+      button:SetHeight(MENU_ROW_HEIGHT)
+      button:SetPoint("TOPLEFT", menu, "TOPLEFT", 6, -6 - (i - 1) * MENU_ROW_HEIGHT)
+      button:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -6, -6 - (i - 1) * MENU_ROW_HEIGHT)
       button.text = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
       button.text:SetPoint("LEFT", button, "LEFT", 4, 0)
       local highlight = button:CreateTexture(nil, "HIGHLIGHT")
@@ -296,7 +474,7 @@ local function ShowMenu()
   for i = #entries + 1, #menuButtons do
     menuButtons[i]:Hide()
   end
-  menu:SetHeight(12 + #entries * ROW_HEIGHT)
+  menu:SetHeight(12 + #entries * MENU_ROW_HEIGHT)
   menu:Show()
 end
 
@@ -331,18 +509,101 @@ local function SavePosition()
   saved.point, saved.relativePoint, saved.x, saved.y = point, relativePoint, x, y
 end
 
+-- A texture of the game's Achievements art. coords: { left, right, top, bottom } or nil.
+local function Art(parent, layer, file, coords)
+  local tex = parent:CreateTexture(nil, layer)
+  tex:SetTexture(ART .. file)
+  if coords then
+    tex:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
+  end
+  return tex
+end
+
+-- The Achievements window's frame: wood border, rock background, metal inner border with
+-- joints, and carved wood corners (positions and coordinates as in Blizzard_AchievementUI.xml).
+local function DecorateWindow()
+  if window.SetBackdrop then
+    window:SetBackdrop({ edgeFile = ART .. "WoodBorder", edgeSize = 64, tileEdge = true })
+  end
+  local background = window:CreateTexture(nil, "BACKGROUND", nil, -1)
+  background:SetPoint("TOPLEFT", window, "TOPLEFT", 16, -16)
+  background:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -16, 16)
+  if C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(BACKGROUND_ATLAS) then
+    background:SetAtlas(BACKGROUND_ATLAS)
+  else
+    background:SetColorTexture(0.12, 0.09, 0.06, 1)
+  end
+
+  local left = Art(window, "ARTWORK", "MetalBorder-Left", { 0, 1, 0, 0.87 })
+  left:SetWidth(16)
+  left:SetPoint("TOPLEFT", window, "TOPLEFT", 14, -28)
+  left:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", 14, 28)
+  local right = Art(window, "ARTWORK", "MetalBorder-Left", { 1, 0, 0.87, 0 })
+  right:SetWidth(16)
+  right:SetPoint("TOPRIGHT", window, "TOPRIGHT", -13, -28)
+  right:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -13, 28)
+  local top = Art(window, "ARTWORK", "MetalBorder-Top", { 0.87, 0, 0, 1 })
+  top:SetHeight(16)
+  top:SetPoint("TOPLEFT", window, "TOPLEFT", 28, -12)
+  top:SetPoint("TOPRIGHT", window, "TOPRIGHT", -28, -12)
+  local bottom = Art(window, "ARTWORK", "MetalBorder-Top", { 0, 0.87, 1, 0 })
+  bottom:SetHeight(16)
+  bottom:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", 28, 13)
+  bottom:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -28, 13)
+
+  local corners = {
+    -- point, joint x, y, joint coords, wood x, y, wood coords
+    { "TOPLEFT", 9, -7, { 1, 0, 1, 0 }, 4, -2, { 0, 1, 0, 1 } },
+    { "TOPRIGHT", -8, -7, { 0, 1, 1, 0 }, -4, -2, { 1, 0, 0, 1 } },
+    { "BOTTOMLEFT", 9, 8, { 1, 0, 0, 1 }, 4, 3, { 0, 1, 1, 0 } },
+    { "BOTTOMRIGHT", -8, 8, { 0, 1, 0, 1 }, -4, 3, { 1, 0, 1, 0 } },
+  }
+  for _, c in ipairs(corners) do
+    local joint = Art(window, "OVERLAY", "MetalBorder-Joint", c[4])
+    joint:SetSize(32, 32)
+    joint:SetPoint(c[1], window, c[1], c[2], c[3])
+    local wood = Art(window, "OVERLAY", "WoodBorder-Corner", c[7])
+    wood:SetSize(64, 64)
+    wood:SetPoint(c[1], window, c[1], c[5], c[6])
+  end
+
+  -- Left: parchment behind the categories, with the Achievements watermark.
+  local parchment = Art(window, "ARTWORK", "Parchment", { 0, 0.5, 0, 1 })
+  parchment:SetWidth(LEFT_WIDTH)
+  parchment:SetPoint("TOPLEFT", window, "TOPLEFT", INSET, -TOP)
+  parchment:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", INSET, INSET)
+  local watermark = Art(window, "ARTWORK", "AchievementWatermark")
+  watermark:SetDrawLayer("ARTWORK", 1)
+  watermark:SetSize(LEFT_WIDTH, LEFT_WIDTH)
+  watermark:SetPoint("BOTTOMLEFT", parchment, "BOTTOMLEFT")
+
+  -- Right: the Statistics background behind the rows.
+  local stats = Art(window, "ARTWORK", "StatsBackground")
+  stats:SetPoint("TOPLEFT", window, "TOPLEFT", INSET + LEFT_WIDTH + 6, -TOP)
+  stats:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -INSET, INSET)
+end
+
+-- A category, as the game's bronze-framed category button.
 local function CreateCategoryButton(i, category)
   local button = CreateFrame("Button", nil, window)
-  button:SetSize(LEFT_WIDTH - 12, ROW_HEIGHT + 2)
-  button:SetPoint("TOPLEFT", window, "TOPLEFT", 12, -70 - (i - 1) * (ROW_HEIGHT + 4))
-  button.selected = button:CreateTexture(nil, "BACKGROUND")
-  button.selected:SetAllPoints(button)
-  button.selected:SetColorTexture(1, 0.82, 0, 0.2)
-  local highlight = button:CreateTexture(nil, "HIGHLIGHT")
-  highlight:SetAllPoints(button)
-  highlight:SetColorTexture(1, 1, 1, 0.1)
+  button:SetSize(LEFT_WIDTH - 16, ROW_HEIGHT)
+  button:SetPoint("TOPLEFT", window, "TOPLEFT", INSET + 8, -TOP - 8 - (i - 1) * (ROW_HEIGHT + 2))
+  local background = Art(button, "BACKGROUND", "Category-Background", { 0, 0.6640625, 0, 1 })
+  background:SetHeight(32)
+  background:SetPoint("TOPLEFT", button, "TOPLEFT")
+  background:SetPoint("TOPRIGHT", button, "TOPRIGHT")
+  -- Lit while selected, and while hovered (the game's highlight texture).
+  button.selected = Art(button, "ARTWORK", "Category-Highlight", { 0, 0.6640625, 0, 1 })
+  button.selected:SetBlendMode("ADD")
+  button.selected:SetPoint("TOPLEFT", button, "TOPLEFT")
+  button.selected:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -1, -7)
+  local highlight = Art(button, "HIGHLIGHT", "Category-Highlight", { 0, 0.6640625, 0, 1 })
+  highlight:SetBlendMode("ADD")
+  highlight:SetPoint("TOPLEFT", button, "TOPLEFT")
+  highlight:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -1, -7)
   local text = button:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  text:SetPoint("LEFT", button, "LEFT", 8, 0)
+  text:SetPoint("LEFT", button, "LEFT", 14, 1)
+  text:SetJustifyH("LEFT")
   text:SetText(category.name)
   button:SetScript("OnClick", function()
     selectedCategory = i
@@ -353,12 +614,14 @@ end
 
 local function CreateScrollArea()
   local template = ns.Template("UIPanelScrollFrameTemplate")
-  scrollFrame = CreateFrame("ScrollFrame", "CountlessWindowScrollFrame", window, template)
-  scrollFrame:SetPoint("TOPLEFT", window, "TOPLEFT", LEFT_WIDTH + 12, -70)
+  local left = INSET + LEFT_WIDTH + 10
   -- The template's scrollbar sits outside the frame on the right: leave room for it.
-  scrollFrame:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", template and -34 or -12, 14)
+  local right = template and INSET + 24 or INSET + 4
+  scrollFrame = CreateFrame("ScrollFrame", "CountlessWindowScrollFrame", window, template)
+  scrollFrame:SetPoint("TOPLEFT", window, "TOPLEFT", left, -TOP - 4)
+  scrollFrame:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -right, INSET + 4)
   content = CreateFrame("Frame", nil, scrollFrame)
-  content:SetSize(WIDTH - LEFT_WIDTH - (template and 46 or 24), 1)
+  content:SetSize(WIDTH - left - right, 1)
   scrollFrame:SetScrollChild(content)
   if not template then
     -- No scrollbar: scroll with the mouse wheel.
@@ -377,7 +640,7 @@ local function CreateWindow()
     selectedChar = ns.charKey or false
   end
 
-  window = ns.CreateBackdropFrame("CountlessWindow", UIParent)
+  window = CreateFrame("Frame", "CountlessWindow", UIParent, ns.Template("BackdropTemplate"))
   window:SetSize(WIDTH, HEIGHT)
   local saved = CountlessDB.settings.window
   window:SetPoint(saved.point or "CENTER", UIParent, saved.relativePoint or "CENTER", saved.x or 0, saved.y or 0)
@@ -396,9 +659,15 @@ local function CreateWindow()
   if UISpecialFrames then
     table.insert(UISpecialFrames, "CountlessWindow")
   end
+  DecorateWindow()
 
+  -- Title on a banner, centred at the top (the game's "recent" header art).
+  local banner = Art(window, "ARTWORK", "RecentHeader", { 0, 1, 0, 0.71875 })
+  banner:SetDrawLayer("ARTWORK", 2)
+  banner:SetSize(220, 24)
+  banner:SetPoint("TOP", window, "TOP", 0, -34)
   local title = window:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  title:SetPoint("TOPLEFT", window, "TOPLEFT", 16, -14)
+  title:SetPoint("CENTER", banner, "CENTER", 0, 0)
   title:SetText("Countless")
 
   local closeTemplate = ns.Template("UIPanelCloseButton")
@@ -415,17 +684,17 @@ local function CreateWindow()
   end
   close:SetPoint("TOPRIGHT", window, "TOPRIGHT", -6, -6)
 
-  pickerButton = ns.CreateButton(window, 220, "", function()
+  pickerButton = ns.CreateButton(window, 200, "", function()
     if menu:IsShown() then
       menu:Hide()
     else
       ShowMenu()
     end
   end)
-  pickerButton:SetPoint("TOPLEFT", window, "TOPLEFT", 12, -38)
+  pickerButton:SetPoint("TOPLEFT", window, "TOPLEFT", INSET + 8, -35)
 
   removeButton = ns.CreateButton(window, 160, "Remove character", OnRemoveClick)
-  removeButton:SetPoint("LEFT", pickerButton, "RIGHT", 8, 0)
+  removeButton:SetPoint("TOPRIGHT", window, "TOPRIGHT", -INSET - 8, -35)
 
   menu = ns.CreateBackdropFrame(nil, window)
   menu:SetWidth(260)

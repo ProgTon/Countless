@@ -19,6 +19,30 @@ local function row(label)
     end
   end
 end
+-- The shown section header with this title, or nil.
+local function header(title)
+  for _, line in ipairs(ns.GetWindowParts().lines) do
+    if line:IsShown() and not line.metric and line.title:GetText() == title then
+      return line
+    end
+  end
+end
+-- The per-character rows shown under a stat's row, in order.
+local function characterRows(label)
+  local rows, found = {}, false
+  for _, line in ipairs(ns.GetWindowParts().lines) do
+    if line:IsShown() then
+      if found and line.charKey then
+        rows[#rows + 1] = line
+      elseif found then
+        break
+      elseif line.metric and not line.charKey and line.label:GetText() == label then
+        found = true
+      end
+    end
+  end
+  return rows
+end
 local function value(label)
   local line = row(label)
   return line and line.value:GetText()
@@ -74,7 +98,10 @@ t.test("the first category shows this character's stats", function()
   ns.ToggleWindow()
   local parts = ns.GetWindowParts()
   t.eq(#parts.categoryButtons, 9, "categories")
-  t.eq(row("Sessions") ~= nil, true, "section header")
+  t.eq(header("Sessions") ~= nil, true, "section header")
+  t.eq(row("Logins").toggle:IsShown(), false, "one character: nothing to expand")
+  click(row("Logins"))
+  t.eq(#characterRows("Logins"), 0, "clicking does nothing")
   t.eq(value("Logins"), "1", "logins")
   t.eq(value("UI reloads"), "0", "never counted shows 0")
   t.eq(parts.picker:GetText():find("Prixzy", 1, true) ~= nil, true, "picker shows the character")
@@ -149,6 +176,56 @@ t.test("all characters: summed, records with their holder", function()
   t.eq(parts.removeButton:IsShown(), false, "nothing to remove")
 end)
 
+t.test("every row expands to each character's value, in every view", function()
+  local parts = ns.GetWindowParts()
+  click(parts.categoryButtons[1])
+  t.eq(row("Logins").toggle:IsShown(), true, "two characters: can expand")
+  t.eq(#characterRows("Logins"), 0, "collapsed at first")
+  click(row("Logins"))
+  local rows = characterRows("Logins")
+  t.eq(#rows, 2, "one row per character")
+  t.eq(rows[1].charKey, "Alt-Forever", "biggest first")
+  t.eq(rows[1].label:GetText(), ns.ClassColored("Alt", "WARRIOR"), "class coloured name")
+  t.eq(rows[1].value:GetText(), "4", "the character's value")
+  t.eq(rows[2].charKey, KEY, "then the others")
+  t.eq(rows[2].value:GetText(), "1", "this character's value")
+  t.eq(value("Logins"), "5", "the stat's row still shows the total")
+  t.eq(rows[1].viewed, false, "all characters: nobody highlighted")
+
+  click(parts.menuButtons[1]) -- this character
+  rows = characterRows("Logins")
+  t.eq(#rows, 2, "still expanded for one character")
+  t.eq(rows[2].viewed, true, "the viewed character is highlighted")
+  t.eq(rows[1].viewed, false, "the other isn't")
+  t.eq(value("Logins"), "1", "the stat's row shows the viewed character")
+
+  wow.tooltip = {}
+  rows[1]:GetScript("OnEnter")(rows[1])
+  t.eq(tooltipHas("Alt"), true, "tooltip names the character")
+  t.eq(tooltipHas("counted since 01 Jan 1970"), true, "and that character's start date")
+  t.eq(tooltipHas("Click to"), false, "a character's row doesn't expand")
+
+  click(parts.categoryButtons[2]) -- Wealth
+  click(row("Most gold owned"))
+  rows = characterRows("Most gold owned")
+  t.eq(rows[1].charKey, "Alt-Forever", "records: highest first")
+  t.eq(rows[1].value:GetText(), "99g 99s 99c", "no holder in a character's row")
+  click(row("Gold looted"))
+  rows = characterRows("Gold looted")
+  t.eq(rows[1].value:GetText(), "|cff888888--|r", "no value from the game")
+  t.eq(rows[2].value:GetText(), "|cff888888--|r", "none either")
+
+  click(parts.categoryButtons[1])
+  t.eq(#characterRows("Logins"), 2, "stays expanded after switching category")
+  wow.tooltip = {}
+  local line = row("Logins")
+  line:GetScript("OnEnter")(line)
+  t.eq(tooltipHas("Click to hide the characters"), true, "tooltip says how to collapse")
+  click(line)
+  t.eq(#characterRows("Logins"), 0, "clicking again collapses")
+  t.eq(value("UI reloads"), "0", "rows below move back up")
+end)
+
 t.test("session time is live while the window is open", function()
   local parts = ns.GetWindowParts()
   click(parts.menuButtons[1]) -- back to this character
@@ -192,6 +269,13 @@ t.test("a selected character that disappears falls back to this one", function()
   click(parts.picker)
   t.eq(parts.menuButtons[2].text:GetText(), "Gone |cff888888|r", "missing details don't break the menu")
   click(parts.menuButtons[2])
+  click(parts.categoryButtons[1])
+  click(row("Logins"))
+  local rows = characterRows("Logins")
+  t.eq(#rows, 2, "a character without details still gets a row")
+  t.eq(rows[2].label:GetText(), "Gone", "named by its name")
+  t.eq(rows[2].value:GetText(), "0", "no stats yet")
+  t.eq(rows[2].viewed, true, "highlighted while viewed")
   CountlessDB.chars["Gone-Forever"] = nil
   ns.RefreshWindow()
   t.eq(parts.picker:GetText():find("this character", 1, true) ~= nil, true, "fallback")

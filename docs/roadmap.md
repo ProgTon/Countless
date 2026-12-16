@@ -22,6 +22,8 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-15 | **Every stat has a start date** per character (`since`), so a metric added later doesn't look like a lifetime number. The window shows it in the row's tooltip ("Counted since ..."); for all characters, the earliest. |
 | 2026-12-15 | **UI like Retail's Statistics view:** a category list on the left; on the right, sections with one stat per row and the value right-aligned (money as gold/silver/copper). Categorized and clear. |
 | 2026-12-15 | **Use the game's own statistics** where it has values: metrics only the game can count (kills, killing blows, bosses, consumables, gold looted, flights, hearthstones) and lifetime numbers for ones Countless also counts (the game's shown, Countless's in the tooltip). Read at login, logout and window open, saved per character. |
+| 2026-12-16 | **Before the first release: the window looks like the game's Achievements > Statistics window** (owner's screenshot): ornate wood and metal frame, bronze category buttons on parchment, banner section headers, light/dark striped rows. Uses the game's own art by path. |
+| 2026-12-16 | **Every stat row expands to each character's value, in every view**, highest first, the viewed character highlighted. For comparing characters without switching to "All characters". |
 | 2026-12-15 | **Icon: an open ledger with a bar chart and a quill**, painted like the game's icons (`tools/icon/draw_icon.py`). Needs in game: the TGA loads, and the AddOns list shows `## IconTexture`. CurseForge image to upload: `docs/images/icon-curseforge.png`. |
 
 ## Open questions
@@ -74,5 +76,8 @@ instances entered, time logged in, longest session. Unverified in game:
   falls back to an "X" button and mouse-wheel scrolling.
 - Coin icons (`C_CurrencyInfo.GetCoinTextureString`), class colours, the font objects
   (`GameFontNormalLarge`, `GameFontNormal`, `GameFontHighlightSmall`), and the layout overall.
+- ~~The Statistics look~~: the window looks right in game (owner, 2026-12-16).
+- Per-character rows: expand and collapse on click; scrolling still reaches the last row
+  when expanded.
 - The reference marks widget methods such as `Show`, `SetSize` and `EnableMouse` "protected".
   That can only mean on secure frames (every addon calls `Show`); the window's frames aren't.
