@@ -1,0 +1,72 @@
+-- The parts of the game Countless reads, faked for tests. Load it after wowstub.lua:
+--   local game = dofile("tests/support/game.lua")
+-- Tests change the returned table, then fire events.
+local game = {
+  name = "Prixzy",
+  realm = "Forever",
+  level = 10,
+  xp = 100,
+  xpMax = 1000,
+  money = 5000,
+  zone = "Elwynn Forest",
+  inInstance = false,
+  instanceName = "",
+  instanceID = 0,
+}
+function UnitName()
+  return game.name
+end
+function GetRealmName()
+  return game.realm
+end
+function UnitClass()
+  return "Mage", "MAGE", 8
+end
+function UnitLevel()
+  return game.level
+end
+function UnitXP()
+  return game.xp
+end
+function UnitXPMax()
+  return game.xpMax
+end
+function GetMoney()
+  return game.money
+end
+function GetZoneText()
+  return game.zone
+end
+function IsInInstance()
+  if game.inInstance then
+    return true, "party"
+  end
+  return false, "none"
+end
+function GetInstanceInfo()
+  return game.instanceName, game.inInstance and "party" or "none", 1, "Normal", 5, 0, false, game.instanceID, 5
+end
+
+C_Timer = {
+  pending = {},
+  -- Runs nothing by itself: tests call C_Timer.RunPending() to run what's due.
+  After = function(_, fn)
+    table.insert(C_Timer.pending, fn)
+  end,
+  RunPending = function()
+    local due = C_Timer.pending
+    C_Timer.pending = {}
+    for _, fn in ipairs(due) do
+      fn()
+    end
+  end,
+}
+C_ClassColor = {
+  GetClassColor = function(classFile)
+    if classFile == "MAGE" then
+      return { r = 0.25, g = 0.78, b = 0.92 }
+    end
+  end,
+}
+
+return game

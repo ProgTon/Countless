@@ -3,52 +3,7 @@
 local wow = dofile("../wow-addon-kit/testing/wowstub.lua")
 local t = wow.runner()
 
--- The game state the stubs report. Tests change it, then fire events.
-local game = {
-  name = "Prixzy",
-  realm = "Forever",
-  level = 10,
-  xp = 100,
-  xpMax = 1000,
-  money = 5000,
-  zone = "Elwynn Forest",
-  inInstance = false,
-  instanceName = "",
-  instanceID = 0,
-}
-function UnitName()
-  return game.name
-end
-function GetRealmName()
-  return game.realm
-end
-function UnitClass()
-  return "Mage", "MAGE", 8
-end
-function UnitLevel()
-  return game.level
-end
-function UnitXP()
-  return game.xp
-end
-function UnitXPMax()
-  return game.xpMax
-end
-function GetMoney()
-  return game.money
-end
-function GetZoneText()
-  return game.zone
-end
-function IsInInstance()
-  if game.inInstance then
-    return true, "party"
-  end
-  return false, "none"
-end
-function GetInstanceInfo()
-  return game.instanceName, game.inInstance and "party" or "none", 1, "Normal", 5, 0, false, game.instanceID, 5
-end
+local game = dofile("tests/support/game.lua")
 
 local ns = wow.loadAddon("Countless")
 wow.fire("ADDON_LOADED", "Countless")

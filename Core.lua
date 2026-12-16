@@ -28,7 +28,9 @@ SLASH_COUNTLESS1 = "/countless"
 SLASH_COUNTLESS2 = "/cl"
 SlashCmdList["COUNTLESS"] = function(msg)
   local cmd = strtrim(msg or ""):lower()
-  if cmd == "debug" then
+  if cmd == "" then
+    ns.ToggleWindow()
+  elseif cmd == "debug" then
     local cfg = CountlessDB.settings
     cfg.debugMode = not cfg.debugMode
     ns.Print("Debug " .. (cfg.debugMode and "on" or "off") .. ".")
@@ -37,6 +39,6 @@ SlashCmdList["COUNTLESS"] = function(msg)
     ns.SetMinimapButtonShown(shown)
     ns.Print("Minimap button " .. (shown and "shown" or "hidden") .. ".")
   else
-    ns.Print("Commands (/countless or /cl): debug, minimap")
+    ns.Print("/countless or /cl: open the stats window. Also: debug, minimap, help")
   end
 end

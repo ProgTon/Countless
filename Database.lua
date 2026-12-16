@@ -2,7 +2,7 @@
 --
 -- Account-wide (CountlessDB):
 --   schemaVersion = number
---   settings = { debugMode = boolean, minimap = LibDBIcon table }
+--   settings = { debugMode = boolean, minimap = LibDBIcon table, window = position }
 --   chars = { ["Name-Realm"] = { name, realm, class (file name, e.g. "MAGE"), level, stats, since } }
 --     stats = { [metric id] = number, or { [name] = count } for "keyed" metrics (Metrics.lua) }
 --     since = { [metric id] = time() this character started counting it }. Set at login for
@@ -23,6 +23,7 @@ local ACCOUNT_DEFAULTS = {
   settings = {
     debugMode = false,
     minimap = { hide = false }, -- LibDBIcon position and visibility
+    window = {}, -- stats window position: point, relativePoint, x, y
   },
   chars = {},
 }

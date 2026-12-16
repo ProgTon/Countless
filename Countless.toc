@@ -17,4 +17,5 @@ Metrics.lua
 UI.lua
 Core.lua
 Tracker.lua
+Window.lua
 Broker.lua
