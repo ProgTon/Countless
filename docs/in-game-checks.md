@@ -174,7 +174,7 @@ The numbered list the owner tests on `feat/game-statistics`. Build 71427.
 | 25 | Leave and enter again: Instances entered +1 | OK (2026-12-16) |
 | 26 | Level-up: Level-ups +1, new level shown in the character picker | OK (2026-12-16) |
 | 27 | XP across a level-up: `xp` grows by (old max − old XP) + new XP | OK (2026-12-16): 358/400 → 8/900, xp +50 |
-| 28 | Deaths: die once (`deaths` +1), log out dead and back in (no change) | Failed (2026-12-16): 2 after logging in and reloading while dead. Fixed in `fix/death-on-login`; test again |
+| 28 | Deaths: die once (`deaths` +1), log out dead and back in (no change) | Failed on main (2026-12-16): a login as an unreleased corpse (which releases to a ghost) counted the death again; a `/reload` as a corpse, and a login or `/reload` as a ghost, didn't. OK with the fix (PR #14, 2026-12-16) |
 | 29 | Combat → Kills matches the game's Statistics window | open |
 | 30 | Wealth → Income, Spending, Auction house match `GetStatistic` (the game window shows `--` for money) | open |
 | 31 | Travel → Getting around and Consumables match the game's Statistics window | open |
