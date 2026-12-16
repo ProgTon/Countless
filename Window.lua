@@ -9,6 +9,10 @@ local LEFT_WIDTH = 160
 local ROW_HEIGHT = 20
 local TOOLTIP_TOP = 10 -- names shown in a "keyed" stat's tooltip
 local GREY = "|cff888888"
+-- Marks values from the game's own statistics: the World of Warcraft logo, 2:1 (in game, build 71427).
+local GAME_ICON = "Interface\\Glues\\Common\\Glues-WoW-Logo"
+local GAME_ICON_HEIGHT, GAME_ICON_WIDTH = 14, 28
+local GAME_ICON_TEXT = "|T" .. GAME_ICON .. ":" .. GAME_ICON_HEIGHT .. ":" .. GAME_ICON_WIDTH .. "|t"
 
 local window, scrollFrame, content, pickerButton, removeButton, menu
 local categoryButtons = {}
@@ -52,6 +56,9 @@ end
 -- The text shown for a stat's value.
 function ns.FormatStat(metric, value, holder)
   if value == nil then
+    if metric.gameOnly then
+      return GREY .. "--|r" -- like the game: no value (yet)
+    end
     value = metric.kind == "keyed" and {} or 0
   end
   local text
@@ -96,9 +103,23 @@ local function ShowStatTooltip(line)
       GameTooltip:AddLine("and " .. (#entries - TOOLTIP_TOP) .. " more", 0.6, 0.6, 0.6)
     end
   end
+  local _, _, fromGame = ns.GetStat(key, metric.id)
+  if fromGame then
+    GameTooltip:AddLine(GAME_ICON_TEXT .. " Lifetime, from the game's statistics", 0.6, 0.6, 0.6)
+  elseif metric.gameOnly then
+    GameTooltip:AddLine("From the game's statistics: no value yet", 0.6, 0.6, 0.6)
+  end
+  if metric.gameOnly then
+    GameTooltip:Show()
+    return
+  end
   local since, latest = ns.GetSince(key, metric.id)
   if since then
-    GameTooltip:AddLine("Counted since " .. ns.FormatDate(since), 0.6, 0.6, 0.6)
+    local own = ""
+    if fromGame then
+      own = ns.FormatStat(metric, (ns.GetOwnStat(key, metric.id))) .. ", "
+    end
+    GameTooltip:AddLine("Countless: " .. own .. "counted since " .. ns.FormatDate(since), 0.6, 0.6, 0.6)
     if latest and latest > since then
       GameTooltip:AddLine("Some characters started later (up to " .. ns.FormatDate(latest) .. ")", 0.6, 0.6, 0.6)
     end
@@ -125,6 +146,10 @@ local function GetLine(i)
     line.value = line:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     line.value:SetPoint("RIGHT", line, "RIGHT", -8, 0)
     line.value:SetJustifyH("RIGHT")
+    line.gameIcon = line:CreateTexture(nil, "OVERLAY")
+    line.gameIcon:SetTexture(GAME_ICON)
+    line.gameIcon:SetSize(GAME_ICON_WIDTH, GAME_ICON_HEIGHT)
+    line.gameIcon:SetPoint("LEFT", line.label, "RIGHT", 4, 0)
     line.stripe = line:CreateTexture(nil, "BACKGROUND")
     line.stripe:SetAllPoints(line)
     line.stripe:SetColorTexture(1, 1, 1, 0.04)
@@ -141,6 +166,7 @@ local function SetHeader(line, text)
   line.label:SetFontObject("GameFontNormal")
   line.label:SetText(text)
   line.value:SetText("")
+  line.gameIcon:Hide()
   line.stripe:Hide()
 end
 
@@ -148,7 +174,9 @@ local function SetStat(line, metric, striped)
   line.metric = metric
   line.label:SetFontObject("GameFontHighlightSmall")
   line.label:SetText(metric.label)
-  line.value:SetText(ns.FormatStat(metric, ns.GetStat(CharKey(), metric.id)))
+  local value, holder, fromGame = ns.GetStat(CharKey(), metric.id)
+  line.value:SetText(ns.FormatStat(metric, value, holder))
+  line.gameIcon:SetShown(fromGame == true)
   line.stripe:SetShown(striped)
 end
 
@@ -412,6 +440,7 @@ local function CreateWindow()
   CreateScrollArea()
 
   window:SetScript("OnShow", function()
+    ns.ReadGameStats()
     -- Refresh now, then every second while open (session time and gold keep changing).
     refreshLoop = refreshLoop + 1
     local loop = refreshLoop

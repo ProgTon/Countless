@@ -2,41 +2,82 @@
 -- No events here (Tracker.lua counts) and no UI.
 --
 -- Each metric has:
---   id       key in a character's stats table
+--   id       key in a character's stats table (and game table, see below)
 --   category, section, label   where and how the window shows it
 --   kind     "sum"   a number; all characters: added up
 --            "max"   a record; all characters: the highest, and whose it is
 --            "keyed" { [name] = count }; all characters: merged, counts added up
 --   format   "number", "money" (copper) or "time" (seconds)
+--   game     the game's own statistic for it (an ID for GetStatistic), read by GameStats.lua
+--            into the character's game table. Where the game has a value, the window shows
+--            it: a lifetime number, from before Countless was installed.
+--   gameOnly true if Countless can't count it itself (kills: the combat log is closed).
 local _, ns = ...
 
-local function M(id, category, section, label, kind, format)
-  return { id = id, category = category, section = section, label = label, kind = kind, format = format }
+local function M(id, category, section, label, kind, format, game)
+  return { id = id, category = category, section = section, label = label, kind = kind, format = format, game = game }
 end
 
+-- Only from the game's statistics.
+local function G(id, category, section, label, kind, format, game)
+  local metric = M(id, category, section, label, kind, format, game)
+  metric.gameOnly = true
+  return metric
+end
+
+-- Game statistic IDs: the ones that had a value on Forever (docs/game-statistics.md).
 ns.METRICS = {
   M("logins", "Character", "Sessions", "Logins", "sum"),
   M("reloads", "Character", "Sessions", "UI reloads", "sum"),
+  G("timesCamped", "Character", "Sessions", "Times camped", "sum", nil, 64222),
   M("levelUps", "Character", "Experience", "Level-ups", "sum"),
   M("xp", "Character", "Experience", "Experience gained", "sum"),
 
   M("moneyEarned", "Wealth", "Gold", "Gold earned", "sum", "money"),
   M("moneySpent", "Wealth", "Gold", "Gold spent", "sum", "money"),
-  M("mostMoney", "Wealth", "Gold", "Most gold owned", "max", "money"),
+  M("mostMoney", "Wealth", "Gold", "Most gold owned", "max", "money", 334),
+  G("goldAcquired", "Wealth", "Income", "Total gold acquired", "sum", "money", 328),
+  G("goldLooted", "Wealth", "Income", "Gold looted", "sum", "money", 333),
+  G("goldFromQuests", "Wealth", "Income", "Gold from quest rewards", "sum", "money", 326),
+  G("goldFromVendors", "Wealth", "Income", "Gold from vendors", "sum", "money", 921),
+  G("goldOnTravel", "Wealth", "Spending", "Gold spent on travel", "sum", "money", 1146),
+  G("goldOnPostage", "Wealth", "Spending", "Gold spent on postage", "sum", "money", 1148),
+  G("auctionPurchases", "Wealth", "Auction house", "Auction purchases", "sum", nil, 330),
+  G("biggestBid", "Wealth", "Auction house", "Most expensive bid", "max", "money", 331),
 
   M("zoneChanges", "Travel", "Zones", "Zone changes", "sum"),
   M("zones", "Travel", "Zones", "Zones visited", "keyed"),
+  G("flights", "Travel", "Getting around", "Flight paths taken", "sum", nil, 349),
+  G("hearthstones", "Travel", "Getting around", "Times hearthed", "sum", nil, 353),
+  G("magePortals", "Travel", "Getting around", "Mage portals taken", "sum", nil, 350),
 
   M("fights", "Combat", "Fights", "Fights", "sum"),
   M("combatTime", "Combat", "Fights", "Time in combat", "sum", "time"),
+  G("kills", "Combat", "Kills", "Total kills", "sum", nil, 1197),
+  G("xpKills", "Combat", "Kills", "Kills that gave experience or honor", "sum", nil, 1198),
+  G("creatureKills", "Combat", "Kills", "Creatures killed", "sum", nil, 107),
+  G("critterKills", "Combat", "Kills", "Critters killed", "sum", nil, 108),
+  G("creatureTypes", "Combat", "Kills", "Creature types killed", "max", nil, 1337),
+  G("killingBlows", "Combat", "Kills", "Killing blows", "sum", nil, 1487),
+  G("worldKillingBlows", "Combat", "Kills", "Killing blows in the world", "sum", nil, 1488),
 
-  M("deaths", "Deaths", "Deaths", "Deaths", "sum"),
+  M("deaths", "Deaths", "Deaths", "Deaths", "sum", nil, 60),
 
   M("questsAccepted", "Quests", "Quests", "Quests accepted", "sum"),
-  M("questsCompleted", "Quests", "Quests", "Quests completed", "sum"),
+  M("questsCompleted", "Quests", "Quests", "Quests completed", "sum", nil, 98),
+  G("questsAbandoned", "Quests", "Quests", "Quests abandoned", "sum", nil, 94),
 
   M("instancesEntered", "Dungeons and raids", "Instances", "Instances entered", "sum"),
   M("instances", "Dungeons and raids", "Instances", "Instances", "keyed"),
+  G("dungeonsEntered", "Dungeons and raids", "Instances", "5-player dungeons entered", "sum", nil, 932),
+  -- Every "<Boss> kills (<Instance>)" statistic, collected by name (GameStats.lua).
+  G("bossKills", "Dungeons and raids", "Bosses", "Different bosses killed", "keyed"),
+
+  G("food", "Consumables", "Consumables", "Food eaten", "sum", nil, 347),
+  G("drinks", "Consumables", "Consumables", "Beverages consumed", "sum", nil, 346),
+  G("healthPotions", "Consumables", "Consumables", "Health potions consumed", "sum", nil, 345),
+  G("manaPotions", "Consumables", "Consumables", "Mana potions consumed", "sum", nil, 922),
+  G("elixirs", "Consumables", "Consumables", "Elixirs consumed", "sum", nil, 923),
 
   M("sessionTime", "Time", "Sessions", "Time logged in", "sum", "time"),
   M("longestSession", "Time", "Sessions", "Longest session", "max", "time"),
@@ -87,19 +128,35 @@ function ns.AddKeyed(id, name, n)
 end
 
 -- Reading stats, for the window.
--- charKey = a key of CountlessDB.chars, or nil for all characters together.
--- Returns the value (number, or a { [name] = count } table for "keyed"; nil if never counted)
--- and, for a "max" metric over all characters, the name of the character holding the record.
-function ns.GetStat(charKey, id)
+
+-- A character's value for a metric: the game's lifetime number where it has one, otherwise
+-- what Countless counted. The second value is true if it came from the game.
+local function CharValue(char, metric, ownOnly)
+  local v
+  if not ownOnly and type(char.game) == "table" then
+    v = char.game[metric.id]
+  end
+  if v ~= nil then
+    return v, true
+  end
+  return char.stats and char.stats[metric.id], false
+end
+
+local function Collect(charKey, id, ownOnly)
   local metric = ns.METRIC_BY_ID[id]
   if charKey then
     local char = CountlessDB.chars[charKey]
-    return char and char.stats and char.stats[id]
+    if not char then
+      return nil
+    end
+    local v, fromGame = CharValue(char, metric, ownOnly)
+    return v, nil, fromGame
   end
-  local total, holder
+  local total, holder, anyGame
   for _, char in pairs(CountlessDB.chars) do
-    local v = char.stats and char.stats[id]
+    local v, fromGame = CharValue(char, metric, ownOnly)
     if v ~= nil then
+      anyGame = anyGame or fromGame
       if metric.kind == "sum" then
         total = (total or 0) + v
       elseif metric.kind == "max" then
@@ -114,7 +171,20 @@ function ns.GetStat(charKey, id)
       end
     end
   end
-  return total, holder
+  return total, holder, anyGame or false
+end
+
+-- charKey = a key of CountlessDB.chars, or nil for all characters together.
+-- Returns the value (number, or a { [name] = count } table for "keyed"; nil if never counted),
+-- for a "max" metric over all characters the name of the character holding the record, and
+-- true if (some of) it came from the game's statistics.
+function ns.GetStat(charKey, id)
+  return Collect(charKey, id, false)
+end
+
+-- Only what Countless counted itself, ignoring the game's statistics. Same returns.
+function ns.GetOwnStat(charKey, id)
+  return Collect(charKey, id, true)
 end
 
 -- When counting a metric started (a time() value), for the window's "counted since".

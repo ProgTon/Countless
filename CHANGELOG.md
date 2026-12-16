@@ -16,3 +16,9 @@ All notable changes to **Countless** are documented in this file.
   Hover over a stat to see since when it's been counted, and for lists such as zones the top
   entries. Remove characters you no longer play. Opens with `/countless`, `/cl` or the minimap
   button; Escape closes it.
+- Shows the game's own lifetime statistics where it keeps them, including from before Countless
+  was installed: kills, killing blows, bosses, gold looted, flights, hearthstones, quests
+  abandoned, food and potions (new Consumables category). Where Countless counts the same thing
+  (deaths, quests completed, most gold owned), the game's number is shown and Countless's own
+  count is in the tooltip. A small World of Warcraft logo marks every value that comes from the
+  game.

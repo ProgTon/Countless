@@ -7,7 +7,8 @@ Counts everything your character does, from jumps to /roll results.
 | File | Role |
 |---|---|
 | `Database.lua` | SavedVariables defaults and migration (`ns.InitDB`), this character's entry (`ns.InitCharacter`, `ns.RemoveCharacter`). No UI. |
-| `Metrics.lua` | The list of metrics (`ns.METRICS`), changing stats (`ns.Add`, `ns.SetMax`, `ns.AddKeyed`) and reading them for one or all characters (`ns.GetStat`, `ns.GetSince`). No events, no UI. |
+| `Metrics.lua` | The list of metrics (`ns.METRICS`), changing stats (`ns.Add`, `ns.SetMax`, `ns.AddKeyed`) and reading them for one or all characters (`ns.GetStat`, `ns.GetOwnStat`, `ns.GetSince`). A metric with a `game` field also has the game's own statistic; `gameOnly` ones come only from there. No events, no UI. |
+| `GameStats.lua` | The game's own statistics (`ns.ReadGameStats`, `ns.ParseStatistic`): reads `GetStatistic` for every metric with a `game` ID, plus every "<Boss> kills (<Instance>)" statistic, into the character's `game` table. |
 | `UI.lua` | Formatting (`ns.FormatCoins`, `ns.FormatNumber`, `ns.FormatDuration`, `ns.FormatDate`, `ns.ClassColored`) and frame helpers (`ns.CreateButton`, ...). |
 | `Core.lua` | Event frame, `ADDON_LOADED`, `/countless` command. |
 | `Tracker.lua` | Counting: one event frame, one handler per game event. |
@@ -31,7 +32,7 @@ uploaded by hand. Change the icon by editing the script and rerunning it, not by
   `settings.window` (window position: `point`, `relativePoint`, `x`, `y`),
   `chars["Name-Realm"] = { name, realm, class, level, stats, since }`. Every character's stats
   live here so the window can show any character or all of them. `stats[id]` is a number, or
-  `{ [name] = count }` for "keyed" metrics (zones, instances). `since[id]` is when the
+  `{ [name] = count }` for "keyed" metrics (zones, instances). `game[id]`: the game's own statistic for the metric (same shapes), read by `GameStats.lua`. `since[id]` is when the
   character started counting that metric (`time()`), set at login for every metric without one,
   so a metric added in a later version shows how far back its count goes (`ns.GetSince`).
 - `CountlessCharDB` (character): `schemaVersion`, and tracking state that is never shown:
@@ -47,7 +48,8 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 | `ADDON_LOADED` | `Core.lua` | Load SavedVariables. |
 | `PLAYER_LOGIN` | `Tracker.lua` | Set up this character's entry, then register the events below. |
 | `PLAYER_ENTERING_WORLD` | `Tracker.lua` | Logins, reloads, session start, money and zone after a loading screen, instances entered. |
-| `PLAYER_LOGOUT` | `Tracker.lua` | Add the session time (also fires on `/reload`). |
+| `PLAYER_LOGOUT` | `Tracker.lua` | Add the session time (also fires on `/reload`), read the game's statistics. |
+| 5 s after login / `/reload` | `Tracker.lua` | Read the game's statistics (the server may send them a little after login). |
 | `PLAYER_LEVEL_UP` | `Tracker.lua` | Level-ups. |
 | `PLAYER_XP_UPDATE` | `Tracker.lua` | XP gained (`UnitXP` difference; a drop means a level-up). |
 | `PLAYER_MONEY` | `Tracker.lua` | Gold earned, spent, most owned (`GetMoney` difference). |
@@ -55,6 +57,14 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 | `PLAYER_REGEN_DISABLED` / `_ENABLED` | `Tracker.lua` | Fights, time in combat. |
 | `PLAYER_DEAD` | `Tracker.lua` | Deaths. |
 | `QUEST_ACCEPTED`, `QUEST_TURNED_IN` | `Tracker.lua` | Quests accepted and completed. |
+
+In the window, a row whose value came from the game shows the World of Warcraft logo after
+its name (`Interface\Glues\Common\Glues-WoW-Logo`, 28x14, a game texture referenced by path);
+the tooltip's "Lifetime" line carries the same logo.
+
+The game's statistics are also read when the window opens. A statistic that reads `--` never
+erases a value read before. Where the game has a value for a metric, it's shown instead of
+Countless's own count (a lifetime number); the tooltip shows Countless's count and since when.
 
 Values that can be secret on Forever (money, XP, zone and instance names) go through
 `ns.IsReadable` and are skipped when secret.
@@ -79,3 +89,7 @@ current. Each redraw first adds the session time so far (`ns.FlushSession`). Not
 - A `/reload` during combat loses that fight (its start time is gone).
 - XP that crosses more than one level in one update is undercounted.
 - Zone and instance names are in the client's language; switching language starts new entries.
+- Boss kills are found by their English statistic names ("<Boss> kills (<Instance>)"); other
+  client languages get no boss list.
+- The game's money statistics are parsed from their coin icons (Forever's format, build 71427);
+  plain "gold silver copper" numbers are a fallback.

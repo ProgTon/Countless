@@ -21,6 +21,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-15 | **First batch: the ★ metrics** in `docs/metrics-catalogue.md`. Built in two steps: first the ones that need no in-game check (done), then the rest once `docs/in-game-checks.md` has answers. |
 | 2026-12-15 | **Every stat has a start date** per character (`since`), so a metric added later doesn't look like a lifetime number. The window shows it in the row's tooltip ("Counted since ..."); for all characters, the earliest. |
 | 2026-12-15 | **UI like Retail's Statistics view:** a category list on the left; on the right, sections with one stat per row and the value right-aligned (money as gold/silver/copper). Categorized and clear. |
+| 2026-12-15 | **Use the game's own statistics** where it has values: metrics only the game can count (kills, killing blows, bosses, consumables, gold looted, flights, hearthstones) and lifetime numbers for ones Countless also counts (the game's shown, Countless's in the tooltip). Read at login, logout and window open, saved per character. |
 | 2026-12-15 | **Icon: an open ledger with a bar chart and a quill**, painted like the game's icons (`tools/icon/draw_icon.py`). Needs in game: the TGA loads, and the AddOns list shows `## IconTexture`. CurseForge image to upload: `docs/images/icon-curseforge.png`. |
 
 ## Open questions
@@ -31,8 +32,8 @@ ive rolled 77. The more metrics, the better."
 4. **Distance travelled:** track it too, or leave it to Azeroth Odometer (CurseForge)?
 5. **Blizzard's own statistics:** answered in game (build 71427): 52 of 197 have values on one
    character, including kills and killing blows that addons can't count, and lifetime numbers
-   from before Countless was installed (`docs/game-statistics.md`). Still to decide: how to
-   show them in Countless.
+   from before Countless was installed (`docs/game-statistics.md`). Decided: shown in the
+   window, see decisions (2026-12-15).
 
 ## Next
 
@@ -40,8 +41,19 @@ ive rolled 77. The more metrics, the better."
    Copy-paste commands for each are in `docs/in-game-checks.md`. The build and the Statistics
    tab are done; next the damage meter. Also check that the first-step metrics count right, and
    the window (below).
-2. The rest of the ★ batch, once the checks are answered: jumps, flights, gold looted, items
-   looted, profession skill-ups, damage meter stats, `/roll` results, emotes, played time.
+2. The rest of the ★ batch, once the checks are answered: jumps, items looted, profession
+   skill-ups, damage meter stats, `/roll` results, emotes, played time. (Flights and gold looted
+   now come from the game's statistics.)
+3. Check the game's statistics in Countless (below).
+
+## Game statistics in Countless (done, needs in-game testing)
+
+`GameStats.lua`. Unverified in game:
+
+- ~~The exact money text from `GetStatistic`~~: coin icons (`|TInterface\MoneyFrame\UI-GoldIcon…|t`),
+  which the parser reads, a left-out coin included (build 71427).
+- The statistics have values 5 seconds after login (they're read again at logout and when the
+  window opens either way).
 
 ## First step of the ★ batch (done, needs in-game testing)
 

@@ -5,6 +5,8 @@
 --   settings = { debugMode = boolean, minimap = LibDBIcon table, window = position }
 --   chars = { ["Name-Realm"] = { name, realm, class (file name, e.g. "MAGE"), level, stats, since } }
 --     stats = { [metric id] = number, or { [name] = count } for "keyed" metrics (Metrics.lua) }
+--     game = { [metric id] = number, or { [name] = count } }: the game's own statistics
+--       (GameStats.lua), lifetime numbers shown instead of Countless's count where present.
 --     since = { [metric id] = time() this character started counting it }. Set at login for
 --       every metric without one, so a metric added in a later version gets that version's
 --       date: the window can say the count doesn't go back further.

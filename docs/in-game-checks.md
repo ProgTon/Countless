@@ -31,6 +31,24 @@ including every money stat. `GetStatistic` reads **52 of 197** stats with a valu
 character, money included (the window just doesn't show those). The full list, with IDs and the
 command that lists them: `docs/game-statistics.md`.
 
+Still open: the exact money text (coin icons, or plain numbers?):
+
+```
+/dump GetStatistic(328)
+```
+
+Result (build 71427): coin icons. `/dump` showed `30| 86| 86|` and `#GetStatistic(328)` is 144,
+exactly the length of `30|TInterface\MoneyFrame\UI-GoldIcon:0:0:2:0|t 86|T…SilverIcon…|t 86|T…CopperIcon…|t`
+(the game's coin text), and the icons render in chat. Note: the chat box turns a typed `|` into
+`||`, so a `/run` can't search for `|` by typing it; use `string.char(124)`.
+
+Icon for values from the game: `Interface\Glues\Common\Glues-WoW-Logo` shows in chat
+(build 71427), and is the one picked. Shown with:
+
+```
+/run for _,x in ipairs({"Glues\\Common\\Glues-WoW-Logo","Glues\\MainMenu\\Glues-BlizzardLogo"})do local t="\124TInterface\\"..x print(x:match("[^\\]+$"),t..":16\124t",t..":24:48\124t")end
+```
+
 ## 2. Jumps
 
 ```
@@ -135,3 +153,48 @@ Then `/dance`, `/hug` with a target, and an emote from the emote menu. Does `emo
 each?
 
 Result:
+
+## Feature test (PRs #4, #6, #8, #9)
+
+The numbered list the owner tests on `feat/game-statistics`. Build 71427.
+
+| # | Check | Result |
+|---|---|---|
+| 1–3 | Ledger icon on the minimap, Titan Panel and the AddOns list | OK (2026-12-15) |
+| 4–12 | Window: `/cl` and minimap toggle, X and Escape close, position kept over `/reload`, 9 categories, scrolling, "counted since" and zones tooltips | OK (2026-12-15) |
+| 13–16 | Live session time, alt in the picker, "All characters" sum, two-click remove | OK (2026-12-15) |
+| 17 | Logins: log out to character select and back in. `logins` +1 | open |
+| 18 | Reloads: `/reload`. `reloads` +1, `logins` unchanged | open |
+| 19 | Gold: sell something, buy something. Gold earned and Gold spent change by those amounts | open |
+| 20 | Zones: cross into another zone. Zone changes +1, the zone in the "Zones visited" tooltip | open |
+| 21 | Fights: one fight. Fights +1, Time in combat grows by about its length | open |
+| 22 | Quests: accept one (`questsAccepted` +1), turn one in (`questsCompleted` +1, also in the Quests completed tooltip) | open |
+| 23 | Instances: enter a dungeon. Instances entered +1, its name in the Instances tooltip | open |
+| 24 | `/reload` inside the dungeon: Instances entered unchanged | open |
+| 25 | Leave and enter again: Instances entered +1 | open |
+| 26 | Level-up: Level-ups +1, new level shown in the character picker | open |
+| 27 | XP across a level-up: `xp` grows by (old max − old XP) + new XP | open |
+| 28 | Deaths: die once (`deaths` +1), log out dead and back in (no change) | open |
+| 29 | Combat → Kills matches the game's Statistics window | open |
+| 30 | Wealth → Income, Spending, Auction house match `GetStatistic` (the game window shows `--` for money) | open |
+| 31 | Travel → Getting around and Consumables match the game's Statistics window | open |
+| 32 | WoW logo after the names of game values only, not after Countless's own (e.g. Logins) | open |
+| 33 | Deaths tooltip: lifetime from the game, plus Countless's own count and since when | open |
+| 34 | Dungeons and raids → "Different bosses killed": the tooltip lists the bosses | open |
+
+Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
+completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat
+box, so: run the first line once after each login or `/reload`, then `/dump C` before and after
+each step. For check 27, also `/dump` the XP.
+
+```
+/run C=CountlessDB.chars[UnitName("player").."-"..GetRealmName()].stats
+/dump C
+/dump UnitXP("player"),UnitXPMax("player")
+```
+
+The game's money statistics for check 30 (copper values in coin icons):
+
+```
+/run for _,i in ipairs({328,333,326,921,1146,1148,330,331}) do print(i,GetStatistic(i)) end
+```
