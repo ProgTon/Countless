@@ -2,7 +2,8 @@
 --
 -- Account-wide (CountlessDB):
 --   schemaVersion = number
---   settings = { debugMode = boolean, minimap = LibDBIcon table, window = position }
+--   settings = { debugMode = boolean, minimap = LibDBIcon table, window = position,
+--     hideEmpty = boolean (the window hides stats with no value) }
 --   chars = { [player GUID] = { guid, name, realm, class (file name, e.g. "MAGE"), level, stats, since } }
 --     name = first name and surname ("First Last"; Forever characters have both).
 --     ruleset = "Normal", "PvP", "Roleplay" or "Roleplay PvP", the names on Forever's ruleset
@@ -34,6 +35,7 @@ local ACCOUNT_DEFAULTS = {
     debugMode = false,
     minimap = { hide = false }, -- LibDBIcon position and visibility
     window = {}, -- stats window position: point, relativePoint, x, y
+    hideEmpty = false, -- the window hides stats with no value ("--")
   },
   chars = {},
 }

@@ -11,6 +11,8 @@ local TOP = 66 -- below the title and the character picker
 local LEFT_WIDTH = 190
 local ROW_HEIGHT = 24 -- stat rows, like the game's
 local MENU_ROW_HEIGHT = 20
+local SEARCH_HEIGHT = 28 -- the search box above the categories
+local SEARCH_MAX_LETTERS = 40
 -- The character picker grows with its text, up to where the window title starts; longer names
 -- are cut off with "...". The menu grows with its widest row.
 local PICKER_MIN_WIDTH, PICKER_MAX_WIDTH, PICKER_PADDING = 200, 270, 30
@@ -45,7 +47,7 @@ local STAT_BUTTONS = ART .. "Stat-Buttons" -- header banner and the two row stri
 local PLUS_MINUS = ART .. "PlusMinus"
 local BACKGROUND_ATLAS = "UI-Background-Rock-Brown"
 
-local window, scrollFrame, content, pickerButton, removeButton, menu
+local window, scrollFrame, content, pickerButton, removeButton, menu, searchBox, hideEmptyCheck
 local categoryButtons = {}
 local lines = {} -- reused row frames on the right
 local menuButtons = {} -- reused entries of the character menu
@@ -55,6 +57,7 @@ local refreshLoop = 0 -- bumped on every show, so only the newest refresh loop k
 local selectedChar, selectedCategory
 local removeArmed = false
 local expanded = {} -- [metric id] = true while its per-character rows are shown
+local searchText = "" -- lowercased and trimmed; "" when not searching
 
 -- Categories in the order of ns.METRICS, each with its sections and metrics in order.
 local function BuildCategories()
@@ -85,10 +88,22 @@ local function CharKey()
   return selectedChar
 end
 
--- The text shown for a stat's value.
-function ns.FormatStat(metric, value, holder)
+-- Whether a stat has a value for a character (charKey nil: any character): the game has one,
+-- or Countless has started counting it (then a missing count is 0). Without one it shows "--".
+function ns.HasValue(charKey, metric, value)
+  if value ~= nil then
+    return true
+  end
+  if metric.gameOnly then
+    return false
+  end
+  return ns.GetSince(charKey, metric.id) ~= nil
+end
+
+-- The text shown for a stat's value. noValue: show "--" (see ns.HasValue).
+function ns.FormatStat(metric, value, holder, noValue)
   if value == nil then
-    if metric.gameOnly then
+    if metric.gameOnly or noValue then
       return GREY .. "--|r" -- like the game: no value (yet)
     end
     value = metric.kind == "keyed" and {} or 0
@@ -162,6 +177,9 @@ local function ShowStatTooltip(line)
       if latest and latest > since then
         GameTooltip:AddLine("Some characters started later (up to " .. ns.FormatDate(latest) .. ")", 0.6, 0.6, 0.6)
       end
+    end
+    if not since and not fromGame then
+      GameTooltip:AddLine("Countless: not counted yet (no login since this stat was added)", 0.6, 0.6, 0.6)
     end
   end
   if line.canExpand then
@@ -284,7 +302,14 @@ local function SetStripe(stripe, light)
   stripe:Show()
 end
 
-local function SetStat(line, metric, light, canExpand)
+-- A line of grey text in the middle, when there are no rows to show.
+local function SetMessage(line, text)
+  SetHeader(line, GREY .. text .. "|r")
+  ShowBanner(line, false)
+  line.title:Show()
+end
+
+local function SetStat(line, metric, light, canExpand, value, holder, fromGame, noValue)
   line.metric, line.charKey, line.canExpand, line.viewed = metric, nil, canExpand, nil
   ShowBanner(line, false)
   line.band:Hide()
@@ -303,8 +328,7 @@ local function SetStat(line, metric, light, canExpand)
     PlaceLabel(line, 8)
   end
   line.label:SetText(metric.label)
-  local value, holder, fromGame = ns.GetStat(CharKey(), metric.id)
-  line.value:SetText(ns.FormatStat(metric, value, holder))
+  line.value:SetText(ns.FormatStat(metric, value, holder, noValue))
   line.gameIcon:SetShown(fromGame == true)
 end
 
@@ -322,7 +346,7 @@ local function SetCharacterLine(line, metric, entry)
   line.band:Show()
   PlaceLabel(line, CHILD_INDENT)
   line.label:SetText(entry.name)
-  line.value:SetText(ns.FormatStat(metric, entry.value))
+  line.value:SetText(ns.FormatStat(metric, entry.value, nil, entry.noValue))
   line.gameIcon:SetShown(entry.fromGame == true)
 end
 
@@ -392,6 +416,7 @@ local function CharacterEntries(metric)
       name = name,
       value = value,
       fromGame = fromGame,
+      noValue = not ns.HasValue(key, metric, value),
       order = SortValue(metric, value),
     }
   end
@@ -415,24 +440,73 @@ local function CountCharacters()
   return n
 end
 
+local function Matches(text)
+  return text ~= nil and text:lower():find(searchText, 1, true) ~= nil
+end
+
+-- The sections to show: the selected category's, or while searching, every section with a
+-- match in any category (all of a section's stats when its section or category name matches).
+local function ShownSections()
+  if searchText == "" then
+    return categories[selectedCategory].sections
+  end
+  local shown = {}
+  for _, category in ipairs(categories) do
+    local categoryMatches = Matches(category.name)
+    for _, section in ipairs(category.sections) do
+      local sectionMatches = categoryMatches or Matches(section.name)
+      local metrics = {}
+      for _, metric in ipairs(section.metrics) do
+        if sectionMatches or Matches(metric.label) then
+          metrics[#metrics + 1] = metric
+        end
+      end
+      if #metrics > 0 then
+        shown[#shown + 1] = { name = category.name .. ": " .. section.name, metrics = metrics }
+      end
+    end
+  end
+  return shown
+end
+
 local function RefreshStats()
-  local category = categories[selectedCategory]
+  local hideEmpty = CountlessDB.settings.hideEmpty
+  local key = CharKey()
   -- With one character there's nothing to compare.
   local canExpand = CountCharacters() > 1
   local n = 0
-  for _, section in ipairs(category.sections) do
-    n = n + 1
-    SetHeader(GetLine(n), section.name)
-    for m, metric in ipairs(section.metrics) do
-      n = n + 1
-      SetStat(GetLine(n), metric, m % 2 == 1, canExpand)
-      if canExpand and expanded[metric.id] then
-        for _, entry in ipairs(CharacterEntries(metric)) do
+  local sections = ShownSections()
+  for _, section in ipairs(sections) do
+    local shownInSection = 0
+    for _, metric in ipairs(section.metrics) do
+      local value, holder, fromGame = ns.GetStat(key, metric.id)
+      local noValue = not ns.HasValue(key, metric, value)
+      if not (hideEmpty and noValue) then
+        if shownInSection == 0 then
           n = n + 1
-          SetCharacterLine(GetLine(n), metric, entry)
+          SetHeader(GetLine(n), section.name)
+        end
+        shownInSection = shownInSection + 1
+        n = n + 1
+        SetStat(GetLine(n), metric, shownInSection % 2 == 1, canExpand, value, holder, fromGame, noValue)
+        if canExpand and expanded[metric.id] then
+          for _, entry in ipairs(CharacterEntries(metric)) do
+            if not (hideEmpty and entry.noValue) then
+              n = n + 1
+              SetCharacterLine(GetLine(n), metric, entry)
+            end
+          end
         end
       end
     end
+  end
+  if n == 0 then
+    n = 1
+    local message = "No stats with a value yet"
+    if searchText ~= "" then
+      message = #sections > 0 and "No matching stats have a value yet" or "No stats match"
+    end
+    SetMessage(GetLine(1), message)
   end
   for i = n + 1, #lines do
     lines[i]:Hide()
@@ -479,9 +553,11 @@ local function RefreshHeader()
   SetPickerText(text)
   removeButton:SetShown(selectedChar ~= false and selectedChar ~= ns.charKey)
   removeButton:SetText(removeArmed and "Click again to remove" or "Remove character")
+  -- While searching, the results come from every category: none is lit.
   for i, button in ipairs(categoryButtons) do
-    button.selected:SetShown(i == selectedCategory)
+    button.selected:SetShown(searchText == "" and i == selectedCategory)
   end
+  hideEmptyCheck:SetChecked(CountlessDB.settings.hideEmpty and true or false)
 end
 
 -- Redraws everything shown. Also adds the session time so far, so time stats are current.
@@ -727,7 +803,7 @@ end
 local function CreateCategoryButton(i, category)
   local button = CreateFrame("Button", nil, window)
   button:SetSize(LEFT_WIDTH - 16, ROW_HEIGHT)
-  button:SetPoint("TOPLEFT", window, "TOPLEFT", INSET + 8, -TOP - 8 - (i - 1) * (ROW_HEIGHT + 2))
+  button:SetPoint("TOPLEFT", window, "TOPLEFT", INSET + 8, -TOP - 8 - SEARCH_HEIGHT - (i - 1) * (ROW_HEIGHT + 2))
   local background = Art(button, "BACKGROUND", "Category-Background", { 0, 0.6640625, 0, 1 })
   background:SetHeight(32)
   background:SetPoint("TOPLEFT", button, "TOPLEFT")
@@ -747,9 +823,72 @@ local function CreateCategoryButton(i, category)
   text:SetText(category.name)
   button:SetScript("OnClick", function()
     selectedCategory = i
+    ns.ClearSearch()
     ns.RefreshWindow()
   end)
   return button
+end
+
+-- Search ----------------------------------------------------------------------------------
+
+local function OnSearchTextChanged(box)
+  local text = (box:GetText() or ""):lower():match("^%s*(.-)%s*$")
+  if text ~= searchText then
+    searchText = text
+    scrollFrame:SetVerticalScroll(0)
+    ns.RefreshWindow()
+  end
+end
+
+-- Ends a search (clicking a category does this too).
+function ns.ClearSearch()
+  if searchBox then
+    searchBox:SetText("")
+    searchBox:ClearFocus()
+  end
+  searchText = ""
+end
+
+-- The search box above the categories: the game's search box (magnifier, "Search" hint,
+-- clear button) if the client has the template, otherwise a plain box with its own hint.
+-- Enter and Escape leave the box; the text stays until cleared.
+local function CreateSearchBox()
+  local template = ns.Template("SearchBoxTemplate")
+  -- Named: older versions of the template find their parts by the box's name.
+  searchBox = CreateFrame("EditBox", "CountlessWindowSearchBox", window, template)
+  searchBox:SetSize(LEFT_WIDTH - 30, 20)
+  searchBox:SetPoint("TOPLEFT", window, "TOPLEFT", INSET + 16, -TOP - 8)
+  searchBox:SetAutoFocus(false)
+  searchBox:SetMaxLetters(SEARCH_MAX_LETTERS)
+  local function Leave(self)
+    self:ClearFocus()
+  end
+  if template then
+    -- Keep the template's own handlers (clear button, hint): add to them.
+    searchBox:HookScript("OnTextChanged", OnSearchTextChanged)
+    searchBox:HookScript("OnEnterPressed", Leave)
+    return
+  end
+  searchBox:SetFontObject("GameFontHighlightSmall")
+  searchBox:SetTextInsets(6, 6, 0, 0)
+  local background = searchBox:CreateTexture(nil, "BACKGROUND")
+  background:SetAllPoints(searchBox)
+  background:SetColorTexture(0, 0, 0, 0.5)
+  local hint = searchBox:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+  hint:SetPoint("LEFT", searchBox, "LEFT", 6, 0)
+  hint:SetText(GREY .. "Search|r")
+  searchBox.hint = hint
+  local function UpdateHint(self)
+    hint:SetShown((self:GetText() or "") == "" and not self:HasFocus())
+  end
+  searchBox:SetScript("OnTextChanged", function(self)
+    UpdateHint(self)
+    OnSearchTextChanged(self)
+  end)
+  searchBox:SetScript("OnEditFocusGained", UpdateHint)
+  searchBox:SetScript("OnEditFocusLost", UpdateHint)
+  searchBox:SetScript("OnEnterPressed", Leave)
+  searchBox:SetScript("OnEscapePressed", Leave)
 end
 
 local function CreateScrollArea()
@@ -843,9 +982,15 @@ local function CreateWindow()
   menu:EnableMouse(true)
   menu:Hide()
 
+  CreateSearchBox()
   for i, category in ipairs(categories) do
     categoryButtons[i] = CreateCategoryButton(i, category)
   end
+  hideEmptyCheck = ns.CreateCheck(window, "Hide stats with no value", function(checked)
+    CountlessDB.settings.hideEmpty = checked
+    ns.RefreshWindow()
+  end)
+  hideEmptyCheck:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", INSET + 14, INSET + 10)
   CreateScrollArea()
 
   window:SetScript("OnShow", function()
@@ -885,5 +1030,7 @@ function ns.GetWindowParts()
     menuButtons = menuButtons,
     removeButton = removeButton,
     categoryButtons = categoryButtons,
+    searchBox = searchBox,
+    hideEmptyCheck = hideEmptyCheck,
   }
 end

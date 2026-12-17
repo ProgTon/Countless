@@ -26,6 +26,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-16 | **Every stat row expands to each character's value, in every view**, highest first, the viewed character highlighted. For comparing characters without switching to "All characters". |
 | 2026-12-16 | **Characters are saved by GUID, and shown by first name + surname and realm**: characters with the same first name overwrote each other. GUID so a recreated character with a deleted one's name starts fresh. Old entries go to the first character with that first name to log in; already mixed stats can't be split. |
 | 2026-12-16 | **Time logged in comes from /played** where the character has logged in since: asked once per login (the /played line shows in chat; muting it broke a typed /played in game), shown like a game statistic with Countless's own count in the tooltip. |
+| 2026-12-17 | **Search and "Hide stats with no value" in the window, before the first release.** Search matches stat, section and category names across all categories. The toggle hides only `--` (no value yet), never 0: "Deaths: 0 is still interesting" (owner). A stat Countless hasn't started counting on a character shows `--`, not 0. Toggle off by default, saved. |
 | 2026-12-15 | **Icon: an open ledger with a bar chart and a quill**, painted like the game's icons (`tools/icon/draw_icon.py`). Needs in game: the TGA loads, and the AddOns list shows `## IconTexture`. CurseForge image to upload: `docs/images/icon-curseforge.png`. |
 
 ## Open questions
@@ -78,6 +79,18 @@ instances entered, time logged in, longest session. Unverified in game:
 - `PLAYER_XP_UPDATE` after a level-up: does `UnitXP` already hold the new level's XP?
 - `PLAYER_DEAD` fires once per death, not again at login while dead.
 - `GetZoneText` and `GetInstanceInfo` names are filled in at `PLAYER_ENTERING_WORLD`.
+
+## Window search and empty-stats toggle (done, needs in-game testing)
+
+`Window.lua`. Unverified in game:
+
+- `SearchBoxTemplate` exists on Forever (the reference lists its functions, not the template):
+  magnifier, "Search" hint and clear button show; the clear button empties the results.
+  Without it, the plain box with a grey "Search" hint.
+- Typing in the box doesn't trigger key bindings; Enter and Escape leave the box (Escape
+  doesn't close the window while typing); a second Escape closes the window.
+- Layout: the search box above the categories, all 9 categories still fit, and the checkbox
+  and its label are readable on the parchment at the bottom left.
 
 ## Stats window (done, needs in-game testing)
 

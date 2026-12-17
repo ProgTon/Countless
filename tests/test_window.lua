@@ -385,11 +385,134 @@ t.test("a selected character that disappears falls back to this one", function()
   local rows = characterRows("Logins")
   t.eq(#rows, 2, "a character without details still gets a row")
   t.eq(rows[2].label:GetText(), "Gone", "named by its name")
-  t.eq(rows[2].value:GetText(), "0", "no stats yet")
+  t.eq(rows[2].value:GetText(), "|cff888888--|r", "never counted on it: no value, not 0")
   t.eq(rows[2].viewed, true, "highlighted while viewed")
   CountlessDB.chars["Gone-Forever"] = nil
   ns.RefreshWindow()
   t.eq(parts.picker:GetText():find("Prixzy", 1, true) ~= nil, true, "fallback")
+end)
+
+local function search(text)
+  local box = ns.GetWindowParts().searchBox
+  box:SetText(text)
+  box:GetScript("OnTextChanged")(box, true)
+end
+-- The shown section headers' titles, in order.
+local function headers()
+  local list = {}
+  for _, line in ipairs(ns.GetWindowParts().lines) do
+    if line:IsShown() and not line.metric and line.bannerMiddle:IsShown() then
+      list[#list + 1] = line.title:GetText()
+    end
+  end
+  return table.concat(list, " | ")
+end
+
+t.test("search shows matching stats from every category", function()
+  local parts = ns.GetWindowParts()
+  click(parts.categoryButtons[1])
+  search("  GOLD ")
+  t.eq(value("Gold earned") ~= nil, true, "a stat name matches, case and spaces ignored")
+  t.eq(value("Gold looted") ~= nil, true, "in another section too")
+  t.eq(value("Logins"), nil, "the category's other stats are hidden")
+  t.eq(header("Wealth: Gold") ~= nil, true, "headers name the category")
+  t.eq(parts.categoryButtons[1].selected:IsShown(), false, "no category lit while searching")
+
+  search("deaths")
+  t.eq(headers(), "Deaths: Deaths", "one section")
+  t.eq(value("Deaths") ~= nil, true, "found")
+
+  search("combat")
+  t.eq(value("Critters killed") ~= nil, true, "a category name shows all its stats")
+  t.eq(value("Fights") ~= nil, true, "every section of it")
+
+  search("kills")
+  t.eq(value("Total kills") ~= nil, true, "stat names")
+  t.eq(value("Different bosses killed"), nil, "no match: hidden")
+  t.eq(headers(), "Combat: Kills", "a section name match")
+
+  search("%(|r[")
+  t.eq(parts.lines[1].title:GetText(), "|cff888888No stats match|r", "pattern characters are plain text")
+  search("-")
+  t.eq(value("5-player dungeons entered") ~= nil, true, "a dash matches literally")
+  search("zzz")
+  t.eq(headers(), "", "no sections")
+  t.eq(parts.lines[1].title:GetText(), "|cff888888No stats match|r", "says so")
+  t.eq(parts.lines[2]:IsShown(), false, "nothing else")
+
+  search("gold")
+  click(parts.categoryButtons[1])
+  t.eq(parts.searchBox:GetText(), "", "clicking a category clears the search")
+  t.eq(value("Logins") ~= nil, true, "and shows the category")
+  t.eq(value("Gold earned"), nil, "not the results")
+  t.eq(parts.categoryButtons[1].selected:IsShown(), true, "lit again")
+
+  search("")
+  t.eq(value("Logins") ~= nil, true, "an empty search shows the category")
+end)
+
+t.test("hiding stats with no value keeps zeros", function()
+  local parts = ns.GetWindowParts()
+  CountlessDB.settings.hideEmpty = false
+  click(parts.categoryButtons[1])
+  t.eq(parts.hideEmptyCheck:GetChecked(), false, "unchecked by default")
+  t.eq(value("Times camped"), "|cff888888--|r", "shown while unchecked")
+  t.eq(value("UI reloads"), "0", "a zero")
+
+  parts.hideEmptyCheck:SetChecked(true)
+  click(parts.hideEmptyCheck)
+  t.eq(CountlessDB.settings.hideEmpty, true, "saved")
+  t.eq(value("Times camped"), nil, "-- is hidden")
+  t.eq(value("UI reloads"), "0", "0 still shows")
+  t.eq(value("Logins"), "1", "values show")
+  t.eq(row("Logins").stripe:IsShown(), true, "striped")
+
+  click(parts.categoryButtons[8]) -- Consumables: all from the game, none read
+  t.eq(headers(), "", "an empty section loses its banner")
+  t.eq(parts.lines[1].title:GetText(), "|cff888888No stats with a value yet|r", "says so")
+
+  search("kill")
+  t.eq(value("Total kills"), nil, "search hides them too")
+  t.eq(value("Killing blows"), nil, "all of them")
+  t.eq(parts.lines[1].title:GetText(), "|cff888888No matching stats have a value yet|r", "nothing left")
+
+  search("")
+  click(parts.categoryButtons[1])
+  parts.hideEmptyCheck:SetChecked(false)
+  click(parts.hideEmptyCheck)
+  t.eq(CountlessDB.settings.hideEmpty, false, "saved off")
+  t.eq(value("Times camped"), "|cff888888--|r", "shown again")
+end)
+
+t.test("hiding empty stats in per-character rows", function()
+  local parts = ns.GetWindowParts()
+  CountlessDB.chars["Player-9-0000000F"] = {
+    name = "Late Comer",
+    realm = "Forever",
+    class = "WARRIOR",
+    stats = {},
+    since = {}, -- hasn't logged in since these stats were added
+  }
+  click(parts.categoryButtons[1])
+  if #characterRows("Logins") == 0 then
+    click(row("Logins"))
+  end
+  local rows = characterRows("Logins")
+  local last = rows[#rows]
+  t.eq(last.charKey, "Player-9-0000000F", "no value sorts last")
+  t.eq(last.value:GetText(), "|cff888888--|r", "shown as --")
+  wow.tooltip = {}
+  last:GetScript("OnEnter")(last)
+  t.eq(tooltipHas("not counted yet"), true, "the tooltip says why")
+  local before = #rows
+  CountlessDB.settings.hideEmpty = true
+  ns.RefreshWindow()
+  rows = characterRows("Logins")
+  t.eq(#rows, before - 1, "hidden with the toggle")
+  t.eq(rows[#rows].value:GetText() ~= "|cff888888--|r", true, "counted ones stay")
+  CountlessDB.settings.hideEmpty = false
+  CountlessDB.chars["Player-9-0000000F"] = nil
+  ns.RefreshWindow()
 end)
 
 t.test("moving the window saves its position", function()

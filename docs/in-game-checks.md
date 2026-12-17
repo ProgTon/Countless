@@ -185,6 +185,11 @@ The numbered list the owner tests on `feat/game-statistics`. Build 71427.
 | 36 | Time → "Time logged in" matches `/played` total (with the WoW logo; tooltip "from /played" and Countless's own count), and ticks up while the window is open and after a `/reload` | open |
 | 37 | Type `/played` after login: it prints as usual | open |
 | 38 | Level-ups: every character shows level − 1 with the WoW logo (alts too, and the sum under All characters); tooltip "Lifetime, from the character's level" plus Countless's own count | OK (2026-12-16) |
+| 39 | `/cl`: a search box above the categories (magnifier and "Search" hint), all categories fit below it, and "Hide stats with no value" at the bottom left is readable | open |
+| 40 | Click the box and type `gold`: no key bindings fire (no spellbook, no movement); the right side shows "Wealth: ..." banners with only gold stats, no category lit | open |
+| 41 | Type `combat`: the whole Combat category; `zzz`: "No stats match"; the clear button (x) brings back the category; clicking a category also clears the search | open |
+| 42 | In the box, Escape leaves it without closing the window; a second Escape closes the window | open |
+| 43 | Tick "Hide stats with no value": `--` rows disappear, 0 rows (e.g. Deaths 0, UI reloads 0) stay. `/reload`, reopen: still ticked | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat

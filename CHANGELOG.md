@@ -6,6 +6,13 @@ All notable changes to **Countless** are documented in this file.
 
 ### Added
 
+- A search box in the stats window: type part of a stat's name to see matching stats from
+  every category. A section or category name shows all of its stats.
+- "Hide stats with no value" checkbox in the window, saved across logins. It hides stats that
+  show `--`; a 0 still shows (no deaths is a number too).
+- A stat Countless hasn't started counting on a character (one that hasn't logged in since the
+  stat was added) shows `--` instead of 0.
+
 - Level-ups shows a lifetime number for every character: its level − 1, with the WoW logo. The
   tooltip gives Countless's own count too.
 
