@@ -42,13 +42,14 @@ uploaded by hand. Change the icon by editing the script and rerunning it, not by
   `Enum.GameRule.PvPRuleset` / `RPRuleset`) and is shown in parentheses after every character
   name: realms don't separate rulesets on Forever. Every character's stats
   live here so the window can show any character or all of them. `stats[id]` is a number, or
-  `{ [name] = count }` for "keyed" metrics (zones, instances). `game[id]`: the game's own statistic for the metric (same shapes), read by `GameStats.lua`; `game.sessionTime` is the /played total (`Tracker.lua`). `since[id]` is when the
+  `{ [name] = count }` for "keyed" metrics (zones, instances). `game[id]`: the game's own statistic for the metric (same shapes), read by `GameStats.lua`; `game.sessionTime` is the /played total (`Tracker.lua`); `game.levelUps` is level − 1 (`ns.SetLevel` in `Database.lua`: every Forever character starts at level 1, no boosts), set at login for every saved character with a level and on level-up. `since[id]` is when the
   character started counting that metric (`time()`), set at login for every metric without one,
   so a metric added in a later version shows how far back its count goes (`ns.GetSince`).
 - `CountlessCharDB` (character): `schemaVersion`, and tracking state that is never shown:
   `session = { start, counted }` (session time across `/reload`), `instanceID` (the instance
   the character is in, so a `/reload` or login inside it isn't a new entry), `playedAt` (when
-  `game.sessionTime` was last brought up to date, so a `/reload` carries it on).
+  `game.sessionTime` was last brought up to date, so a `/reload` carries it on), `dead` (this death
+  is counted; the game sends `PLAYER_DEAD` again on a login or `/reload` while dead).
 
 Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the layout changes.
 
@@ -62,12 +63,13 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 | `PLAYER_LOGOUT` | `Tracker.lua` | Add the session time (also fires on `/reload`), read the game's statistics. |
 | `RequestTimePlayed` at login, `TIME_PLAYED_MSG` | `Tracker.lua` | The character's /played total, for "Time logged in" (below). |
 | 5 s after login / `/reload` | `Tracker.lua` | Read the game's statistics (the server may send them a little after login). |
-| `PLAYER_LEVEL_UP` | `Tracker.lua` | Level-ups. |
+| `PLAYER_LEVEL_UP` | `Tracker.lua` | Level-ups, and the saved level (lifetime level-ups). |
 | `PLAYER_XP_UPDATE` | `Tracker.lua` | XP gained (`UnitXP` difference; a drop means a level-up). |
 | `PLAYER_MONEY` | `Tracker.lua` | Gold earned, spent, most owned (`GetMoney` difference). |
 | `ZONE_CHANGED_NEW_AREA` | `Tracker.lua` | Zone changes, zones visited (`GetZoneText`). |
 | `PLAYER_REGEN_DISABLED` / `_ENABLED` | `Tracker.lua` | Fights, time in combat. |
-| `PLAYER_DEAD` | `Tracker.lua` | Deaths. |
+| `PLAYER_DEAD` | `Tracker.lua` | Deaths, once per death (`CountlessCharDB.dead`). |
+| `PLAYER_ALIVE`, `PLAYER_UNGHOST` | `Tracker.lua` | Alive again: the next `PLAYER_DEAD` is a new death. |
 | `QUEST_ACCEPTED`, `QUEST_TURNED_IN` | `Tracker.lua` | Quests accepted and completed. |
 
 ## Time played

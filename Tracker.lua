@@ -92,6 +92,14 @@ local function UpdatePlayed()
   CountlessCharDB.playedAt = now -- when sessionTime was last brought up to date
 end
 
+-- Forgets the counted death (CountlessCharDB.dead) once the character is alive again.
+-- PLAYER_ALIVE also fires on releasing to a ghost, which is still dead.
+local function TrackAlive()
+  if not UnitIsDeadOrGhost("player") then
+    CountlessCharDB.dead = nil
+  end
+end
+
 -- Adds the session time not yet counted to sessionTime, and updates the longest session.
 -- Called on PLAYER_LOGOUT (which also fires on /reload); the window can call it before showing.
 function ns.FlushSession()
@@ -136,6 +144,7 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
   end
   TrackZone()
   TrackInstance()
+  TrackAlive()
   if isInitialLogin or isReloadingUi then
     -- The game's statistics may arrive from the server a little after login.
     C_Timer.After(5, ns.ReadGameStats)
@@ -164,7 +173,7 @@ end
 
 function handlers.PLAYER_LEVEL_UP(level)
   ns.Add("levelUps")
-  ns.char.level = level
+  ns.SetLevel(ns.char, level)
 end
 
 function handlers.PLAYER_XP_UPDATE(unit)
@@ -201,9 +210,19 @@ function handlers.PLAYER_REGEN_ENABLED()
   end
 end
 
+-- Counts a death once. The game also sends PLAYER_DEAD when a dead character logs in or
+-- reloads, so CountlessCharDB.dead remembers that this death was counted until the character
+-- is alive again.
 function handlers.PLAYER_DEAD()
-  ns.Add("deaths")
+  local state = CountlessCharDB
+  if not state.dead then
+    state.dead = true
+    ns.Add("deaths")
+  end
 end
+
+handlers.PLAYER_ALIVE = TrackAlive
+handlers.PLAYER_UNGHOST = TrackAlive
 
 function handlers.QUEST_ACCEPTED()
   ns.Add("questsAccepted")

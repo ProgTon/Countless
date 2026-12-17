@@ -95,6 +95,7 @@ t.test("fights and time in combat", function()
 end)
 
 t.test("deaths and quests", function()
+  game.dead = true
   wow.fire("PLAYER_DEAD")
   wow.fire("QUEST_ACCEPTED", 123)
   wow.fire("QUEST_ACCEPTED", 124)
@@ -102,6 +103,30 @@ t.test("deaths and quests", function()
   t.eq(stat("deaths"), 1, "deaths")
   t.eq(stat("questsAccepted"), 2, "accepted")
   t.eq(stat("questsCompleted"), 1, "completed")
+end)
+
+t.test("a death counts once: not again on login, reload or release while dead", function()
+  -- A login or /reload while dead: the game sends PLAYER_DEAD again. (CountlessCharDB is kept
+  -- over a logout, so a /reload stands for both.)
+  wow.fire("PLAYER_ENTERING_WORLD", false, true)
+  wow.fire("PLAYER_DEAD")
+  wow.fire("PLAYER_ALIVE") -- released: a ghost, still dead
+  wow.fire("PLAYER_DEAD")
+  t.eq(stat("deaths"), 1, "still one death")
+  game.dead = false
+  wow.fire("PLAYER_UNGHOST")
+  game.dead = true
+  wow.fire("PLAYER_DEAD")
+  t.eq(stat("deaths"), 2, "the next death counts")
+  game.dead = false
+  wow.fire("PLAYER_ALIVE") -- resurrected by a spell
+  wow.fire("PLAYER_ENTERING_WORLD", false, false)
+  game.dead = true
+  wow.fire("PLAYER_DEAD")
+  t.eq(stat("deaths"), 3, "and the one after")
+  game.dead = false
+  wow.fire("PLAYER_ALIVE")
+  CountlessDB.chars[KEY].stats.deaths = 1 -- as before, for the tests below
 end)
 
 t.test("instances: entering counts, a reload inside doesn't", function()
@@ -154,7 +179,25 @@ t.test("all characters: sums, records with their holder, merged keyed counts", f
   t.eq(ns.CountKeys(zones), 4, "all zones")
   t.eq(ns.GetStat(KEY, "deaths"), 1, "one character")
   t.eq(ns.GetStat("Alt-Forever", "logins"), nil, "never counted")
-  t.eq(ns.GetStat(nil, "levelUps"), 1, "only one character has it")
+  t.eq(ns.GetStat(nil, "levelUps"), 10, "only one character has a level: 11 - 1")
+end)
+
+t.test("lifetime level-ups from the level, for every character", function()
+  local v, _, fromGame = ns.GetStat(KEY, "levelUps")
+  t.eq(v, 10, "level 11: 10 level-ups")
+  t.eq(fromGame, true, "shown like a game value")
+  t.eq((ns.GetOwnStat(KEY, "levelUps")), 1, "Countless's own count stays")
+  -- An alt saved by an older version, with a level but no lifetime value yet: filled at login.
+  CountlessDB.chars["Old-Forever"] = { name = "Old", level = 25, stats = { levelUps = 2 } }
+  CountlessDB.chars["Bad-Forever"] = { name = "Bad", level = "x", stats = {} }
+  ns.InitCharacter()
+  t.eq((ns.GetStat("Old-Forever", "levelUps")), 24, "alt: 25 - 1")
+  t.eq(ns.GetStat("Bad-Forever", "levelUps"), nil, "no usable level: no value")
+  t.eq((ns.GetStat(nil, "levelUps")), 10 + 24, "all characters")
+  game.level = 12
+  wow.fire("PLAYER_LEVEL_UP", 12)
+  t.eq((ns.GetStat(KEY, "levelUps")), 11, "goes up with a level-up")
+  CountlessDB.chars["Old-Forever"], CountlessDB.chars["Bad-Forever"] = nil, nil
 end)
 
 t.test("removing a character", function()

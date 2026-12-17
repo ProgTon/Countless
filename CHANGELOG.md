@@ -4,8 +4,19 @@ All notable changes to **Countless** are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- New description in the AddOns list: "How many times did I...? Counts everything your
+  characters do, from jumps to rolls of 1 and 100."
+
+### Added
+
+- Level-ups shows a lifetime number for every character: its level − 1, with the WoW logo. The
+  tooltip gives Countless's own count too.
+
 ### Fixed
 
+- A death is counted once. Logging in or reloading while dead no longer counts it again.
 - Characters with the same first name no longer share (and overwrite) each other's stats. Each
   character is now saved under its own ID, so a new character never gets the stats of a
   deleted one with the same name. Stats saved before this go to the first of them to log in.
