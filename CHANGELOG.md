@@ -4,6 +4,11 @@ All notable changes to **Countless** are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- New description in the AddOns list: "How many times did I...? Counts everything your
+  characters do, from jumps to rolls of 1 and 100."
+
 ### Added
 
 - Level-ups shows a lifetime number for every character: its level − 1, with the WoW logo. The
