@@ -69,6 +69,12 @@ function ns.ReadGameStats()
     game = {}
     char.game = game
   end
+  if GetPVPLifetimeStats then
+    local honorKills = GetPVPLifetimeStats()
+    if type(honorKills) == "number" and ns.IsReadable(honorKills) then
+      game.honorKills = honorKills
+    end
+  end
   for _, category in ipairs(GetStatisticsCategoryList() or {}) do
     for i = 1, GetCategoryNumAchievements(category) or 0 do
       local statID, name = GetAchievementInfo(category, i)

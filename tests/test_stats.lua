@@ -92,6 +92,11 @@ t.test("fights and time in combat", function()
   wow.fire("PLAYER_REGEN_ENABLED") -- without a start: nothing
   t.eq(stat("fights"), 1, "fights")
   t.eq(stat("combatTime"), 30, "time")
+  t.eq(stat("longestFight"), 30, "longest")
+  wow.fire("PLAYER_REGEN_DISABLED")
+  wow.clock = 2040
+  wow.fire("PLAYER_REGEN_ENABLED")
+  t.eq(stat("longestFight"), 30, "shorter fight: record kept")
 end)
 
 t.test("deaths and quests", function()
@@ -143,6 +148,118 @@ t.test("instances: entering counts, a reload inside doesn't", function()
   t.eq(stat("instances")["The Deadmines"], 2, "per instance")
   game.inInstance = false
   wow.fire("PLAYER_ENTERING_WORLD", false, false)
+end)
+
+t.test("rare events: one count each", function()
+  local events = {
+    PLAYER_EQUIPMENT_CHANGED = "gearChanges",
+    LEARNED_SPELL_IN_SKILL_LINE = "spellsLearned",
+    BARBER_SHOP_OPEN = "barberVisits",
+    HEARTHSTONE_BOUND = "hearthBinds",
+    SCREENSHOT_SUCCEEDED = "screenshots",
+    PLAYER_CAMPING = "timesCamped",
+    LOOT_OPENED = "lootWindows",
+    CHAT_MSG_OPENING = "containersOpened",
+    CHAT_MSG_CURRENCY = "currencyRewards",
+    LFG_PROPOSAL_SUCCEEDED = "dungeonFinderGroups",
+    LFG_COMPLETION_REWARD = "dungeonFinderDone",
+    READY_CHECK = "readyChecks",
+    GROUP_JOINED = "groupsJoined",
+    PARTY_INVITE_REQUEST = "partyInvites",
+    TRADE_SHOW = "trades",
+    RESURRECT_REQUEST = "resurrectOffers",
+  }
+  for event, id in pairs(events) do
+    wow.fire(event)
+    t.eq(stat(id), 1, id)
+  end
+end)
+
+t.test("loading screens: not logins or reloads", function()
+  local before = stat("loadingScreens") or 0
+  wow.fire("PLAYER_ENTERING_WORLD", false, false)
+  t.eq(stat("loadingScreens"), before + 1, "loading screen")
+  wow.fire("PLAYER_ENTERING_WORLD", false, true)
+  t.eq(stat("loadingScreens"), before + 1, "a reload isn't one")
+end)
+
+t.test("whispers, from players and Battle.net friends", function()
+  wow.fire("CHAT_MSG_WHISPER", "hi", "Someone")
+  wow.fire("CHAT_MSG_BN_WHISPER", "hi", "Friend")
+  t.eq(stat("whispersReceived"), 2, "both")
+end)
+
+t.test("mounts summoned: once per mount, not flight paths", function()
+  game.mounted = true
+  wow.fire("PLAYER_MOUNT_DISPLAY_CHANGED")
+  wow.fire("PLAYER_MOUNT_DISPLAY_CHANGED") -- still mounted
+  game.mounted = false
+  wow.fire("PLAYER_MOUNT_DISPLAY_CHANGED")
+  game.mounted, game.onTaxi = true, true
+  wow.fire("PLAYER_MOUNT_DISPLAY_CHANGED")
+  game.mounted, game.onTaxi = false, false
+  wow.fire("PLAYER_MOUNT_DISPLAY_CHANGED")
+  t.eq(stat("mountsSummoned"), 1, "one mount")
+  game.mounted = true
+  wow.fire("PLAYER_ENTERING_WORLD", false, true) -- a /reload while mounted
+  wow.fire("PLAYER_MOUNT_DISPLAY_CHANGED")
+  t.eq(stat("mountsSummoned"), 1, "already mounted after the reload")
+  game.mounted = false
+  wow.fire("PLAYER_MOUNT_DISPLAY_CHANGED")
+end)
+
+t.test("boss fights won and lost", function()
+  wow.fire("ENCOUNTER_END", 1, "Boss", 1, 5, 1)
+  wow.fire("ENCOUNTER_END", 1, "Boss", 1, 5, 0)
+  wow.fire("ENCOUNTER_END", 1, "Boss", 1, 5, 0)
+  t.eq(stat("bossFights"), 3, "fights")
+  t.eq(stat("bossWins"), 1, "won")
+  t.eq(stat("bossWipes"), 2, "lost")
+end)
+
+t.test("crowd control on the player only", function()
+  wow.fire("LOSS_OF_CONTROL_ADDED", "player", 1)
+  wow.fire("LOSS_OF_CONTROL_ADDED", "target", 1)
+  t.eq(stat("lossOfControl"), 1, "player")
+end)
+
+t.test("loot rolls by type", function()
+  wow.callHooks("RollOnLoot", 7, 1)
+  wow.callHooks("RollOnLoot", 8, 2)
+  wow.callHooks("RollOnLoot", 9, 2)
+  wow.callHooks("RollOnLoot", 10, 3)
+  wow.callHooks("RollOnLoot", 11, 0)
+  wow.callHooks("RollOnLoot", 12, 99) -- unknown type: ignored
+  t.eq(stat("rollsNeed"), 1, "need")
+  t.eq(stat("rollsGreed"), 2, "greed")
+  t.eq(stat("rollsDisenchant"), 1, "disenchant")
+  t.eq(stat("rollsPass"), 1, "pass")
+end)
+
+t.test("deaths: where, and spirit releases", function()
+  local deaths = stat("deaths")
+  game.zone = "Duskwood"
+  wow.fire("PLAYER_ALIVE") -- alive again after the earlier test's death
+  game.ghost, game.dead = true, true
+  wow.fire("PLAYER_ALIVE") -- a ghost without a death seen: nothing
+  wow.fire("PLAYER_DEAD")
+  wow.fire("PLAYER_ALIVE") -- released
+  wow.fire("PLAYER_ALIVE") -- again: counted once
+  wow.fire("PLAYER_DEAD") -- sent again on a /reload as a ghost: not a new death
+  game.ghost, game.dead = false, false
+  wow.fire("PLAYER_UNGHOST") -- back at the corpse
+  game.inInstance, game.instanceID = true, 36
+  game.dead = true
+  wow.fire("PLAYER_DEAD")
+  game.dead = false
+  wow.fire("PLAYER_ALIVE") -- resurrected before releasing
+  game.inInstance, game.instanceID = false, 0
+  t.eq(stat("deaths"), deaths + 2, "deaths")
+  t.eq(stat("deathZones")["Duskwood"], 2, "per zone")
+  t.eq(stat("instanceDeaths"), 1, "in instances")
+  t.eq(stat("spiritReleases"), 1, "releases")
+  game.zone = "Elwynn Forest"
+  ns.char.stats.deaths = deaths -- later tests expect one death
 end)
 
 t.test("session time: reloads don't split a session", function()

@@ -115,7 +115,7 @@ end)
 t.test("the first category shows this character's stats", function()
   ns.ToggleWindow()
   local parts = ns.GetWindowParts()
-  t.eq(#parts.categoryButtons, 9, "categories")
+  t.eq(#parts.categoryButtons, 11, "categories")
   t.eq(header("Sessions") ~= nil, true, "section header")
   t.eq(row("Logins").toggle:IsShown(), false, "one character: nothing to expand")
   click(row("Logins"))
@@ -142,7 +142,7 @@ t.test("keyed stats: count in the row, top names in the tooltip", function()
   local parts = ns.GetWindowParts()
   game.zone = "Westfall"
   wow.fire("ZONE_CHANGED_NEW_AREA")
-  click(parts.categoryButtons[3]) -- Travel
+  click(parts.categoryButtons[4]) -- Travel
   t.eq(value("Zones visited"), "2", "zones")
   wow.tooltip = {}
   local line = row("Zones visited")
@@ -340,7 +340,7 @@ end)
 t.test("session time is live while the window is open", function()
   local parts = ns.GetWindowParts()
   click(menuButton(KEY)) -- back to this character
-  click(parts.categoryButtons[9]) -- Time
+  click(parts.categoryButtons[11]) -- Time
   wow.clock = wow.clock + 125
   C_Timer.RunPending()
   t.eq(value("Time logged in"), "2m 5s", "updated by the refresh loop")
@@ -418,9 +418,9 @@ t.test("search shows matching stats from every category", function()
   t.eq(header("Wealth: Gold") ~= nil, true, "headers name the category")
   t.eq(parts.categoryButtons[1].selected:IsShown(), false, "no category lit while searching")
 
-  search("deaths")
+  search("deaths in")
   t.eq(headers(), "Deaths: Deaths", "one section")
-  t.eq(value("Deaths") ~= nil, true, "found")
+  t.eq(value("Deaths in instances") ~= nil, true, "found")
 
   search("combat")
   t.eq(value("Critters killed") ~= nil, true, "a category name shows all its stats")
@@ -429,7 +429,7 @@ t.test("search shows matching stats from every category", function()
   search("kills")
   t.eq(value("Total kills") ~= nil, true, "stat names")
   t.eq(value("Different bosses killed"), nil, "no match: hidden")
-  t.eq(headers(), "Combat: Kills", "a section name match")
+  t.eq(headers(), "Combat: Kills | Combat: PvP", "a section name match, and Honorable kills")
 
   search("%(|r[")
   t.eq(parts.lines[1].title:GetText(), "|cff888888No stats match|r", "pattern characters are plain text")
@@ -456,18 +456,20 @@ t.test("hiding stats with no value keeps zeros", function()
   CountlessDB.settings.hideEmpty = false
   click(parts.categoryButtons[1])
   t.eq(parts.hideEmptyCheck:GetChecked(), false, "unchecked by default")
-  t.eq(value("Times camped"), "|cff888888--|r", "shown while unchecked")
   t.eq(value("UI reloads"), "0", "a zero")
+  click(parts.categoryButtons[2]) -- Wealth: the game's income statistics aren't read
+  t.eq(value("Total gold acquired"), "|cff888888--|r", "shown while unchecked")
 
   parts.hideEmptyCheck:SetChecked(true)
   click(parts.hideEmptyCheck)
   t.eq(CountlessDB.settings.hideEmpty, true, "saved")
-  t.eq(value("Times camped"), nil, "-- is hidden")
+  t.eq(value("Total gold acquired"), nil, "-- is hidden")
+  click(parts.categoryButtons[1])
   t.eq(value("UI reloads"), "0", "0 still shows")
   t.eq(value("Logins"), "1", "values show")
   t.eq(row("Logins").stripe:IsShown(), true, "striped")
 
-  click(parts.categoryButtons[8]) -- Consumables: all from the game, none read
+  click(parts.categoryButtons[9]) -- Consumables: all from the game, none read
   t.eq(headers(), "", "an empty section loses its banner")
   t.eq(parts.lines[1].title:GetText(), "|cff888888No stats with a value yet|r", "says so")
 
@@ -477,11 +479,11 @@ t.test("hiding stats with no value keeps zeros", function()
   t.eq(parts.lines[1].title:GetText(), "|cff888888No matching stats have a value yet|r", "nothing left")
 
   search("")
-  click(parts.categoryButtons[1])
+  click(parts.categoryButtons[2])
   parts.hideEmptyCheck:SetChecked(false)
   click(parts.hideEmptyCheck)
   t.eq(CountlessDB.settings.hideEmpty, false, "saved off")
-  t.eq(value("Times camped"), "|cff888888--|r", "shown again")
+  t.eq(value("Total gold acquired"), "|cff888888--|r", "shown again")
 end)
 
 t.test("hiding empty stats in per-character rows", function()

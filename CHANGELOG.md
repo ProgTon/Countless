@@ -4,6 +4,11 @@ All notable changes to **Countless** are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- New description in the AddOns list: "How many times did I...? Counts everything your
+  characters do, from jumps to rolls of 1 and 100."
+
 ### Added
 
 - A search box in the stats window: type part of a stat's name to see matching stats from
@@ -28,6 +33,13 @@ All notable changes to **Countless** are documented in this file.
 
 ### Added
 
+- More stats, per character: loading screens, spells learned, gear slots changed, barber shop
+  visits, hearthstone bound, screenshots, times camped; loot windows opened, things opened
+  (lockboxes and the like), currency rewards, need/greed/disenchant rolls and passes; mounts
+  summoned; longest fight, times crowd-controlled, honorable kills (from the game); deaths in
+  instances, zones died in, spirit releases, resurrections offered; dungeon finder groups and
+  completions, ready checks, boss fights won and lost; groups joined, group invites, whispers
+  received (counted only, never stored), trade windows opened. New Loot and Social categories.
 - An icon (an open ledger with a bar chart) for the minimap button, Titan Panel and the AddOns list.
 - First version: `/countless` (or `/cl`) command, saved settings, minimap button and Titan Panel support.
 - Counts, per character: logins, UI reloads, level-ups, experience gained, gold earned and spent,
