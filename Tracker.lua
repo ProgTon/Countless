@@ -346,6 +346,15 @@ function handlers.CHAT_MSG_WHISPER()
 end
 handlers.CHAT_MSG_BN_WHISPER = handlers.CHAT_MSG_WHISPER
 
+-- Need, greed, disenchant and pass, as the loot roll frame sends them (rollType 1, 2, 3, 0).
+local ROLL_METRIC = { [0] = "rollsPass", [1] = "rollsNeed", [2] = "rollsGreed", [3] = "rollsDisenchant" }
+local function OnRollOnLoot(_, rollType)
+  local id = ROLL_METRIC[rollType]
+  if id then
+    ns.Add(id)
+  end
+end
+
 handlers.PLAYER_UNGHOST = TrackAlive
 
 function handlers.QUEST_ACCEPTED()
@@ -354,6 +363,10 @@ end
 
 function handlers.QUEST_TURNED_IN()
   ns.Add("questsCompleted")
+end
+
+if RollOnLoot then
+  hooksecurefunc("RollOnLoot", OnRollOnLoot)
 end
 
 frame:RegisterEvent("PLAYER_LOGIN")
