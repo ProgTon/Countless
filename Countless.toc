@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Countless
-## Notes: Counts everything your character does, from jumps to /roll results.
+## Notes: How many times did I...? Counts everything your characters do, from jumps to rolls of 77.
 ## Author: Anton Karlsson (Prixzy)
 ## Version: 0.1.0
 ## IconTexture: Interface\AddOns\Countless\Media\icon
