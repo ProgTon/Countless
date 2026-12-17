@@ -178,7 +178,7 @@ end
 
 function handlers.PLAYER_LEVEL_UP(level)
   ns.Add("levelUps")
-  ns.char.level = level
+  ns.SetLevel(ns.char, level)
 end
 
 function handlers.PLAYER_XP_UPDATE(unit)
