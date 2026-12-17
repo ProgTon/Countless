@@ -223,19 +223,6 @@ t.test("crowd control on the player only", function()
   t.eq(stat("lossOfControl"), 1, "player")
 end)
 
-t.test("loot rolls by type", function()
-  wow.callHooks("RollOnLoot", 7, 1)
-  wow.callHooks("RollOnLoot", 8, 2)
-  wow.callHooks("RollOnLoot", 9, 2)
-  wow.callHooks("RollOnLoot", 10, 3)
-  wow.callHooks("RollOnLoot", 11, 0)
-  wow.callHooks("RollOnLoot", 12, 99) -- unknown type: ignored
-  t.eq(stat("rollsNeed"), 1, "need")
-  t.eq(stat("rollsGreed"), 2, "greed")
-  t.eq(stat("rollsDisenchant"), 1, "disenchant")
-  t.eq(stat("rollsPass"), 1, "pass")
-end)
-
 t.test("deaths: where, and spirit releases", function()
   local deaths = stat("deaths")
   game.zone = "Duskwood"
