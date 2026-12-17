@@ -7,7 +7,7 @@ All notable changes to **Countless** are documented in this file.
 ### Changed
 
 - New description in the AddOns list: "How many times did I...? Counts everything your
-  characters do, from jumps to rolls of 77."
+  characters do, from jumps to rolls of 1 and 100."
 
 ### Added
 

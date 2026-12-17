@@ -1,6 +1,6 @@
 # Countless
 
-How many times did I...? Counts everything your characters do, from jumps to rolls of 77.
+How many times did I...? Counts everything your characters do, from jumps to rolls of 1 and 100.
 
 For WoW Forever (Interface 16001).
 
