@@ -190,6 +190,15 @@ The numbered list the owner tests on `feat/game-statistics`. Build 71427.
 | 41 | Type `combat`: the whole Combat category; `zzz`: "No stats match"; the clear button (x) brings back the category; clicking a category also clears the search | open |
 | 42 | In the box, Escape leaves it without closing the window; a second Escape closes the window | open |
 | 43 | Tick "Hide stats with no value": `--` rows disappear, 0 rows (e.g. Deaths 0, UI reloads 0) stay. `/reload`, reopen: still ticked | open |
+| 44 | Things opened (review finding 4): open a lockbox or chest, and gather a herb or ore. Each +1? Then stand next to another player who opens or gathers something: no change? Print the messages with the line below | open |
+| 45 | Gear slots changed (finding 5): log in and `/reload` without changing gear: no change. Swap one item: +1 | open |
+| 46 | Groups joined (finding 5): `/reload` while in a group: no change. Leave and join a group: +1 | open |
+| 47 | Times crowd-controlled (finding 6): note what a stun plus a silence at the same time counts (1 or 2) | open |
+| 48 | Corpse runs: die in a dungeon, release, run back in. Corpse runs back in +1, Instances entered unchanged. Hearth out, come back: Instances entered +1 | open |
+| 49 | Deaths after a resurrection: die, take a resurrection before releasing, die again out of combat (e.g. a fall): `deaths` +2 in all | open |
+| 50 | `/reload` within a second of logging in (before the /played line): a second /played line prints, and Time logged in keeps ticking | open |
+| 51 | Login zone: in a zone never visited before, log out and in: it shows 1 in the Zones visited tooltip | open |
+| 52 | Character menu with more than 16 rows (headers count): mouse wheel and the arrows scroll it; the scroll arrows show | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat
@@ -200,6 +209,12 @@ each step. For check 27, also `/dump` the XP.
 /run C=CountlessDB.chars[UnitGUID("player")].stats
 /dump C
 /dump UnitXP("player"),UnitXPMax("player")
+```
+
+Check 44 prints every opening message and whether it names you:
+
+```
+/run local f=CreateFrame("Frame") f:RegisterEvent("CHAT_MSG_OPENING") f:SetScript("OnEvent",function(_,_,m,...) print(issecretvalue(m) and "SECRET" or m,...) end)
 ```
 
 The game's money statistics for check 30 (copper values in coin icons):

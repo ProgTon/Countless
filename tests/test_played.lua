@@ -102,9 +102,17 @@ t.test("a /reload after a login without an answer doesn't carry an old total", f
   t.eq(requests, 2, "asked")
   wow.clock = 9100
   reload()
+  t.eq(requests, 3, "the /reload asks again, since no answer came")
   wow.clock = 9200
   ns.FlushSession()
   t.eq(char().game.sessionTime, 360500, "old total kept as it was, not grown by the time offline")
+  wow.fire("TIME_PLAYED_MSG", 360700, 200) -- the answer to the second request
+  wow.clock = 9300
+  ns.FlushSession()
+  t.eq(char().game.sessionTime, 360800, "then it carries on from the answer")
+  wow.clock = 9400
+  reload()
+  t.eq(requests, 3, "a later /reload doesn't ask: the total was saved this login")
 end)
 
 t.test("a secret total is skipped", function()
@@ -114,7 +122,7 @@ t.test("a secret total is skipped", function()
   wow.fire("TIME_PLAYED_MSG", 1, 1)
   _G.issecretvalue = nil
   ns.FlushSession()
-  t.eq(char().game.sessionTime, 360500, "unchanged")
+  t.eq(char().game.sessionTime, 360900, "unchanged: still the last readable total, carried on")
 end)
 
 t.test("the tooltip says the value is from /played", function()

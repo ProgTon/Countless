@@ -25,7 +25,7 @@ t.test("login creates the character and counts a login", function()
   t.eq(stat("reloads"), nil, "reloads")
   t.eq(stat("mostMoney"), 5000, "money owned at login is a record")
   t.eq(stat("moneyEarned"), nil, "money owned at login isn't earned")
-  t.eq(stat("zones")["Elwynn Forest"], 0, "login zone is visited, not entered")
+  t.eq(stat("zones")["Elwynn Forest"], 1, "login zone: one visit")
   t.eq(stat("zoneChanges"), nil, "login isn't a zone change")
 end)
 
@@ -73,7 +73,7 @@ t.test("zone changes and zones visited", function()
   wow.fire("ZONE_CHANGED_NEW_AREA")
   t.eq(stat("zoneChanges"), 2, "changes")
   t.eq(stat("zones")["Westfall"], 1, "Westfall")
-  t.eq(stat("zones")["Elwynn Forest"], 1, "Elwynn")
+  t.eq(stat("zones")["Elwynn Forest"], 2, "Elwynn: the login and coming back")
   t.eq(ns.CountKeys(stat("zones")), 2, "zones visited")
 end)
 
@@ -110,13 +110,13 @@ t.test("deaths and quests", function()
   t.eq(stat("questsCompleted"), 1, "completed")
 end)
 
-t.test("a death counts once: not again on login, reload or release while dead", function()
-  -- A login or /reload while dead: the game sends PLAYER_DEAD again. (CountlessCharDB is kept
-  -- over a logout, so a /reload stands for both.)
+t.test("a death counts once: not again when the game resends it at login", function()
+  -- Logging in still dead (as an unreleased corpse): the game sends PLAYER_DEAD again (in game,
+  -- check 28). A /reload as a corpse or a ghost doesn't. PLAYER_LOGIN stands for a new login.
+  wow.fire("PLAYER_LOGIN")
   wow.fire("PLAYER_ENTERING_WORLD", false, true)
   wow.fire("PLAYER_DEAD")
   wow.fire("PLAYER_ALIVE") -- released: a ghost, still dead
-  wow.fire("PLAYER_DEAD")
   t.eq(stat("deaths"), 1, "still one death")
   game.dead = false
   wow.fire("PLAYER_UNGHOST")
@@ -129,6 +129,22 @@ t.test("a death counts once: not again on login, reload or release while dead", 
   game.dead = true
   wow.fire("PLAYER_DEAD")
   t.eq(stat("deaths"), 3, "and the one after")
+  -- Resurrected before releasing, with no event saying so, then dead again (in combat or not).
+  game.dead = false
+  game.dead = true
+  wow.fire("PLAYER_DEAD")
+  t.eq(stat("deaths"), 4, "a death right after a resurrection still counts")
+  -- A /reload as that corpse: nothing is sent again, and the next death counts.
+  wow.fire("PLAYER_ENTERING_WORLD", false, true)
+  t.eq(stat("deaths"), 4, "the reload adds nothing")
+  -- A login while alive after a death that was saved: the first PLAYER_DEAD is a new one.
+  CountlessCharDB.dead = true
+  game.dead = false
+  wow.fire("PLAYER_LOGIN")
+  wow.fire("PLAYER_ENTERING_WORLD", false, true)
+  game.dead = true
+  wow.fire("PLAYER_DEAD")
+  t.eq(stat("deaths"), 5, "alive at login: not a resent death")
   game.dead = false
   wow.fire("PLAYER_ALIVE")
   CountlessDB.chars[KEY].stats.deaths = 1 -- as before, for the tests below
@@ -148,6 +164,55 @@ t.test("instances: entering counts, a reload inside doesn't", function()
   t.eq(stat("instances")["The Deadmines"], 2, "per instance")
   game.inInstance = false
   wow.fire("PLAYER_ENTERING_WORLD", false, false)
+end)
+
+t.test("a corpse run back into an instance is counted on its own", function()
+  local entered = stat("instancesEntered")
+  game.inInstance, game.instanceName, game.instanceID = true, "The Deadmines", 36
+  wow.fire("PLAYER_ENTERING_WORLD", false, false)
+  game.dead = true
+  wow.fire("PLAYER_DEAD")
+  game.inInstance = false -- released: the graveyard is outside
+  wow.fire("PLAYER_ENTERING_WORLD", false, false)
+  t.eq(CountlessCharDB.leftDeadFrom, 36, "left dead")
+  wow.fire("PLAYER_ENTERING_WORLD", false, true) -- a /reload at the graveyard changes nothing
+  t.eq(CountlessCharDB.leftDeadFrom, 36, "kept over a reload")
+  game.inInstance = true -- ran back in as a ghost
+  wow.fire("PLAYER_ENTERING_WORLD", false, false)
+  t.eq(stat("instancesEntered"), entered + 1, "not a new entry")
+  t.eq(stat("instances")["The Deadmines"], 3, "nor in the per-instance list")
+  t.eq(stat("corpseRuns"), 1, "a corpse run")
+  game.dead = false
+  wow.fire("PLAYER_UNGHOST")
+
+  -- Died, released, resurrected by the spirit healer, then walked back in: also a corpse run.
+  game.dead = true
+  wow.fire("PLAYER_DEAD")
+  game.inInstance = false
+  wow.fire("PLAYER_ENTERING_WORLD", false, false)
+  game.dead = false
+  wow.fire("PLAYER_UNGHOST")
+  game.inInstance = true
+  wow.fire("PLAYER_ENTERING_WORLD", false, false)
+  t.eq(stat("corpseRuns"), 2, "back in after the spirit healer")
+
+  -- Died, released, then a hearthstone (a loading screen outside, alive): next time is new.
+  game.dead = true
+  wow.fire("PLAYER_DEAD")
+  game.inInstance = false
+  wow.fire("PLAYER_ENTERING_WORLD", false, false)
+  game.dead = false
+  wow.fire("PLAYER_UNGHOST")
+  wow.fire("PLAYER_ENTERING_WORLD", false, false) -- hearthed
+  t.eq(CountlessCharDB.leftDeadFrom, nil, "forgotten")
+  game.inInstance = true
+  wow.fire("PLAYER_ENTERING_WORLD", false, false)
+  t.eq(stat("instancesEntered"), entered + 2, "a new entry")
+  t.eq(stat("corpseRuns"), 2, "not a corpse run")
+  game.inInstance = false
+  wow.fire("PLAYER_ENTERING_WORLD", false, false)
+  ns.char.stats.deaths = 1 -- later tests expect one death
+  ns.char.stats.deathZones, ns.char.stats.instanceDeaths = nil, nil
 end)
 
 t.test("rare events: one count each", function()
@@ -245,7 +310,7 @@ t.test("deaths: where, and spirit releases", function()
   wow.fire("PLAYER_DEAD")
   wow.fire("PLAYER_ALIVE") -- released
   wow.fire("PLAYER_ALIVE") -- again: counted once
-  wow.fire("PLAYER_DEAD") -- sent again on a /reload as a ghost: not a new death
+  wow.fire("PLAYER_ENTERING_WORLD", false, true) -- a /reload as a ghost sends no PLAYER_DEAD
   game.ghost, game.dead = false, false
   wow.fire("PLAYER_UNGHOST") -- back at the corpse
   game.inInstance, game.instanceID = true, 36
