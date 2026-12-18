@@ -19,6 +19,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-17 | **`/roll` stats** (batch A; owner's request, plan approved): **nothing is ignored.** Saved per range: how many times each number came up (`rolls["1-100"][77] = 5`); ranges wider than 1,000 keep count, total, highest, lowest, top and bottom hits instead. Every other number is worked out when the window opens. New **Rolls** category: *Rolls (1-100)*: rolls, average, 1s, 100s, 77s, and a Results row that opens to all 100 numbers. *Other ranges*: one row per range used (`/roll 1000`, `/roll 100-100`, ...), opening to top/bottom hits, highest, lowest, average. Luck stats only count 1-100; one-number ranges never count as luck. *Loot rolls*, apart from manual rolls: need, greed and disenchant counts, their 1s and 100s, rolls won; per roll type and number, rolled and won (`loot.need[87] = {rolled, won}`), shown in groups of ten ("Need rolls won when rolled 1-10: 1 of 4"). *All rolls*: grand total. Manual rolls from the system roll message, loot rolls and winners from `C_LootHistory` (`GetSortedInfoForDrop`, `LOOT_HISTORY_UPDATE_DROP`; behaviour 🎮). |
 | 2026-12-17 | **Loot roll choices under Loot as well as Rolls** (owner): the Loot category counts need, greed and disenchant choices (`RollOnLoot`, batch B) even though the Rolls category (batch A) also counts loot rolls with their numbers and wins. **Passes only under Loot**, never in Rolls. |
 | 2026-12-18 | **Say what works in which client language**, in the addon description (README, CurseForge) and in game (the stat's tooltip), owner's request. Stats that match English names (boss kills, transport docks) say "English client only"; stats that store names (zones, instances) say the names are in the client's language. Stats read from the game's own strings (`GlobalStrings`) work in every language and need no note. |
+| 2026-12-18 | **A summary (welcome) page in the window** (owner): the first thing the window shows. Step 1: highlights, the player picks up to 8 of the existing stats to show there, and how many metrics Countless has (total, counted by Countless, from WoW's own statistics). Step 2, a later release: the player's own metrics made from available stats, e.g. "Stat A divided by Stat B" (jumps per yard travelled). See "Summary page" under Next. |
 | 2026-12-15 | **Performance comes first.** A metric is only added if it can be tracked cheaply: events over polling, little work in frequent events, aggregated counts instead of logs, bounded SavedVariables. |
 | 2026-12-15 | **Minimap button and Titan Panel support** from the start (kit `--minimap` extra). |
 | 2026-12-15 | **Stats per character and in total.** Every character's stats are stored in the account-wide `CountlessDB` (per-character SavedVariables only load for the logged-in character). The window shows this character, any other character, or all characters: counters summed, records the highest with the character's name, sets merged. A character can be removed from the list. |
@@ -164,6 +165,20 @@ samples on the same map ID count, and a sample that moves further than the faste
 is dropped. 🎮 check 7 (map restrictions, nil in instances: the ForeverAPI probe got `nil`
 outdoors too, with map restrictions active). Last, because it's the only metric that polls:
 measure the cost in game before release.
+
+### Summary page (owner, 2026-12-18)
+
+A "Summary" entry at the top of the category list, selected when the window opens.
+
+- **Step 1:** up to 8 stats the player picks from the existing ones (saved account-wide in
+  `CountlessDB.settings`, with a default pick), shown as large tiles for the selected
+  character or all characters. How to pick: e.g. a right-click on a stat row ("Show on
+  summary"), or an edit mode on the page. Also the number of metrics: total, counted by
+  Countless (`not gameOnly`), and from WoW's statistics (`game` or `gameOnly`); a metric with
+  both counts in both, so say that in the tooltip.
+- **Step 2 (later release):** the player's own metrics from two available stats, e.g. "Stat A
+  divided by Stat B" ("Jumps per yard travelled"), computed when shown, never stored as
+  counts. Saved as definitions in `CountlessDB.settings`.
 
 ### Not planned yet
 
