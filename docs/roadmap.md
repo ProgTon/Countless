@@ -83,6 +83,17 @@ Start/stop timers and money diffs around rare events.
 - Wealth: gold from/spent at vendors, on repairs (🆕 hook), on flights (🆕), from quests, from
   mail and the auction house, traded; average gold per day.
 - Deaths: times durability was lost.
+- Postage (owner, 2026-12-18; the game only keeps "Gold spent on postage"): mails sent, per
+  recipient as "Character A > Character B" (own characters marked), gold sent, COD mails, items
+  attached, postage paid. `hooksecurefunc("SendMail")` (🆕) remembers the recipient and
+  `GetSendMailMoney`/`GetSendMailCOD`/`GetSendMailPrice` before sending; counted on
+  `MAIL_SEND_SUCCESS` (✅), dropped on `MAIL_FAILED`. 🎮 how the recipient name looks with
+  Forever surnames, and that the hook sees every send. Recipients: a keyed table, capped.
+- Death details (owner, 2026-12-18), after batch B: level, zone and subzone at each death
+  (deaths by level, by subzone), and the cause: counts by what killed you. 🎮 cause: try
+  `C_DeathRecap.GetRecapEvents` (✅, fields undocumented) and the damage meter's `Deaths`
+  type; values may be secret. Plus **the last 20 deaths** (when, level, zone/subzone, cause):
+  the only list of events Countless keeps, capped so SavedVariables stay bounded.
 
 ### Batch D: damage meter extras (after batch A's damage meter stats)
 
@@ -94,6 +105,13 @@ overkill damage, enemies damaged by name (capped table), group members' deaths s
 Frequent events (return early, allocate nothing) or chat messages that need a global-string
 check.
 
+- Movement time (owner, 2026-12-18): time moving, split into on foot (running), mounted,
+  flying (`IsFlying`) and swimming (`IsSwimming`), from `PLAYER_STARTED_MOVING` /
+  `PLAYER_STOPPED_MOVING` (106,085 each in the probe). Each handler reads the clock once and
+  checks a few flags: within the "very frequent" limit. The state is read at start and stop, so
+  taking off or diving mid-run is approximate. Time standing still = time logged in − time
+  moving (derived, no events). Flight paths stay in batch C. 🎮 whether the events fire on
+  flight paths and transports (they must not count as moving).
 - Frequent, no check: subzones discovered, items used, messages said/yelled/whispered (count
   only), items crafted (own only), spells cast, targets selected.
 - 🎮 checks needed: reputation changes (faction message format), kills that gave XP (XP
@@ -132,8 +150,8 @@ measure the cost in game before release.
 
 ### Not planned yet
 
-- Time swimming: only countable from movement events (`PLAYER_STARTED_MOVING` fired 106,085
-  times in the probe) or polling. Revisit if a cheap event turns up.
+- Nothing right now. (Time swimming moved to batch E's movement time, 2026-12-18: a clock read
+  per movement event is cheap enough.)
 
 ## Time logged in from /played (done, needs in-game testing)
 
