@@ -7,6 +7,8 @@ local handlers = {}
 
 -- State for differences between events. Starts empty at login and /reload.
 local lastXP, lastXPMax, lastMoney, lastZone, combatStart
+local mounted -- IsMounted() at the last check, so a mount is counted once
+local died -- true from PLAYER_DEAD until the character is alive again (this login only)
 
 local function TrackMoney()
   local money = GetMoney()
@@ -135,7 +137,10 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
     ns.Add("logins")
   elseif isReloadingUi then
     ns.Add("reloads")
+  else
+    ns.Add("loadingScreens")
   end
+  mounted = IsMounted()
   -- Money and XP start from nothing at login and /reload (fresh Lua state); after other
   -- loading screens this catches up on anything PLAYER_MONEY didn't report.
   TrackMoney()
@@ -204,9 +209,17 @@ end
 
 function handlers.PLAYER_REGEN_ENABLED()
   if combatStart then
+    local duration = GetTime() - combatStart
     ns.Add("fights")
-    ns.Add("combatTime", GetTime() - combatStart)
+    ns.Add("combatTime", duration)
+    ns.SetMax("longestFight", duration)
     combatStart = nil
+  end
+end
+
+function handlers.LOSS_OF_CONTROL_ADDED(unit)
+  if unit == "player" then
+    ns.Add("lossOfControl")
   end
 end
 
@@ -215,13 +228,133 @@ end
 -- is alive again.
 function handlers.PLAYER_DEAD()
   local state = CountlessCharDB
-  if not state.dead then
-    state.dead = true
-    ns.Add("deaths")
+  if state.dead then
+    return
+  end
+  state.dead = true
+  died = true
+  ns.Add("deaths")
+  if IsInInstance() then
+    ns.Add("instanceDeaths")
+  end
+  local zone = GetZoneText()
+  if ns.IsReadable(zone) and zone ~= "" then
+    ns.AddKeyed("deathZones", zone)
   end
 end
 
-handlers.PLAYER_ALIVE = TrackAlive
+-- Fires when the spirit is released, and when a resurrection is taken before releasing (then
+-- the character isn't a ghost). Also at other times, so only after a death seen this login.
+function handlers.PLAYER_ALIVE()
+  if died then
+    died = nil
+    if UnitIsGhost("player") then
+      ns.Add("spiritReleases")
+    end
+  end
+  TrackAlive()
+end
+
+function handlers.RESURRECT_REQUEST()
+  ns.Add("resurrectOffers")
+end
+
+-- Fires once per equipment slot that changed.
+function handlers.PLAYER_EQUIPMENT_CHANGED()
+  ns.Add("gearChanges")
+end
+
+function handlers.LEARNED_SPELL_IN_SKILL_LINE()
+  ns.Add("spellsLearned")
+end
+
+function handlers.BARBER_SHOP_OPEN()
+  ns.Add("barberVisits")
+end
+
+function handlers.HEARTHSTONE_BOUND()
+  ns.Add("hearthBinds")
+end
+
+function handlers.SCREENSHOT_SUCCEEDED()
+  ns.Add("screenshots")
+end
+
+-- Fires when /camp starts the logout countdown (also if it's then cancelled).
+function handlers.PLAYER_CAMPING()
+  ns.Add("timesCamped")
+end
+
+function handlers.LOOT_OPENED()
+  ns.Add("lootWindows")
+end
+
+function handlers.CHAT_MSG_OPENING()
+  ns.Add("containersOpened")
+end
+
+function handlers.CHAT_MSG_CURRENCY()
+  ns.Add("currencyRewards")
+end
+
+-- Mounting up; a flight path also changes the mount display, but isn't a mount summoned.
+function handlers.PLAYER_MOUNT_DISPLAY_CHANGED()
+  local now = IsMounted()
+  if now and not mounted and not UnitOnTaxi("player") then
+    ns.Add("mountsSummoned")
+  end
+  mounted = now
+end
+
+-- success is 1 for a kill, 0 for a wipe.
+function handlers.ENCOUNTER_END(_, _, _, _, success)
+  ns.Add("bossFights")
+  if success == 1 then
+    ns.Add("bossWins")
+  else
+    ns.Add("bossWipes")
+  end
+end
+
+function handlers.LFG_PROPOSAL_SUCCEEDED()
+  ns.Add("dungeonFinderGroups")
+end
+
+function handlers.LFG_COMPLETION_REWARD()
+  ns.Add("dungeonFinderDone")
+end
+
+function handlers.READY_CHECK()
+  ns.Add("readyChecks")
+end
+
+function handlers.GROUP_JOINED()
+  ns.Add("groupsJoined")
+end
+
+function handlers.PARTY_INVITE_REQUEST()
+  ns.Add("partyInvites")
+end
+
+function handlers.TRADE_SHOW()
+  ns.Add("trades")
+end
+
+-- Counted only; the message is never read or stored.
+function handlers.CHAT_MSG_WHISPER()
+  ns.Add("whispersReceived")
+end
+handlers.CHAT_MSG_BN_WHISPER = handlers.CHAT_MSG_WHISPER
+
+-- Need, greed, disenchant and pass, as the loot roll frame sends them (rollType 1, 2, 3, 0).
+local ROLL_METRIC = { [0] = "rollsPass", [1] = "rollsNeed", [2] = "rollsGreed", [3] = "rollsDisenchant" }
+local function OnRollOnLoot(_, rollType)
+  local id = ROLL_METRIC[rollType]
+  if id then
+    ns.Add(id)
+  end
+end
+
 handlers.PLAYER_UNGHOST = TrackAlive
 
 function handlers.QUEST_ACCEPTED()
@@ -230,6 +363,10 @@ end
 
 function handlers.QUEST_TURNED_IN()
   ns.Add("questsCompleted")
+end
+
+if RollOnLoot then
+  hooksecurefunc("RollOnLoot", OnRollOnLoot)
 end
 
 frame:RegisterEvent("PLAYER_LOGIN")

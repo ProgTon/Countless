@@ -31,9 +31,15 @@ end
 ns.METRICS = {
   M("logins", "Character", "Sessions", "Logins", "sum"),
   M("reloads", "Character", "Sessions", "UI reloads", "sum"),
-  G("timesCamped", "Character", "Sessions", "Times camped", "sum", nil, 64222),
+  M("loadingScreens", "Character", "Sessions", "Loading screens", "sum"),
+  M("timesCamped", "Character", "Sessions", "Times camped", "sum", nil, 64222),
   M("levelUps", "Character", "Experience", "Level-ups", "sum"),
   M("xp", "Character", "Experience", "Experience gained", "sum"),
+  M("spellsLearned", "Character", "Experience", "Spells learned", "sum"),
+  M("gearChanges", "Character", "Appearance", "Gear slots changed", "sum"),
+  M("barberVisits", "Character", "Appearance", "Barber shop visits", "sum"),
+  M("hearthBinds", "Character", "Other", "Hearthstone bound", "sum"),
+  M("screenshots", "Character", "Other", "Screenshots taken", "sum"),
 
   M("moneyEarned", "Wealth", "Gold", "Gold earned", "sum", "money"),
   M("moneySpent", "Wealth", "Gold", "Gold spent", "sum", "money"),
@@ -47,14 +53,25 @@ ns.METRICS = {
   G("auctionPurchases", "Wealth", "Auction house", "Auction purchases", "sum", nil, 330),
   G("biggestBid", "Wealth", "Auction house", "Most expensive bid", "max", "money", 331),
 
+  M("lootWindows", "Loot", "Loot", "Loot windows opened", "sum"),
+  M("containersOpened", "Loot", "Loot", "Things opened", "sum"),
+  M("currencyRewards", "Loot", "Loot", "Currency rewards", "sum"),
+  M("rollsNeed", "Loot", "Group loot", "Need rolls", "sum"),
+  M("rollsGreed", "Loot", "Group loot", "Greed rolls", "sum"),
+  M("rollsDisenchant", "Loot", "Group loot", "Disenchant rolls", "sum"),
+  M("rollsPass", "Loot", "Group loot", "Passed on loot", "sum"),
+
   M("zoneChanges", "Travel", "Zones", "Zone changes", "sum"),
   M("zones", "Travel", "Zones", "Zones visited", "keyed"),
   G("flights", "Travel", "Getting around", "Flight paths taken", "sum", nil, 349),
   G("hearthstones", "Travel", "Getting around", "Times hearthed", "sum", nil, 353),
   G("magePortals", "Travel", "Getting around", "Mage portals taken", "sum", nil, 350),
+  M("mountsSummoned", "Travel", "Getting around", "Mounts summoned", "sum"),
 
   M("fights", "Combat", "Fights", "Fights", "sum"),
   M("combatTime", "Combat", "Fights", "Time in combat", "sum", "time"),
+  M("longestFight", "Combat", "Fights", "Longest fight", "max", "time"),
+  M("lossOfControl", "Combat", "Fights", "Times crowd-controlled", "sum"),
   G("kills", "Combat", "Kills", "Total kills", "sum", nil, 1197),
   G("xpKills", "Combat", "Kills", "Kills that gave experience or honor", "sum", nil, 1198),
   G("creatureKills", "Combat", "Kills", "Creatures killed", "sum", nil, 107),
@@ -62,8 +79,14 @@ ns.METRICS = {
   G("creatureTypes", "Combat", "Kills", "Creature types killed", "max", nil, 1337),
   G("killingBlows", "Combat", "Kills", "Killing blows", "sum", nil, 1487),
   G("worldKillingBlows", "Combat", "Kills", "Killing blows in the world", "sum", nil, 1488),
+  -- From GetPVPLifetimeStats (GameStats.lua), not GetStatistic.
+  G("honorKills", "Combat", "PvP", "Honorable kills", "sum"),
 
   M("deaths", "Deaths", "Deaths", "Deaths", "sum", nil, 60),
+  M("instanceDeaths", "Deaths", "Deaths", "Deaths in instances", "sum"),
+  M("deathZones", "Deaths", "Deaths", "Zones died in", "keyed"),
+  M("spiritReleases", "Deaths", "Coming back", "Spirit releases", "sum"),
+  M("resurrectOffers", "Deaths", "Coming back", "Resurrections offered", "sum"),
 
   M("questsAccepted", "Quests", "Quests", "Quests accepted", "sum"),
   M("questsCompleted", "Quests", "Quests", "Quests completed", "sum", nil, 98),
@@ -72,6 +95,12 @@ ns.METRICS = {
   M("instancesEntered", "Dungeons and raids", "Instances", "Instances entered", "sum"),
   M("instances", "Dungeons and raids", "Instances", "Instances", "keyed"),
   G("dungeonsEntered", "Dungeons and raids", "Instances", "5-player dungeons entered", "sum", nil, 932),
+  M("dungeonFinderGroups", "Dungeons and raids", "Instances", "Dungeon finder groups", "sum"),
+  M("dungeonFinderDone", "Dungeons and raids", "Instances", "Dungeon finder dungeons completed", "sum"),
+  M("readyChecks", "Dungeons and raids", "Instances", "Ready checks", "sum"),
+  M("bossFights", "Dungeons and raids", "Bosses", "Boss fights", "sum"),
+  M("bossWins", "Dungeons and raids", "Bosses", "Boss fights won", "sum"),
+  M("bossWipes", "Dungeons and raids", "Bosses", "Boss fights lost", "sum"),
   -- Every "<Boss> kills (<Instance>)" statistic, collected by name (GameStats.lua).
   G("bossKills", "Dungeons and raids", "Bosses", "Different bosses killed", "keyed"),
 
@@ -80,6 +109,11 @@ ns.METRICS = {
   G("healthPotions", "Consumables", "Consumables", "Health potions consumed", "sum", nil, 345),
   G("manaPotions", "Consumables", "Consumables", "Mana potions consumed", "sum", nil, 922),
   G("elixirs", "Consumables", "Consumables", "Elixirs consumed", "sum", nil, 923),
+
+  M("groupsJoined", "Social", "Groups", "Groups joined", "sum"),
+  M("partyInvites", "Social", "Groups", "Group invites received", "sum"),
+  M("whispersReceived", "Social", "Chat", "Whispers received", "sum"),
+  M("trades", "Social", "Trading", "Trade windows opened", "sum"),
 
   M("sessionTime", "Time", "Sessions", "Time logged in", "sum", "time"),
   M("longestSession", "Time", "Sessions", "Longest session", "max", "time"),
@@ -91,6 +125,8 @@ for _, m in ipairs(ns.METRICS) do
   ns.METRIC_BY_ID[m.id] = m
 end
 ns.METRIC_BY_ID.sessionTime.gameSource = "/played"
+ns.METRIC_BY_ID.honorKills.gameSource = "the game's PvP stats"
+ns.METRIC_BY_ID.deathZones.language = "names" -- zone names in the client's language
 ns.METRIC_BY_ID.levelUps.gameSource = "the character's level" -- Database.lua: ns.SetLevel
 
 -- True if the addon can use the value (not nil, not secret). issecretvalue only exists in

@@ -18,10 +18,27 @@ local game = {
   instanceName = "",
   instanceID = 0,
   dead = false, -- dead or a ghost
+  mounted = false,
+  onTaxi = false,
+  ghost = false,
+  honorKills = 0,
 }
 function UnitIsDeadOrGhost()
   return game.dead
 end
+function IsMounted()
+  return game.mounted
+end
+function UnitOnTaxi()
+  return game.onTaxi
+end
+function UnitIsGhost()
+  return game.ghost
+end
+function GetPVPLifetimeStats()
+  return game.honorKills, 0
+end
+function RollOnLoot() end
 function UnitName()
   return game.name, game.surname
 end
