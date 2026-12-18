@@ -57,7 +57,7 @@ local PLUS_MINUS = ART .. "PlusMinus"
 local BACKGROUND_ATLAS = "UI-Background-Rock-Brown"
 
 local window, scrollFrame, content, pickerButton, removeButton, menu, searchBox, hideEmptyCheck, summaryButton
-local summary -- the summary page: { frame, tagline, tiles = { ... }, counts = { ... } }
+local summary -- the summary page: { frame, tagline, tiles = { ... }, countsTitle, counts = { ... } }
 local RefreshSummary -- defined with the summary page, below
 local categoryButtons = {}
 local lines = {} -- reused row frames on the right
@@ -786,7 +786,11 @@ local function CreateSummary()
   end
 
   local rows = math.ceil(SUMMARY_MAX / TILE_COLUMNS)
-  local countsTop = -34 - rows * (TILE_HEIGHT + TILE_GAP) - 10
+  local countsTitle = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  countsTitle:SetPoint("TOP", frame, "TOP", 0, -34 - rows * (TILE_HEIGHT + TILE_GAP) - 2)
+  countsTitle:SetText("Countless in numbers")
+  summary.countsTitle = countsTitle
+  local countsTop = -34 - rows * (TILE_HEIGHT + TILE_GAP) - 22
   local countWidth = (width - TILE_GAP * 4) / 3
   local countInfo = {
     { "Unique stats counted", "Every stat Countless shows, its own and the game's." },

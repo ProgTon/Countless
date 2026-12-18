@@ -137,6 +137,7 @@ t.test("the window opens on the summary: tiles and metric counts", function()
   local total, own, fromGame = ns.MetricCounts()
   t.eq(total, #ns.METRICS, "total")
   t.eq(own + fromGame >= total, true, "every metric is one or the other (or both)")
+  t.eq(parts.summary.countsTitle:GetText(), "Countless in numbers", "counts have a title")
   local counts = parts.summary.counts
   t.eq(counts[1].label:GetText(), "Unique stats counted", "renamed")
   t.eq(counts[1].value:GetText(), ns.FormatNumber(total), "total shown")
