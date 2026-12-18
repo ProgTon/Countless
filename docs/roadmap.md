@@ -101,13 +101,26 @@ check.
   hearthstone uses already show the game's lifetime number; Countless's own count goes in the
   tooltip.
 
-### Batch F: distance travelled and steps
+### Batch F: distance travelled, by how, and steps
 
-`UnitPosition` sampled with `C_Timer` only while moving. Steps (estimated): distance on foot
-divided by a stride length, counted only when not mounted, flying, on a taxi or swimming (there's
-no step event). 🎮 check 7 (map restrictions, nil in
-instances). Last, because it's the only metric that polls: measure the cost in game before
-release.
+`UnitPosition` sampled with `C_Timer` only while moving. Each sample's distance goes to the
+total and to one way of travelling (owner, 2026-12-18), checked in this order:
+
+- **Flight paths:** `UnitOnTaxi("player")`.
+- **Boats, zeppelins and the tram:** no API says "on a transport"; best guess is the position
+  changing while the player isn't moving (no `PLAYER_STARTED_MOVING` since the last stop). 🎮
+  Possibly one row per kind later, if they can be told apart (zone or route).
+- **Vehicles:** `UnitInVehicle("player")`.
+- **Mounted:** `IsMounted()`, split into flying (`IsFlying()`) and on the ground.
+- **Swimming:** `IsSwimming()`.
+- **On foot:** everything else. Steps (estimated): this distance divided by a stride length
+  (there's no step event).
+
+A jump between maps (another continent, a loading screen, a portal) is never distance: only
+samples on the same map ID count, and a sample that moves further than the fastest speed allows
+is dropped. 🎮 check 7 (map restrictions, nil in instances: the ForeverAPI probe got `nil`
+outdoors too, with map restrictions active). Last, because it's the only metric that polls:
+measure the cost in game before release.
 
 ### Not planned yet
 
