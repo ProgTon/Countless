@@ -119,13 +119,15 @@ numbers aren't readable yet at that moment. If you can, repeat with the damage m
 
 Result:
 
-## 7. Position (distance travelled)
+## 7. Position and facing (distance travelled, Circles run)
 
 ```
-/dump UnitPosition("player")
+/dump UnitPosition("player"), GetPlayerFacing()
 ```
 
-Outdoors, then inside a dungeon. Four numbers outdoors means distance can be measured there.
+Outdoors, then in a fight outdoors, then inside a dungeon. Five numbers outdoors means distance
+and Circles run work there. The ForeverAPI probe got `nil` for both (with the game's "Map"
+restriction on), so this decides whether they work at all.
 
 Result:
 
@@ -199,6 +201,11 @@ The numbered list the owner tests on `feat/game-statistics`. Build 71427.
 | 50 | `/reload` within a second of logging in (before the /played line): a second /played line prints, and Time logged in keeps ticking | open |
 | 51 | Login zone: in a zone never visited before, log out and in: it shows 1 in the Zones visited tooltip | open |
 | 52 | Character menu with more than 16 rows (headers count): mouse wheel and the arrows scroll it; the scroll arrows show | open |
+| 53 | Circles run (check 7 first): outdoors, run 3 small circles (hold W, turn with A or the mouse) without stopping. Circles run +3, Most circles in a row 3 (Travel → Movement) | open |
+| 54 | Turn on the spot a few times, then strafe left and right (Q/E) for a while: no change | open |
+| 55 | Run one big circle (about 50 yards across) and a slow walk circle that takes over 30 seconds: no change | open |
+| 56 | Run 1 circle, stop for 3 seconds, run 1 more: Circles run +2, Most circles in a row stays 3 | open |
+| 57 | Mounted circles count too; a flight path and a dungeon count nothing and print no Lua error | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat
@@ -209,6 +216,12 @@ each step. For check 27, also `/dump` the XP.
 /run C=CountlessDB.chars[UnitGUID("player")].stats
 /dump C
 /dump UnitXP("player"),UnitXPMax("player")
+```
+
+For checks 53–57, watch the two numbers with:
+
+```
+/dump C.circlesRun, C.circlesInARow
 ```
 
 Check 44 prints every opening message and whether it names you:

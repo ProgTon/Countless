@@ -6,6 +6,9 @@ All notable changes to **Countless** are documented in this file.
 
 ### Added
 
+- Circles run: counts how many times you run in a circle, and the most circles in a row
+  (Travel → Movement). Turning on the spot and strafing don't count. Outdoors only: the game
+  hides position and facing inside dungeons.
 - First version: `/countless` (or `/cl`) command, saved settings, minimap button and Titan Panel support.
 - A search box in the stats window: type part of a stat's name to see matching stats from
   every category. A section or category name shows all of its stats.

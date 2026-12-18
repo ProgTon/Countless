@@ -22,6 +22,11 @@ local game = {
   onTaxi = false,
   ghost = false,
   honorKills = 0,
+  -- UnitPosition and GetPlayerFacing; nil like inside an instance
+  posX = 0,
+  posY = 0,
+  mapID = 0,
+  facing = 0,
 }
 function UnitIsDeadOrGhost()
   return game.dead
@@ -91,6 +96,12 @@ function GetInstanceInfo()
   return game.instanceName, game.inInstance and "party" or "none", 1, "Normal", 5, 0, false, game.instanceID, 5
 end
 
+function UnitPosition()
+  return game.posY, game.posX, 0, game.mapID
+end
+function GetPlayerFacing()
+  return game.facing
+end
 C_Timer = {
   pending = {},
   -- Runs nothing by itself: tests call C_Timer.RunPending() to run what's due.
