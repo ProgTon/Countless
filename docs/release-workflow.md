@@ -14,6 +14,9 @@ a pushed tag needs the owner's explicit approval (see `../wow-addon-kit/AGENTS.m
 - A plain version tag (`v0.2.0`) is expected to become a **release** file. Tags containing
   `alpha` or `beta` are expected to become alpha/beta files (not used so far; verify the file
   type on CurseForge after first use).
+- The CurseForge project description is edited on the site by hand. Keep its "Client languages"
+  part the same as the README's (which stats only work in English, which store names in the
+  client's language) whenever that list changes.
 
 ## Versioning
 

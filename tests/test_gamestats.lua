@@ -172,6 +172,29 @@ t.test("the window: lifetime values, own counts in the tooltip, -- when missing"
   t.eq(tooltipHas("|TInterface\\Glues\\Common\\Glues-WoW-Logo:14:28|t Lifetime"), true, "logo in the tooltip")
 end)
 
+t.test("English-only stats say so, louder in other languages", function()
+  local _, line = value("Different bosses killed")
+  wow.tooltip = {}
+  line:GetScript("OnEnter")(line)
+  t.eq(tooltipHas("English game client only"), true, "no locale: English")
+  GetLocale = function()
+    return "deDE"
+  end
+  t.eq(ns.IsEnglishClient(), false, "German")
+  wow.tooltip = {}
+  line:GetScript("OnEnter")(line)
+  t.eq(tooltipHas("needs English"), true, "German client")
+  GetLocale = function()
+    return "enGB"
+  end
+  t.eq(ns.IsEnglishClient(), true, "British English")
+  GetLocale = nil
+  local _, entered = value("Instances entered")
+  wow.tooltip = {}
+  entered:GetScript("OnEnter")(entered)
+  t.eq(tooltipHas("English"), false, "no note on other stats")
+end)
+
 t.test("no statistics API: nothing breaks", function()
   local saved = GetStatisticsCategoryList
   GetStatisticsCategoryList = nil

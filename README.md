@@ -9,3 +9,15 @@ For WoW Forever (Interface 16001).
 `/countless` (or `/cl`) opens the stats window; the minimap button does too. Pick a
 character, or all of them, at the top, and a category on the left. Hover over a stat to see
 since when it's been counted. `/cl help` lists the other commands.
+
+## Client languages
+
+Countless works in every client language. A few stats depend on names, and their tooltip in
+the window says so:
+
+| Stat | In other languages |
+|---|---|
+| Different bosses killed (Dungeons and raids) | English client only: found by the English names of the game's boss statistics. |
+| Zones visited, Instances | Counted, with names in your client's language. Switching language starts new entries. |
+
+Everything else works the same in every language.

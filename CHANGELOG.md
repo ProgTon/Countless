@@ -11,6 +11,9 @@ All notable changes to **Countless** are documented in this file.
 
 ### Added
 
+- Stats that depend on the client language say so in their tooltip: "Different bosses killed"
+  only works in an English client (and says so in red in other languages); zone and instance
+  names are in the client's language. The README lists them too.
 - Level-ups shows a lifetime number for every character: its level − 1, with the WoW logo. The
   tooltip gives Countless's own count too.
 
