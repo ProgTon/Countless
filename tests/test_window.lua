@@ -116,31 +116,44 @@ local function rightClick(line)
   line:GetScript("OnClick")(line, "RightButton")
 end
 
-t.test("the window opens on the summary: default picks and metric counts", function()
+local function tile(label)
+  for _, t2 in ipairs(ns.GetWindowParts().summary.tiles) do
+    if t2.metric and t2.label:GetText() == label then
+      return t2
+    end
+  end
+end
+
+t.test("the window opens on the summary: tiles and metric counts", function()
   ns.ToggleWindow()
   local parts = ns.GetWindowParts()
   t.eq(parts.summaryButton.selected:IsShown(), true, "summary lit")
   t.eq(parts.categoryButtons[1].selected:IsShown(), false, "no category lit")
-  t.eq(header("Highlights") ~= nil, true, "highlights")
-  t.eq(value("Time logged in") ~= nil, true, "a default pick")
-  t.eq(value("Mounts summoned"), "0", "picks are shown even without a value")
+  t.eq(parts.summary.frame:IsShown(), true, "summary shown")
+  t.eq(parts.scrollFrame:IsShown(), false, "stat rows hidden")
+  t.eq(parts.summary.tagline:GetText(), "How many times did I...?", "tagline")
+  t.eq(tile("Time logged in") ~= nil, true, "a default pick")
+  t.eq(tile("Mounts summoned").value:GetText(), "0", "picks are shown even without a value")
   local total, own, fromGame = ns.MetricCounts()
   t.eq(total, #ns.METRICS, "total")
   t.eq(own + fromGame >= total, true, "every metric is one or the other (or both)")
-  t.eq(value("Stats"), ns.FormatNumber(total), "total shown")
-  t.eq(value("Counted by Countless"), ns.FormatNumber(own), "own shown")
-  local wowLine
-  for _, line in ipairs(parts.lines) do
-    if line:IsShown() and (line.label:GetText() or ""):find("From World of Warcraft", 1, true) then
-      wowLine = line
-    end
-  end
-  t.eq(wowLine.value:GetText(), ns.FormatNumber(fromGame), "from the game shown")
+  local counts = parts.summary.counts
+  t.eq(counts[1].label:GetText(), "Unique stats counted", "renamed")
+  t.eq(counts[1].value:GetText(), ns.FormatNumber(total), "total shown")
+  t.eq(counts[2].value:GetText(), ns.FormatNumber(own), "own shown")
+  t.eq(counts[3].value:GetText(), ns.FormatNumber(fromGame), "from the game shown")
   wow.tooltip = {}
-  wowLine:GetScript("OnEnter")(wowLine)
+  counts[3]:GetScript("OnEnter")(counts[3])
   t.eq(tooltipHas("add up to more than the total"), true, "count tooltip")
-  rightClick(wowLine) -- not a stat: nothing happens
-  t.eq(CountlessDB.settings.summary, nil, "nothing saved")
+  local deaths = tile("Deaths")
+  wow.tooltip = {}
+  deaths:GetScript("OnEnter")(deaths)
+  t.eq(tooltipHas("Right-click to remove from the summary"), true, "tile tooltip")
+  deaths:GetScript("OnClick")(deaths, "LeftButton")
+  t.eq(parts.summary.frame:IsShown(), false, "left-click opens the stat's category")
+  t.eq(row("Deaths") ~= nil, true, "Deaths category")
+  click(parts.summaryButton)
+  t.eq(parts.summary.frame:IsShown(), true, "back")
 end)
 
 t.test("right-click adds a stat to the summary and removes it", function()
@@ -154,36 +167,36 @@ t.test("right-click adds a stat to the summary and removes it", function()
   t.eq(#ns.SummaryIDs(), 8, "full: 8 defaults, not added")
   t.eq(wow.chat[#wow.chat]:find("at most 8", 1, true) ~= nil, true, "says why")
   click(parts.summaryButton)
-  rightClick(row("Deaths"))
-  t.eq(row("Deaths"), nil, "removed from the summary")
+  local deaths = tile("Deaths")
+  deaths:GetScript("OnClick")(deaths, "RightButton")
+  t.eq(tile("Deaths"), nil, "removed from the summary")
   t.eq(#CountlessDB.settings.summary, 7, "saved without it")
+  t.eq(parts.summary.tiles[8].metric, nil, "an empty tile")
+  t.eq(parts.summary.tiles[8].label:GetText():find("Right-click any stat", 1, true) ~= nil, true, "how to add")
+  parts.summary.tiles[8]:GetScript("OnClick")(parts.summary.tiles[8], "RightButton") -- empty: nothing
+  t.eq(#CountlessDB.settings.summary, 7, "unchanged")
   click(parts.categoryButtons[1])
   rightClick(row("Logins"))
   click(parts.summaryButton)
-  t.eq(value("Logins"), "1", "added, last")
-  wow.tooltip = {}
-  line = row("Logins")
-  line:GetScript("OnEnter")(line)
-  t.eq(tooltipHas("Right-click to remove from the summary"), true, "hint to remove")
+  t.eq(tile("Logins").value:GetText(), "1", "added, last")
   for _, id in ipairs(ns.SummaryIDs()) do
     ns.ToggleSummary(id)
   end
   t.eq(#ns.SummaryIDs(), 0, "emptied")
   ns.RefreshWindow()
-  t.eq(header("Highlights") ~= nil, true, "header stays")
-  local hint = false
-  for _, l in ipairs(parts.lines) do
-    if l:IsShown() and (l.title:GetText() or ""):find("Right-click any stat", 1, true) then
-      hint = true
-    end
-  end
-  t.eq(hint, true, "how to add")
+  t.eq(parts.summary.tiles[1].label:GetText():find("Right-click any stat", 1, true) ~= nil, true, "first tile says how")
   CountlessDB.settings.summary = { "noSuchStat", "logins" }
   ns.RefreshWindow()
-  t.eq(value("Logins"), "1", "unknown IDs skipped")
+  t.eq(tile("Logins") ~= nil, true, "unknown IDs skipped")
   ns.ToggleSummary("deaths")
   t.eq(CountlessDB.settings.summary[1], "logins", "unknown IDs dropped on change")
   CountlessDB.settings.summary = nil
+  parts.searchBox:SetText("gold")
+  parts.searchBox:GetScript("OnTextChanged")(parts.searchBox)
+  t.eq(parts.summary.frame:IsShown(), false, "searching shows rows")
+  ns.ClearSearch()
+  ns.RefreshWindow()
+  t.eq(parts.summary.frame:IsShown(), true, "summary again after the search")
   ns.ToggleWindow()
 end)
 

@@ -57,6 +57,8 @@ local PLUS_MINUS = ART .. "PlusMinus"
 local BACKGROUND_ATLAS = "UI-Background-Rock-Brown"
 
 local window, scrollFrame, content, pickerButton, removeButton, menu, searchBox, hideEmptyCheck, summaryButton
+local summary -- the summary page: { frame, tagline, tiles = { ... }, counts = { ... } }
+local RefreshSummary -- defined with the summary page, below
 local categoryButtons = {}
 local lines = {} -- reused row frames on the right
 local menuButtons = {} -- reused entries of the character menu
@@ -203,13 +205,6 @@ end
 -- A row's tooltip: for the character the row shows (a per-character row), else the picker's.
 local function ShowStatTooltip(line)
   local metric = line.metric
-  if line.info then
-    GameTooltip:SetOwner(line, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(line.label:GetText(), 1, 1, 1)
-    GameTooltip:AddLine(line.info, 0.6, 0.6, 0.6, true)
-    GameTooltip:Show()
-    return
-  end
   if not metric then
     return
   end
@@ -378,7 +373,7 @@ local function PlaceLabel(line, x)
 end
 
 local function SetHeader(line, text)
-  line.metric, line.charKey, line.canExpand, line.viewed, line.info = nil, nil, false, nil, nil
+  line.metric, line.charKey, line.canExpand, line.viewed = nil, nil, false, nil
   ShowBanner(line, true)
   line.title:SetText(text)
   line.label:SetText("")
@@ -411,7 +406,7 @@ local function SetMessage(line, text)
 end
 
 local function SetStat(line, metric, light, canExpand, value, holder, fromGame, noValue)
-  line.metric, line.charKey, line.canExpand, line.viewed, line.info = metric, nil, canExpand, nil, nil
+  line.metric, line.charKey, line.canExpand, line.viewed = metric, nil, canExpand, nil
   ShowBanner(line, false)
   line.band:Hide()
   SetStripe(line.stripe, light)
@@ -434,7 +429,7 @@ local function SetStat(line, metric, light, canExpand, value, holder, fromGame, 
 end
 
 local function SetCharacterLine(line, metric, entry)
-  line.metric, line.charKey, line.canExpand, line.info = metric, entry.key, false, nil
+  line.metric, line.charKey, line.canExpand = metric, entry.key, false
   ShowBanner(line, false)
   line.stripe:Hide()
   line.toggle:Hide()
@@ -449,17 +444,6 @@ local function SetCharacterLine(line, metric, entry)
   line.label:SetText(entry.name)
   line.value:SetText(ns.FormatStat(metric, entry.value, nil, entry.noValue))
   line.gameIcon:SetShown(entry.fromGame == true)
-end
-
--- A row with a label and a value that isn't a stat (the summary's metric counts).
-local function SetInfo(line, label, value, light, info)
-  SetHeader(line, "")
-  line.info = info
-  ShowBanner(line, false)
-  SetStripe(line.stripe, light)
-  PlaceLabel(line, 8)
-  line.label:SetText(label)
-  line.value:SetText(value)
 end
 
 -- A value's place in the per-character list: bigger first, no value last.
@@ -560,15 +544,6 @@ end
 -- match in any category (all of a section's stats when its section or category name matches).
 local function ShownSections()
   if searchText == "" then
-    if selectedCategory == SUMMARY then
-      local metrics = {}
-      for _, id in ipairs(ns.SummaryIDs()) do
-        if ns.METRIC_BY_ID[id] then
-          metrics[#metrics + 1] = ns.METRIC_BY_ID[id]
-        end
-      end
-      return { { name = "Highlights", metrics = metrics, summary = true } }
-    end
     return categories[selectedCategory].sections
   end
   local shown = {}
@@ -602,7 +577,7 @@ local function RefreshStats()
     for _, metric in ipairs(section.metrics) do
       local value, holder, fromGame = ns.GetStat(key, metric.id)
       local noValue = not ns.HasValue(key, metric, value)
-      if section.summary or not (hideEmpty and noValue) then
+      if not (hideEmpty and noValue) then
         if shownInSection == 0 then
           n = n + 1
           SetHeader(GetLine(n), section.name)
@@ -621,26 +596,6 @@ local function RefreshStats()
       end
     end
   end
-  if searchText == "" and selectedCategory == SUMMARY then
-    if #sections[1].metrics == 0 then
-      n = n + 1
-      SetHeader(GetLine(n), "Highlights")
-      n = n + 1
-      SetMessage(GetLine(n), "Right-click any stat to show it here")
-    end
-    local total, own, game = ns.MetricCounts()
-    n = n + 1
-    SetHeader(GetLine(n), "Countless counts")
-    n = n + 1
-    SetInfo(GetLine(n), "Stats", ns.FormatNumber(total), true, "Every stat Countless shows.")
-    n = n + 1
-    SetInfo(GetLine(n), "Counted by Countless", ns.FormatNumber(own), false,
-      "Stats Countless counts itself. Some also have a lifetime number from the game.")
-    n = n + 1
-    SetInfo(GetLine(n), "From World of Warcraft " .. GAME_ICON_TEXT, ns.FormatNumber(game), true,
-      "Stats with a number from the game itself (its statistics, /played, your level). "
-        .. "Some are counted by Countless too, so the two add up to more than the total.")
-  end
   if n == 0 then
     n = 1
     local message = "No stats with a value yet"
@@ -651,7 +606,7 @@ local function RefreshStats()
   end
   for i = n + 1, #lines do
     lines[i]:Hide()
-    lines[i].metric, lines[i].charKey, lines[i].canExpand, lines[i].info = nil, nil, false, nil
+    lines[i].metric, lines[i].charKey, lines[i].canExpand = nil, nil, false
   end
   content:SetHeight(math.max(1, n * ROW_HEIGHT))
 end
@@ -712,7 +667,177 @@ function ns.RefreshWindow()
   end
   ns.FlushSession()
   RefreshHeader()
-  RefreshStats()
+  local onSummary = searchText == "" and selectedCategory == SUMMARY
+  summary.frame:SetShown(onSummary)
+  scrollFrame:SetShown(not onSummary)
+  if onSummary then
+    RefreshSummary()
+  else
+    RefreshStats()
+  end
+end
+
+-- Summary page: big tiles ------------------------------------------------------------------
+
+local TILE_COLUMNS, TILE_HEIGHT, TILE_GAP = 2, 58, 8
+local COUNT_HEIGHT = 64
+
+-- The first font object the client has, so a missing one falls back instead of erroring.
+local function FontObject(...)
+  for i = 1, select("#", ...) do
+    local name = select(i, ...)
+    if _G[name] then
+      return name
+    end
+  end
+end
+
+-- A dark box with a thin gold edge, the parchment of the game's achievement buttons inside.
+local function Box(parent)
+  local box = CreateFrame("Button", nil, parent)
+  local edge = box:CreateTexture(nil, "BACKGROUND", nil, -2)
+  edge:SetAllPoints(box)
+  edge:SetColorTexture(0.6, 0.45, 0.15, 0.9)
+  local fill = box:CreateTexture(nil, "BACKGROUND", nil, -1)
+  fill:SetPoint("TOPLEFT", box, "TOPLEFT", 1, -1)
+  fill:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -1, 1)
+  fill:SetColorTexture(0.08, 0.06, 0.04, 0.92)
+  local parchment = box:CreateTexture(nil, "BACKGROUND")
+  parchment:SetPoint("TOPLEFT", box, "TOPLEFT", 1, -1)
+  parchment:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -1, 1)
+  parchment:SetTexture(ART .. "Parchment-Horizontal")
+  parchment:SetAlpha(0.25)
+  local highlight = box:CreateTexture(nil, "HIGHLIGHT")
+  highlight:SetAllPoints(box)
+  highlight:SetColorTexture(1, 0.82, 0, 0.08)
+  box.value = box:CreateFontString(nil, "OVERLAY", FontObject("GameFontHighlightHuge", "GameFontHighlightLarge",
+    "GameFontNormalLarge"))
+  box.label = box:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  return box
+end
+
+local function OnTileClick(tile, button)
+  if not tile.metric then
+    return
+  end
+  if button == "RightButton" then
+    ns.ToggleSummary(tile.metric.id)
+    GameTooltip:Hide()
+    ns.RefreshWindow()
+    return
+  end
+  -- Left-click: open the stat's category.
+  for i, category in ipairs(categories) do
+    if category.name == tile.metric.category then
+      selectedCategory = i
+      scrollFrame:SetVerticalScroll(0)
+      ns.RefreshWindow()
+      return
+    end
+  end
+end
+
+local function ShowTileTooltip(tile)
+  if tile.metric then
+    ShowStatTooltip(tile)
+    return
+  end
+  if tile.info then
+    GameTooltip:SetOwner(tile, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(tile.label:GetText(), 1, 1, 1)
+    GameTooltip:AddLine(tile.info, 0.6, 0.6, 0.6, true)
+    GameTooltip:Show()
+  end
+end
+
+local function CreateSummary()
+  local frame = CreateFrame("Frame", nil, window)
+  frame:SetAllPoints(scrollFrame)
+  summary = { frame = frame, tiles = {}, counts = {} }
+  local width = content:GetWidth() -- set explicitly, unlike the anchored scroll frame
+
+  local tagline = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  tagline:SetPoint("TOP", frame, "TOP", 0, -6)
+  tagline:SetText("How many times did I...?")
+  summary.tagline = tagline
+
+  local tileWidth = (width - TILE_GAP * (TILE_COLUMNS + 1)) / TILE_COLUMNS
+  for i = 1, SUMMARY_MAX do
+    local tile = Box(frame)
+    local column, row = (i - 1) % TILE_COLUMNS, math.floor((i - 1) / TILE_COLUMNS)
+    tile:SetSize(tileWidth, TILE_HEIGHT)
+    tile:SetPoint("TOPLEFT", frame, "TOPLEFT", TILE_GAP + column * (tileWidth + TILE_GAP),
+      -34 - row * (TILE_HEIGHT + TILE_GAP))
+    tile.value:SetPoint("TOP", tile, "TOP", 0, -8)
+    tile.value:SetWidth(tileWidth - 8)
+    tile.value:SetWordWrap(false)
+    tile.label:SetPoint("BOTTOM", tile, "BOTTOM", 0, 8)
+    tile.label:SetWidth(tileWidth - 34)
+    tile.label:SetWordWrap(false)
+    tile.gameIcon = tile:CreateTexture(nil, "OVERLAY")
+    tile.gameIcon:SetTexture(GAME_ICON)
+    tile.gameIcon:SetSize(GAME_ICON_WIDTH, GAME_ICON_HEIGHT)
+    tile.gameIcon:SetPoint("TOPRIGHT", tile, "TOPRIGHT", -4, -4)
+    tile:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    tile:SetScript("OnClick", OnTileClick)
+    tile:SetScript("OnEnter", ShowTileTooltip)
+    tile:SetScript("OnLeave", HideTooltip)
+    summary.tiles[i] = tile
+  end
+
+  local rows = math.ceil(SUMMARY_MAX / TILE_COLUMNS)
+  local countsTop = -34 - rows * (TILE_HEIGHT + TILE_GAP) - 10
+  local countWidth = (width - TILE_GAP * 4) / 3
+  local countInfo = {
+    { "Unique stats counted", "Every stat Countless shows, its own and the game's." },
+    { "Counted by Countless", "Stats Countless counts itself. Some also have a lifetime number from the game." },
+    { "From World of Warcraft", "Stats with a number from the game itself (its statistics, /played, your level). "
+      .. "Some are counted by Countless too, so the two add up to more than the total." },
+  }
+  for i, info in ipairs(countInfo) do
+    local box = Box(frame)
+    box:SetSize(countWidth, COUNT_HEIGHT)
+    box:SetPoint("TOPLEFT", frame, "TOPLEFT", TILE_GAP + (i - 1) * (countWidth + TILE_GAP), countsTop)
+    box.value:SetPoint("TOP", box, "TOP", 0, -10)
+    box.label:SetPoint("BOTTOM", box, "BOTTOM", 0, 8)
+    box.label:SetWidth(countWidth - 8)
+    box.label:SetText(info[1])
+    box.info = info[2]
+    box:SetScript("OnEnter", ShowTileTooltip)
+    box:SetScript("OnLeave", HideTooltip)
+    summary.counts[i] = box
+  end
+  frame:Hide()
+end
+
+function RefreshSummary()
+  local key = CharKey()
+  local metrics = {}
+  for _, id in ipairs(ns.SummaryIDs()) do
+    if ns.METRIC_BY_ID[id] and #metrics < SUMMARY_MAX then
+      metrics[#metrics + 1] = ns.METRIC_BY_ID[id]
+    end
+  end
+  for i, tile in ipairs(summary.tiles) do
+    local metric = metrics[i]
+    tile.metric = metric
+    if metric then
+      local value, holder, fromGame = ns.GetStat(key, metric.id)
+      tile.value:SetText(ns.FormatStat(metric, value, holder, not ns.HasValue(key, metric, value)))
+      tile.label:SetText(metric.label)
+      tile.gameIcon:SetShown(fromGame == true)
+      tile:SetAlpha(1)
+    else
+      tile.value:SetText(GREY .. "+|r")
+      tile.label:SetText(GREY .. (i == #metrics + 1 and "Right-click any stat to add it" or "") .. "|r")
+      tile.gameIcon:Hide()
+      tile:SetAlpha(0.5)
+    end
+  end
+  local total, own, fromGame = ns.MetricCounts()
+  summary.counts[1].value:SetText(ns.FormatNumber(total))
+  summary.counts[2].value:SetText(ns.FormatNumber(own))
+  summary.counts[3].value:SetText(ns.FormatNumber(fromGame))
 end
 
 -- Character menu ---------------------------------------------------------------------------
@@ -1226,6 +1351,7 @@ local function CreateWindow()
   end)
   hideEmptyCheck:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", INSET + 14, CHECK_BOTTOM)
   CreateScrollArea() -- before the category list: its buttons scroll the stats to the top
+  CreateSummary()
   CreateCategoryList()
 
   window:SetScript("OnShow", function()
@@ -1266,6 +1392,7 @@ function ns.GetWindowParts()
     removeButton = removeButton,
     categoryButtons = categoryButtons,
     summaryButton = summaryButton,
+    summary = summary,
     categoryList = categoryList,
     scrollFrame = scrollFrame,
     searchBox = searchBox,
