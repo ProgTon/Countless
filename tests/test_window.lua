@@ -112,9 +112,85 @@ t.test("/countless opens and closes the window", function()
   t.eq(wow.chat[#wow.chat]:find("open the stats window") ~= nil, true, "help")
 end)
 
+local function rightClick(line)
+  line:GetScript("OnClick")(line, "RightButton")
+end
+
+t.test("the window opens on the summary: default picks and metric counts", function()
+  ns.ToggleWindow()
+  local parts = ns.GetWindowParts()
+  t.eq(parts.summaryButton.selected:IsShown(), true, "summary lit")
+  t.eq(parts.categoryButtons[1].selected:IsShown(), false, "no category lit")
+  t.eq(header("Highlights") ~= nil, true, "highlights")
+  t.eq(value("Time logged in") ~= nil, true, "a default pick")
+  t.eq(value("Mounts summoned"), "0", "picks are shown even without a value")
+  local total, own, fromGame = ns.MetricCounts()
+  t.eq(total, #ns.METRICS, "total")
+  t.eq(own + fromGame >= total, true, "every metric is one or the other (or both)")
+  t.eq(value("Stats"), ns.FormatNumber(total), "total shown")
+  t.eq(value("Counted by Countless"), ns.FormatNumber(own), "own shown")
+  local wowLine
+  for _, line in ipairs(parts.lines) do
+    if line:IsShown() and (line.label:GetText() or ""):find("From World of Warcraft", 1, true) then
+      wowLine = line
+    end
+  end
+  t.eq(wowLine.value:GetText(), ns.FormatNumber(fromGame), "from the game shown")
+  wow.tooltip = {}
+  wowLine:GetScript("OnEnter")(wowLine)
+  t.eq(tooltipHas("add up to more than the total"), true, "count tooltip")
+  rightClick(wowLine) -- not a stat: nothing happens
+  t.eq(CountlessDB.settings.summary, nil, "nothing saved")
+end)
+
+t.test("right-click adds a stat to the summary and removes it", function()
+  local parts = ns.GetWindowParts()
+  click(parts.categoryButtons[1])
+  local line = row("Logins")
+  wow.tooltip = {}
+  line:GetScript("OnEnter")(line)
+  t.eq(tooltipHas("Right-click to show on the summary"), true, "hint")
+  rightClick(line)
+  t.eq(#ns.SummaryIDs(), 8, "full: 8 defaults, not added")
+  t.eq(wow.chat[#wow.chat]:find("at most 8", 1, true) ~= nil, true, "says why")
+  click(parts.summaryButton)
+  rightClick(row("Deaths"))
+  t.eq(row("Deaths"), nil, "removed from the summary")
+  t.eq(#CountlessDB.settings.summary, 7, "saved without it")
+  click(parts.categoryButtons[1])
+  rightClick(row("Logins"))
+  click(parts.summaryButton)
+  t.eq(value("Logins"), "1", "added, last")
+  wow.tooltip = {}
+  line = row("Logins")
+  line:GetScript("OnEnter")(line)
+  t.eq(tooltipHas("Right-click to remove from the summary"), true, "hint to remove")
+  for _, id in ipairs(ns.SummaryIDs()) do
+    ns.ToggleSummary(id)
+  end
+  t.eq(#ns.SummaryIDs(), 0, "emptied")
+  ns.RefreshWindow()
+  t.eq(header("Highlights") ~= nil, true, "header stays")
+  local hint = false
+  for _, l in ipairs(parts.lines) do
+    if l:IsShown() and (l.title:GetText() or ""):find("Right-click any stat", 1, true) then
+      hint = true
+    end
+  end
+  t.eq(hint, true, "how to add")
+  CountlessDB.settings.summary = { "noSuchStat", "logins" }
+  ns.RefreshWindow()
+  t.eq(value("Logins"), "1", "unknown IDs skipped")
+  ns.ToggleSummary("deaths")
+  t.eq(CountlessDB.settings.summary[1], "logins", "unknown IDs dropped on change")
+  CountlessDB.settings.summary = nil
+  ns.ToggleWindow()
+end)
+
 t.test("the first category shows this character's stats", function()
   ns.ToggleWindow()
   local parts = ns.GetWindowParts()
+  click(parts.categoryButtons[1])
   t.eq(#parts.categoryButtons, 11, "categories")
   t.eq(header("Sessions") ~= nil, true, "section header")
   t.eq(row("Logins").toggle:IsShown(), false, "one character: nothing to expand")

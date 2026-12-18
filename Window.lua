@@ -56,7 +56,7 @@ local STAT_BUTTONS = ART .. "Stat-Buttons" -- header banner and the two row stri
 local PLUS_MINUS = ART .. "PlusMinus"
 local BACKGROUND_ATLAS = "UI-Background-Rock-Brown"
 
-local window, scrollFrame, content, pickerButton, removeButton, menu, searchBox, hideEmptyCheck
+local window, scrollFrame, content, pickerButton, removeButton, menu, searchBox, hideEmptyCheck, summaryButton
 local categoryButtons = {}
 local lines = {} -- reused row frames on the right
 local menuButtons = {} -- reused entries of the character menu
@@ -65,6 +65,8 @@ local categoryList -- the scroll frame holding the category buttons
 local refreshLoop = 0 -- bumped on every show, so only the newest refresh loop keeps running
 
 -- What's shown. selectedChar: a key of CountlessDB.chars, or false for all characters.
+-- selectedCategory: an index into categories, or SUMMARY for the summary page.
+local SUMMARY = 0
 local selectedChar, selectedCategory
 local removeArmed = false
 local expanded = {} -- [metric id] = true while its per-character rows are shown
@@ -135,9 +137,79 @@ function ns.FormatStat(metric, value, holder, noValue)
   return text
 end
 
+-- Summary page ---------------------------------------------------------------------------
+
+-- The stats the summary shows, chosen by the player (right-click a stat), saved account-wide.
+-- Until the player changes it, these. Unknown IDs (a metric removed later) are skipped.
+local SUMMARY_MAX = 8
+local SUMMARY_DEFAULT = {
+  "sessionTime", "levelUps", "questsCompleted", "deaths", "zones", "fights", "mostMoney", "mountsSummoned",
+}
+
+-- The chosen metric IDs (a list, in order). Never nil.
+function ns.SummaryIDs()
+  return CountlessDB.settings.summary or SUMMARY_DEFAULT
+end
+
+local function SummaryIndex(id)
+  for i, chosen in ipairs(ns.SummaryIDs()) do
+    if chosen == id then
+      return i
+    end
+  end
+end
+
+-- Adds a stat to the summary, or removes it if it's there. Returns false if it's full.
+function ns.ToggleSummary(id)
+  local ids = {}
+  for _, chosen in ipairs(ns.SummaryIDs()) do
+    if ns.METRIC_BY_ID[chosen] then -- drop IDs of metrics that no longer exist
+      ids[#ids + 1] = chosen
+    end
+  end
+  local at
+  for i, chosen in ipairs(ids) do
+    if chosen == id then
+      at = i
+    end
+  end
+  if at then
+    table.remove(ids, at)
+  elseif #ids >= SUMMARY_MAX then
+    return false
+  else
+    ids[#ids + 1] = id
+  end
+  CountlessDB.settings.summary = ids
+  return true
+end
+
+-- How many metrics there are: in total, counted by Countless itself, and with a value from
+-- the game (its statistics, /played, the character's level). A metric can be both.
+function ns.MetricCounts()
+  local total, own, game = 0, 0, 0
+  for _, metric in ipairs(ns.METRICS) do
+    total = total + 1
+    if not metric.gameOnly then
+      own = own + 1
+    end
+    if metric.gameOnly or metric.game or metric.gameSource then
+      game = game + 1
+    end
+  end
+  return total, own, game
+end
+
 -- A row's tooltip: for the character the row shows (a per-character row), else the picker's.
 local function ShowStatTooltip(line)
   local metric = line.metric
+  if line.info then
+    GameTooltip:SetOwner(line, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(line.label:GetText(), 1, 1, 1)
+    GameTooltip:AddLine(line.info, 0.6, 0.6, 0.6, true)
+    GameTooltip:Show()
+    return
+  end
   if not metric then
     return
   end
@@ -197,6 +269,10 @@ local function ShowStatTooltip(line)
     GameTooltip:AddLine(expanded[metric.id] and "Click to hide the characters" or "Click to compare characters",
       0, 1, 0)
   end
+  if not line.charKey then
+    GameTooltip:AddLine(SummaryIndex(metric.id) and "Right-click to remove from the summary"
+      or "Right-click to show on the summary", 0, 1, 0)
+  end
   GameTooltip:Show()
 end
 
@@ -206,7 +282,20 @@ end
 
 -- Stat rows -----------------------------------------------------------------------------------
 
-local function OnLineClick(line)
+local function OnLineClick(line, button)
+  if button == "RightButton" then
+    if line.metric and not line.charKey then
+      if ns.ToggleSummary(line.metric.id) then
+        ns.RefreshWindow()
+      else
+        ns.Print("The summary shows at most " .. SUMMARY_MAX .. " stats. Right-click one there to remove it.")
+      end
+      if GameTooltip:IsOwned(line) then
+        ShowStatTooltip(line)
+      end
+    end
+    return
+  end
   if line.canExpand then
     expanded[line.metric.id] = not expanded[line.metric.id] or nil
     ns.RefreshWindow()
@@ -266,6 +355,7 @@ local function GetLine(i)
     line.gameIcon:SetTexture(GAME_ICON)
     line.gameIcon:SetSize(GAME_ICON_WIDTH, GAME_ICON_HEIGHT)
     line.gameIcon:SetPoint("LEFT", line.label, "RIGHT", 4, 0)
+    line:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     line:SetScript("OnClick", OnLineClick)
     line:SetScript("OnEnter", ShowStatTooltip)
     line:SetScript("OnLeave", HideTooltip)
@@ -288,7 +378,7 @@ local function PlaceLabel(line, x)
 end
 
 local function SetHeader(line, text)
-  line.metric, line.charKey, line.canExpand, line.viewed = nil, nil, false, nil
+  line.metric, line.charKey, line.canExpand, line.viewed, line.info = nil, nil, false, nil, nil
   ShowBanner(line, true)
   line.title:SetText(text)
   line.label:SetText("")
@@ -321,7 +411,7 @@ local function SetMessage(line, text)
 end
 
 local function SetStat(line, metric, light, canExpand, value, holder, fromGame, noValue)
-  line.metric, line.charKey, line.canExpand, line.viewed = metric, nil, canExpand, nil
+  line.metric, line.charKey, line.canExpand, line.viewed, line.info = metric, nil, canExpand, nil, nil
   ShowBanner(line, false)
   line.band:Hide()
   SetStripe(line.stripe, light)
@@ -344,7 +434,7 @@ local function SetStat(line, metric, light, canExpand, value, holder, fromGame, 
 end
 
 local function SetCharacterLine(line, metric, entry)
-  line.metric, line.charKey, line.canExpand = metric, entry.key, false
+  line.metric, line.charKey, line.canExpand, line.info = metric, entry.key, false, nil
   ShowBanner(line, false)
   line.stripe:Hide()
   line.toggle:Hide()
@@ -359,6 +449,17 @@ local function SetCharacterLine(line, metric, entry)
   line.label:SetText(entry.name)
   line.value:SetText(ns.FormatStat(metric, entry.value, nil, entry.noValue))
   line.gameIcon:SetShown(entry.fromGame == true)
+end
+
+-- A row with a label and a value that isn't a stat (the summary's metric counts).
+local function SetInfo(line, label, value, light, info)
+  SetHeader(line, "")
+  line.info = info
+  ShowBanner(line, false)
+  SetStripe(line.stripe, light)
+  PlaceLabel(line, 8)
+  line.label:SetText(label)
+  line.value:SetText(value)
 end
 
 -- A value's place in the per-character list: bigger first, no value last.
@@ -459,6 +560,15 @@ end
 -- match in any category (all of a section's stats when its section or category name matches).
 local function ShownSections()
   if searchText == "" then
+    if selectedCategory == SUMMARY then
+      local metrics = {}
+      for _, id in ipairs(ns.SummaryIDs()) do
+        if ns.METRIC_BY_ID[id] then
+          metrics[#metrics + 1] = ns.METRIC_BY_ID[id]
+        end
+      end
+      return { { name = "Highlights", metrics = metrics, summary = true } }
+    end
     return categories[selectedCategory].sections
   end
   local shown = {}
@@ -492,7 +602,7 @@ local function RefreshStats()
     for _, metric in ipairs(section.metrics) do
       local value, holder, fromGame = ns.GetStat(key, metric.id)
       local noValue = not ns.HasValue(key, metric, value)
-      if not (hideEmpty and noValue) then
+      if section.summary or not (hideEmpty and noValue) then
         if shownInSection == 0 then
           n = n + 1
           SetHeader(GetLine(n), section.name)
@@ -511,6 +621,26 @@ local function RefreshStats()
       end
     end
   end
+  if searchText == "" and selectedCategory == SUMMARY then
+    if #sections[1].metrics == 0 then
+      n = n + 1
+      SetHeader(GetLine(n), "Highlights")
+      n = n + 1
+      SetMessage(GetLine(n), "Right-click any stat to show it here")
+    end
+    local total, own, game = ns.MetricCounts()
+    n = n + 1
+    SetHeader(GetLine(n), "Countless counts")
+    n = n + 1
+    SetInfo(GetLine(n), "Stats", ns.FormatNumber(total), true, "Every stat Countless shows.")
+    n = n + 1
+    SetInfo(GetLine(n), "Counted by Countless", ns.FormatNumber(own), false,
+      "Stats Countless counts itself. Some also have a lifetime number from the game.")
+    n = n + 1
+    SetInfo(GetLine(n), "From World of Warcraft " .. GAME_ICON_TEXT, ns.FormatNumber(game), true,
+      "Stats with a number from the game itself (its statistics, /played, your level). "
+        .. "Some are counted by Countless too, so the two add up to more than the total.")
+  end
   if n == 0 then
     n = 1
     local message = "No stats with a value yet"
@@ -521,7 +651,7 @@ local function RefreshStats()
   end
   for i = n + 1, #lines do
     lines[i]:Hide()
-    lines[i].metric, lines[i].charKey, lines[i].canExpand = nil, nil, false
+    lines[i].metric, lines[i].charKey, lines[i].canExpand, lines[i].info = nil, nil, false, nil
   end
   content:SetHeight(math.max(1, n * ROW_HEIGHT))
 end
@@ -568,6 +698,7 @@ local function RefreshHeader()
   for i, button in ipairs(categoryButtons) do
     button.selected:SetShown(searchText == "" and i == selectedCategory)
   end
+  summaryButton.selected:SetShown(searchText == "" and selectedCategory == SUMMARY)
   hideEmptyCheck:SetChecked(CountlessDB.settings.hideEmpty and true or false)
 end
 
@@ -865,10 +996,11 @@ local function DecorateWindow()
 end
 
 -- A category, as the game's bronze-framed category button.
-local function CreateCategoryButton(i, category, parent)
+-- i: the category's index (SUMMARY for the summary page); slot: its place in the list.
+local function CreateCategoryButton(i, name, parent, slot)
   local button = CreateFrame("Button", nil, parent)
   button:SetSize(LEFT_WIDTH - 16, ROW_HEIGHT)
-  button:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -(i - 1) * CATEGORY_STEP)
+  button:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -(slot - 1) * CATEGORY_STEP)
   local background = Art(button, "BACKGROUND", "Category-Background", { 0, 0.6640625, 0, 1 })
   background:SetHeight(32)
   background:SetPoint("TOPLEFT", button, "TOPLEFT")
@@ -885,7 +1017,7 @@ local function CreateCategoryButton(i, category, parent)
   local text = button:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   text:SetPoint("LEFT", button, "LEFT", 14, 1)
   text:SetJustifyH("LEFT")
-  text:SetText(category.name)
+  text:SetText(name)
   button:SetScript("OnClick", function()
     selectedCategory = i
     ns.ClearSearch()
@@ -910,12 +1042,14 @@ local function CreateCategoryList()
   categoryList:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", INSET + 8, CATEGORY_BOTTOM)
   categoryList:SetWidth(LEFT_WIDTH - 16)
   local child = CreateFrame("Frame", nil, categoryList)
-  child:SetSize(LEFT_WIDTH - 16, #categories * CATEGORY_STEP + CATEGORY_ART_BELOW)
+  local slots = #categories + 1 -- the summary first
+  child:SetSize(LEFT_WIDTH - 16, slots * CATEGORY_STEP + CATEGORY_ART_BELOW)
   categoryList:SetScrollChild(child)
+  summaryButton = CreateCategoryButton(SUMMARY, "Summary", child, 1)
   for i, category in ipairs(categories) do
-    categoryButtons[i] = CreateCategoryButton(i, category, child)
+    categoryButtons[i] = CreateCategoryButton(i, category.name, child, i + 1)
   end
-  local range = ns.CategoryScrollRange(#categories)
+  local range = ns.CategoryScrollRange(slots)
   categoryList.range = range
   if range > 0 then
     categoryList:EnableMouseWheel(true)
@@ -1011,7 +1145,7 @@ end
 
 local function CreateWindow()
   categories = BuildCategories()
-  selectedCategory = 1
+  selectedCategory = SUMMARY
   if selectedChar == nil then
     selectedChar = ns.charKey or false
   end
@@ -1131,6 +1265,7 @@ function ns.GetWindowParts()
     menuButtons = menuButtons,
     removeButton = removeButton,
     categoryButtons = categoryButtons,
+    summaryButton = summaryButton,
     categoryList = categoryList,
     scrollFrame = scrollFrame,
     searchBox = searchBox,
