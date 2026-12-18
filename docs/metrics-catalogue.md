@@ -118,6 +118,7 @@ right-aligned values). ★ = the first batch. Everything else is planned too, in
 | Time mounted / swimming | `IsMounted` / `IsSwimming` on movement start/stop | ✅ | Very frequent | `PLAYER_STARTED_MOVING` fired 106,085 times in the probe. |
 | Hearthstone uses | `UNIT_SPELLCAST_SUCCEEDED` ("player", spell 8690) | ✅ 🎮 | Frequent | Spell ID unverified on Forever; spell IDs can be secret. |
 | Distance travelled | `UnitPosition` sampled while moving (`C_Timer.NewTicker`) | ✅ 🎮 | Polling | Map restrictions; nil in instances. Planned (roadmap, batch F). |
+| Distance by how: on foot, mounted (ground / flying), swimming, flight paths, boats/zeppelins/tram, vehicles | same samples, labelled by `UnitOnTaxi`, `UnitInVehicle`, `IsMounted`, `IsFlying`, `IsSwimming` | ✅ 🎮 | Polling | Transports have no API: guessed from moving while standing still. Planned (roadmap, batch F). |
 | Steps (estimated) | distance on foot ÷ a stride length, from the same `UnitPosition` samples; only while not mounted, flying, on a taxi or swimming | ✅ 🎮 | Polling | No step event exists. Depends on distance tracking. Planned (roadmap, batch F). |
 
 ### Combat
