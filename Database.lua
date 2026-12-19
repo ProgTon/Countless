@@ -3,7 +3,8 @@
 -- Account-wide (CountlessDB):
 --   schemaVersion = number
 --   settings = { debugMode = boolean, minimap = LibDBIcon table, window = position,
---     hideEmpty = boolean (the window hides stats with no value) }
+--     hideEmpty = boolean (the window hides stats with no value),
+--     summary = { metric id, ... } (up to 8, the summary page's stats; nil: the default pick) }
 --   chars = { [player GUID] = { guid, name, realm, class (file name, e.g. "MAGE"), level, stats, since } }
 --     name = first name and surname ("First Last"; Forever characters have both).
 --     ruleset = "Normal", "PvP", "Roleplay" or "Roleplay PvP", the names on Forever's ruleset
