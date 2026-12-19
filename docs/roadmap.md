@@ -96,8 +96,8 @@ interesting on its own). Unverified in game:
 - Social: groups joined/left, party invites received, trades (opened, completed, cancelled), whispers received, whispers sent
   and guild messages sent (added 2026-12-19 at the owner's request; counted only, never stored).
   Trades completed and cancelled too (owner, 2026-12-19): completed = the game's "Trade
-  complete." info message, cancelled = the window closed without it. 🎮 which event carries it.
-  Items destroyed too (owner, 2026-12-19; hook on `DeleteCursorItem`, 🎮 check 61).
+  complete." info message, cancelled = the window closed without it (check 60 OK, 2026-12-19).
+  Items destroyed too (owner, 2026-12-19; hook on `DeleteCursorItem`, check 61 OK).
   🎮 guild messages: own messages must carry the player's GUID (arg 12); when it's secret the
   message isn't counted. Fallback if that undercounts: hook the send-chat function.
 - Time: logouts via `/camp`.

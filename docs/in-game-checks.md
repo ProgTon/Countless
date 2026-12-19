@@ -102,7 +102,7 @@ Result:
 Then use the hearthstone, and cast a spell in and out of combat. Which IDs print, and are any
 `SECRET`?
 
-Result:
+Result (2026-12-19, build 71542, KitProbe): the hearthstone cast is spell `8690` in `UNIT_SPELLCAST_SUCCEEDED`, not secret.
 
 ## 6. Damage meter
 
@@ -117,7 +117,7 @@ each fight a `fight` line prints the fight's total damage. A number is
 what we want; `nil` means the game keeps no data while its meter is off; `SECRET` means the
 numbers aren't readable yet at that moment. If you can, repeat with the damage meter turned on.
 
-Result:
+Result (2026-12-19, build 71542, KitProbe): with the damage meter window off, a fight's total is readable after `PLAYER_REGEN_ENABLED` (`138`, Wetlands, outdoors). Dungeon fights not tested yet.
 
 ## 7. Position and facing (distance travelled, Circles run)
 
@@ -143,7 +143,7 @@ At a flight master:
 Run the `/dump` while the flight map is open: which of the two windows is it? Then take a
 flight: does `taxi` print?
 
-Result:
+Result (2026-12-19, build 71542, KitProbe): the flight map is the classic `TaxiFrame` (`FlightMapFrame` is nil), and a `hooksecurefunc("TakeTaxiNode")` hook fires for every flight, also for an addon's own call (kit findings.md).
 
 ## 9. Emotes
 
@@ -178,38 +178,38 @@ The numbered list the owner tests on `feat/game-statistics`. Build 71427.
 | 27 | XP across a level-up: `xp` grows by (old max − old XP) + new XP | OK (2026-12-16): 358/400 → 8/900, xp +50 |
 | 28 | Deaths: die once (`deaths` +1), log out dead and back in (no change) | Failed on main (2026-12-16): a login as an unreleased corpse (which releases to a ghost) counted the death again; a `/reload` as a corpse, and a login or `/reload` as a ghost, didn't. OK with the fix (PR #14, 2026-12-16) |
 | 29 | Combat → Kills matches the game's Statistics window | OK (2026-12-16) |
-| 30 | Wealth → Income, Spending, Auction house match `GetStatistic` (the game window shows `--` for money) | open |
-| 31 | Travel → Getting around and Consumables match the game's Statistics window | open |
-| 32 | WoW logo after the names of game values only, not after Countless's own (e.g. Logins) | open |
-| 33 | Deaths tooltip: lifetime from the game, plus Countless's own count and since when | open |
-| 34 | Dungeons and raids → "Different bosses killed": the tooltip lists the bosses | open |
+| 30 | Wealth → Income, Spending, Auction house match `GetStatistic` (the game window shows `--` for money) | OK (2026-12-19): matched the game; travel gold differed only by the 14 flights taken after the run (2,376c) |
+| 31 | Travel → Getting around and Consumables match the game's Statistics window | OK (2026-12-19) |
+| 32 | WoW logo after the names of game values only, not after Countless's own (e.g. Logins) | OK (2026-12-19) |
+| 33 | Deaths tooltip: lifetime from the game, plus Countless's own count and since when | OK (2026-12-19) |
+| 34 | Dungeons and raids → "Different bosses killed": the tooltip lists the bosses | OK (2026-12-19) |
 | 35 | Log in: one /played line in chat, no Lua error; `/reload` prints none | open |
-| 36 | Time → "Time logged in" matches `/played` total (with the WoW logo; tooltip "from /played" and Countless's own count), and ticks up while the window is open and after a `/reload` | open |
-| 37 | Type `/played` after login: it prints as usual | open |
+| 36 | Time → "Time logged in" matches `/played` total (with the WoW logo; tooltip "from /played" and Countless's own count), and ticks up while the window is open and after a `/reload` | OK (2026-12-19) |
+| 37 | Type `/played` after login: it prints as usual | OK (2026-12-19) |
 | 38 | Level-ups: every character shows level − 1 with the WoW logo (alts too, and the sum under All characters); tooltip "Lifetime, from the character's level" plus Countless's own count | OK (2026-12-16) |
-| 39 | `/cl`: a search box above the categories (magnifier and "Search" hint), all categories fit below it, and "Hide stats with no value" at the bottom left is readable | open |
-| 40 | Click the box and type `gold`: no key bindings fire (no spellbook, no movement); the right side shows "Wealth: ..." banners with only gold stats, no category lit | open |
-| 41 | Type `combat`: the whole Combat category; `zzz`: "No stats match"; the clear button (x) brings back the category; clicking a category also clears the search | open |
-| 42 | In the box, Escape leaves it without closing the window; a second Escape closes the window | open |
-| 43 | Tick "Hide stats with no value": `--` rows disappear, 0 rows (e.g. Deaths 0, UI reloads 0) stay. `/reload`, reopen: still ticked | open |
+| 39 | `/cl`: a search box above the categories (magnifier and "Search" hint), all categories fit below it, and "Hide stats with no value" at the bottom left is readable | OK (2026-12-19) |
+| 40 | Click the box and type `gold`: no key bindings fire (no spellbook, no movement); the right side shows "Wealth: ..." banners with only gold stats, no category lit | OK (2026-12-19) |
+| 41 | Type `combat`: the whole Combat category; `zzz`: "No stats match"; the clear button (x) brings back the category; clicking a category also clears the search | OK (2026-12-19) |
+| 42 | In the box, Escape leaves it without closing the window; a second Escape closes the window | OK (2026-12-19) |
+| 43 | Tick "Hide stats with no value": `--` rows disappear, 0 rows (e.g. Deaths 0, UI reloads 0) stay. `/reload`, reopen: still ticked | OK (2026-12-19) |
 | 44 | Things opened (review finding 4): open a lockbox or chest, and gather a herb or ore. Each +1? Then stand next to another player who opens or gathers something: no change? Print the messages with the line below | open |
-| 45 | Gear slots changed (finding 5): log in and `/reload` without changing gear: no change. Swap one item: +1 | open |
+| 45 | Gear slots changed (finding 5): log in and `/reload` without changing gear: no change. Swap one item: +1 | OK (2026-12-19) |
 | 46 | Groups joined (finding 5): `/reload` while in a group: no change. Leave and join a group: +1 | open |
 | 47 | Times crowd-controlled (finding 6): note what a stun plus a silence at the same time counts (1 or 2) | open |
 | 48 | Corpse runs: die in a dungeon, release, run back in. Corpse runs back in +1, Instances entered unchanged. Hearth out, come back: Instances entered +1 | open |
 | 49 | Deaths after a resurrection: die, take a resurrection before releasing, die again out of combat (e.g. a fall): `deaths` +2 in all | open |
 | 50 | `/reload` within a second of logging in (before the /played line): a second /played line prints, and Time logged in keeps ticking | open |
 | 51 | Login zone: in a zone never visited before, log out and in: it shows 1 in the Zones visited tooltip | open |
-| 52 | Character menu with more than 16 rows (headers count): mouse wheel and the arrows scroll it; the scroll arrows show | open |
+| 52 | Character menu with more than 16 rows (headers count): mouse wheel and the arrows scroll it; the scroll arrows show | OK (2026-12-19) |
 | 53 | Circles run (check 7 first): outdoors, run 3 small circles (hold W, turn with A or the mouse) without stopping. Circles run +3, Most circles in a row 3 (Travel → Movement) | open |
 | 54 | Turn on the spot a few times, then strafe left and right (Q/E) for a while: no change | open |
 | 55 | Run one big circle (about 50 yards across) and a slow walk circle that takes over 30 seconds: no change | open |
 | 56 | Run 1 circle, stop for 3 seconds, run 1 more: Circles run +2, Most circles in a row stays 3 | open |
 | 57 | Mounted circles count too; a flight path and a dungeon count nothing and print no Lua error | open |
-| 58 | Whispers sent (PR #15 step 8): whisper a player, then a Battle.net friend: Social > Chat > Whispers sent +2 | open |
+| 58 | Whispers sent (PR #15 step 8): whisper a player, then a Battle.net friend: Social > Chat > Whispers sent +2 | OK (2026-12-19) |
 | 59 | Guild messages sent (PR #15 step 9): write a line in guild chat in town and one in a dungeon; a guildmate writes one: only your own lines count. If the dungeon line is missing, the sender was secret there | open |
-| 60 | Trades (PR #15 step 10): finish one trade, cancel one: Trade windows opened +2, Trades completed +1, Trades cancelled +1 | open |
-| 61 | Items destroyed (PR #15 step 11): destroy one junk item, then start destroying another and cancel the dialog: Loot > Items destroyed +1 | open |
+| 60 | Trades (PR #15 step 10): finish one trade, cancel one: Trade windows opened +2, Trades completed +1, Trades cancelled +1 | OK (2026-12-19) |
+| 61 | Items destroyed (PR #15 step 11): destroy one junk item, then start destroying another and cancel the dialog: Loot > Items destroyed +1 | OK (2026-12-19) |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat
