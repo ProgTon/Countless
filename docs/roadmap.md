@@ -89,7 +89,10 @@ interesting on its own). Unverified in game:
 - Combat: boss encounters and kills, honorable kills, times crowd-controlled, longest fight.
 - Deaths: deaths per zone and in instances, spirit releases and resurrections.
 - Dungeons: dungeon finder groups, ready checks.
-- Social: groups joined/left, party invites received, trades, whispers received.
+- Social: groups joined/left, party invites received, trades, whispers received, whispers sent
+  and guild messages sent (added 2026-12-19 at the owner's request; counted only, never stored).
+  🎮 guild messages: own messages must carry the player's GUID (arg 12); when it's secret the
+  message isn't counted. Fallback if that undercounts: hook the send-chat function.
 - Time: logouts via `/camp`.
 
 ### Batch C: timers and where the gold goes (no checks needed)
@@ -130,8 +133,8 @@ check.
   taking off or diving mid-run is approximate. Time standing still = time logged in − time
   moving (derived, no events). Flight paths stay in batch C. 🎮 whether the events fire on
   flight paths and transports (they must not count as moving).
-- Frequent, no check: subzones discovered, items used, messages said/yelled/whispered (count
-  only), items crafted (own only), spells cast, targets selected.
+- Frequent, no check: subzones discovered, items used, messages said/yelled (count only;
+  whispers sent and guild messages moved to batch B), items crafted (own only), spells cast, targets selected.
 - 🎮 checks needed: reputation changes (faction message format), kills that gave XP (XP
   message format), duels won (winner text), items destroyed, quests abandoned, times sat down,
   fish/herbs/ore gathered, hearthstone uses (spell ID, check 5). Quests abandoned and
