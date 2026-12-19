@@ -120,6 +120,8 @@ ns.METRICS = {
   M("groupsJoined", "Social", "Groups", "Groups joined", "sum"),
   M("partyInvites", "Social", "Groups", "Group invites received", "sum"),
   M("whispersReceived", "Social", "Chat", "Whispers received", "sum"),
+  M("whispersSent", "Social", "Chat", "Whispers sent", "sum"),
+  M("guildMessagesSent", "Social", "Chat", "Guild messages sent", "sum"),
   M("trades", "Social", "Trading", "Trade windows opened", "sum"),
 
   M("sessionTime", "Time", "Sessions", "Time logged in", "sum", "time"),
