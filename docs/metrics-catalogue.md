@@ -206,7 +206,8 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 | Guild messages sent | `CHAT_MSG_GUILD` where arg 12 (sender GUID) is the player's | ✅ 🎮 | Moderate | Count only. Arg 12 can be secret: then not counted. 🎮 that own messages carry the player's GUID and how often it's secret. Built in PR #15 (owner, 2026-12-19). |
 | Groups joined / left | `GROUP_JOINED`, `GROUP_LEFT` | ✅ | Rare | |
 | Party invites received | `PARTY_INVITE_REQUEST` | ✅ | Rare | |
-| Trades | `TRADE_SHOW` / `TRADE_CLOSED` | ✅ | Rare | |
+| Trades (windows opened) | `TRADE_SHOW` | ✅ | Rare | |
+| Trades completed / cancelled | `UI_INFO_MESSAGE` equal to `ERR_TRADE_COMPLETE` = completed; `TRADE_CLOSED` with no such message within 1 s = cancelled | ✅ 🎮 | Rare | Works in every client language (the game's own string). 🎮 that the message comes as `UI_INFO_MESSAGE` and `ERR_TRADE_COMPLETE` exists on Forever. Built in PR #15 (owner, 2026-12-19). |
 | Times sat down | hook `SitStandOrDescendStart` | ✅ 🎮 | Rare | |
 
 ### Time
