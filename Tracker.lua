@@ -381,6 +381,48 @@ local function OnRollOnLoot(_, rollType)
   end
 end
 
+-- Movement samples, a few a second and only while moving (PLAYER_STARTED_MOVING to
+-- PLAYER_STOPPED_MOVING), never on a flight path. Each sample reads the position and facing
+-- (nil inside instances, where the game blocks them: then it stops until the next start) and
+-- feeds Circles.lua. One C_Timer.After
+-- chain at a time; it ends on the first sample after the player stops.
+local SAMPLE_EVERY = 0.25 -- seconds
+local moving, sampling
+
+local function SampleMovement()
+  if not moving or UnitOnTaxi("player") then
+    sampling = nil
+    return
+  end
+  local y, x, _, mapID = UnitPosition("player")
+  local facing = GetPlayerFacing()
+  if ns.IsReadable(x) and ns.IsReadable(y) and ns.IsReadable(facing) and ns.IsReadable(mapID) then
+    local inARow = ns.CircleSample(x, y, facing, mapID, GetTime())
+    if inARow then
+      ns.Add("circlesRun")
+      ns.SetMax("circlesInARow", inARow)
+    end
+  else
+    -- Hidden here (an instance, or secret): stop until the next PLAYER_STARTED_MOVING.
+    ns.ResetCircle()
+    sampling = nil
+    return
+  end
+  C_Timer.After(SAMPLE_EVERY, SampleMovement)
+end
+
+function handlers.PLAYER_STARTED_MOVING()
+  moving = true
+  if not sampling then
+    sampling = true
+    SampleMovement()
+  end
+end
+
+function handlers.PLAYER_STOPPED_MOVING()
+  moving = nil
+end
+
 handlers.PLAYER_UNGHOST = TrackAlive
 
 function handlers.QUEST_ACCEPTED()

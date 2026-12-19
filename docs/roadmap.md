@@ -34,6 +34,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-16 | **Track everything Countless can track cheaply, even when other addons already track it** (owner: "we should track everything, even if other addons also track it"). Every metric in `docs/metrics-catalogue.md` is planned, not just the ★ batch, in batches A–F (order approved by the owner the same day); distance travelled included (Azeroth Odometer is no reason to skip it). Performance still comes first: a metric that can only be counted on very frequent events or by polling waits until a cheap way is found. |
 | 2026-12-17 | **Search and "Hide stats with no value" in the window, before the first release.** Search matches stat, section and category names across all categories. The toggle hides only `--` (no value yet), never 0: "Deaths: 0 is still interesting" (owner). A stat Countless hasn't started counting on a character shows `--`, not 0. Toggle off by default, saved. |
 | 2026-12-17 | **Review fixes** (owner, after a two-pass review): corpse runs back into an instance are their own stat ("Corpse runs back in"), not an instance entered; the zone you log in to starts at 1 visit; the character menu has a maximum height and scrolls; the category list scrolls instead of reaching the checkbox. To test in game first: whether "Things opened" counts other players' openings (if so, only the player's own count; herbs and ore may count), whether gear changes and groups joined go up on login or `/reload`, and how a stun plus a silence count. |
+| 2026-12-18 | **Circles run** (owner's request, plan approved): counts running in circles, and the most circles in a row (a record). One circle = a net 360° turn of the facing, on samples where the character moved, within 30 yards of where the circle started, back within 10 yards of that spot, in 30 seconds or less. Turning on the spot and strafing don't count. Samples `UnitPosition` and `GetPlayerFacing` 4 times a second, only between `PLAYER_STARTED_MOVING` and `_STOPPED_MOVING`, not on a flight path. Built ahead of batch F; batch F's distance and steps reuse the same samples. Travel → Movement. Needs check 7: the ForeverAPI probe got `nil` for both with the "Map" restriction on, possibly inside an instance. |
 | 2026-12-15 | **Icon: an open ledger with a bar chart and a quill**, painted like the game's icons (`tools/icon/draw_icon.py`). Needs in game: the TGA loads, and the AddOns list shows `## IconTexture`. CurseForge image to upload: `docs/images/icon-curseforge.png`. |
 
 ## Open questions
@@ -149,8 +150,9 @@ check.
 
 ### Batch F: distance travelled, by how, and steps
 
-`UnitPosition` sampled with `C_Timer` only while moving. Each sample's distance goes to the
-total and to one way of travelling (owner, 2026-12-18), checked in this order:
+`UnitPosition` sampled with `C_Timer` only while moving: the samples Circles run already takes
+(`SampleMovement` in `Tracker.lua`, added 2026-12-18), so distance adds to them, not a second
+timer. Each sample's distance goes to the total and to one way of travelling (owner, 2026-12-18), checked in this order:
 
 - **Flight paths:** `UnitOnTaxi("player")`.
 - **Boats, zeppelins and the tram:** no API says "on a transport"; best guess is the position
