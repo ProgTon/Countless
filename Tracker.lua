@@ -416,6 +416,20 @@ function handlers.CHAT_MSG_WHISPER()
 end
 handlers.CHAT_MSG_BN_WHISPER = handlers.CHAT_MSG_WHISPER
 
+function handlers.CHAT_MSG_WHISPER_INFORM()
+  ns.Add("whispersSent")
+end
+handlers.CHAT_MSG_BN_WHISPER_INFORM = handlers.CHAT_MSG_WHISPER_INFORM
+
+-- Own guild messages: the 12th argument is the sender's GUID. It can be a secret value
+-- (in instances or combat), and then the message isn't counted.
+function handlers.CHAT_MSG_GUILD(...)
+  local guid = select(12, ...)
+  if ns.IsReadable(guid) and guid == UnitGUID("player") then
+    ns.Add("guildMessagesSent")
+  end
+end
+
 -- Need, greed, disenchant and pass, as the loot roll frame sends them (rollType 1, 2, 3, 0).
 local ROLL_METRIC = { [0] = "rollsPass", [1] = "rollsNeed", [2] = "rollsGreed", [3] = "rollsDisenchant" }
 local function OnRollOnLoot(_, rollType)
