@@ -288,6 +288,12 @@ t.test("trades completed and cancelled, in either message order", function()
   t.eq(stat("tradesCancelled"), 1, "cancelled")
 end)
 
+t.test("items destroyed: one per delete, not per dialog", function()
+  wow.fire("DELETE_ITEM_CONFIRM", "Linen Cloth", 1, 0, 0) -- dialog opened, then cancelled
+  wow.callHooks("DeleteCursorItem")
+  t.eq(stat("itemsDestroyed"), 1, "only the delete")
+end)
+
 t.test("guild messages sent: own only, secret senders skipped", function()
   local function guild(guid)
     wow.fire("CHAT_MSG_GUILD", "hi", "Name", "", "", "", "", 0, 0, "", 0, 1, guid)
