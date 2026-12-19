@@ -254,6 +254,26 @@ t.test("whispers, from players and Battle.net friends", function()
   t.eq(stat("whispersReceived"), 2, "both")
 end)
 
+t.test("whispers sent, to players and Battle.net friends", function()
+  wow.fire("CHAT_MSG_WHISPER_INFORM", "hi", "Someone")
+  wow.fire("CHAT_MSG_BN_WHISPER_INFORM", "hi", "Friend")
+  t.eq(stat("whispersSent"), 2, "both")
+end)
+
+t.test("guild messages sent: own only, secret senders skipped", function()
+  local function guild(guid)
+    wow.fire("CHAT_MSG_GUILD", "hi", "Name", "", "", "", "", 0, 0, "", 0, 1, guid)
+  end
+  guild(UnitGUID("player"))
+  guild("Player-1-0000000B")
+  guild(nil)
+  local own = UnitGUID("player")
+  _G.issecretvalue = function(v) return v == own end -- the player's GUID, but secret
+  guild(own)
+  _G.issecretvalue = nil
+  t.eq(stat("guildMessagesSent"), 1, "only the player's own")
+end)
+
 t.test("mounts summoned: once per mount, not flight paths", function()
   game.mounted = true
   wow.fire("PLAYER_MOUNT_DISPLAY_CHANGED")
