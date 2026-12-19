@@ -200,8 +200,10 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 |---|---|---|---|---|
 | ★ `/roll` results, rolls of 77, highest/lowest | `CHAT_MSG_SYSTEM`, own name, `RANDOM_ROLL_RESULT` pattern | ✅ 🎮 | Moderate | Messages can be secret: skip those. 🎮 the global string. Also count other players' rolls you see? |
 | ★ Emotes used (per emote) | `CHAT_MSG_TEXT_EMOTE` from the player, or hook `C_ChatInfo.PerformEmote` | ✅ | Rare | `/dance`, `/hug`, ... |
-| Messages said / yelled / whispered | `CHAT_MSG_SAY`, `_YELL`, `_WHISPER_INFORM` (own) | ✅ | Moderate | Count only; never store message text. |
+| Messages said / yelled | `CHAT_MSG_SAY`, `_YELL` (own) | ✅ | Moderate | Count only; never store message text. |
 | Whispers received | `CHAT_MSG_WHISPER`, `CHAT_MSG_BN_WHISPER` | ✅ | Rare | |
+| Whispers sent | `CHAT_MSG_WHISPER_INFORM`, `CHAT_MSG_BN_WHISPER_INFORM` | ✅ | Rare | Count only. Built in PR #15 (owner, 2026-12-19). |
+| Guild messages sent | `CHAT_MSG_GUILD` where arg 12 (sender GUID) is the player's | ✅ 🎮 | Moderate | Count only. Arg 12 can be secret: then not counted. 🎮 that own messages carry the player's GUID and how often it's secret. Built in PR #15 (owner, 2026-12-19). |
 | Groups joined / left | `GROUP_JOINED`, `GROUP_LEFT` | ✅ | Rare | |
 | Party invites received | `PARTY_INVITE_REQUEST` | ✅ | Rare | |
 | Trades | `TRADE_SHOW` / `TRADE_CLOSED` | ✅ | Rare | |
