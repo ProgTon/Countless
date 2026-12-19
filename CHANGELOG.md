@@ -29,7 +29,7 @@ All notable changes to **Countless** are documented in this file.
   tooltip gives Countless's own count too.
 - More stats, per character: loading screens, spells learned, gear slots changed, barber shop
   visits, hearthstone bound, screenshots, times camped; loot windows opened, things opened
-  (lockboxes and the like), currency rewards, need/greed/disenchant rolls and passes; mounts
+  (lockboxes and the like), currency rewards, need/greed/disenchant rolls and passes, items destroyed; mounts
   summoned; longest fight, times crowd-controlled, honorable kills (from the game); deaths in
   instances, zones died in, spirit releases, resurrections offered; dungeon finder groups and
   completions, ready checks, boss fights won and lost; groups joined, group invites, whispers

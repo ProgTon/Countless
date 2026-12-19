@@ -44,6 +44,7 @@ function GetPVPLifetimeStats()
   return game.honorKills, 0
 end
 function RollOnLoot() end
+function DeleteCursorItem() end
 function UnitName()
   return game.name, game.surname
 end
