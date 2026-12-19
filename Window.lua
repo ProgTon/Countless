@@ -31,12 +31,15 @@ local GOLD = "|cffffd100" -- gold, like the game's headers
 local CHILD_INDENT = 34 -- a character's row under an expanded stat
 local TOOLTIP_TOP = 10 -- names shown in a "keyed" stat's tooltip
 local GREY = "|cff888888"
+-- Pale grey for side notes on the parchment (rulesets, realms, the empty summary tiles): the
+-- darker GREY is hard to read there (owner, 2026-12-19).
+local SOFT = "|cffd8d0c0"
 -- Marks values from the game's own statistics: the World of Warcraft logo, 2:1 (in game, build 71427).
 local GAME_ICON = "Interface\\Glues\\Common\\Glues-WoW-Logo"
 local GAME_ICON_HEIGHT, GAME_ICON_WIDTH = 14, 28
 local GAME_ICON_TEXT = "|T" .. GAME_ICON .. ":" .. GAME_ICON_HEIGHT .. ":" .. GAME_ICON_WIDTH .. "|t"
 
--- A character's name in its class colour, with its ruleset in grey: "Name Surname (Normal)".
+-- A character's name in its class colour, with its ruleset in pale grey: "Name Surname (Normal)".
 -- nameOnly leaves the ruleset out (the picker button: the menu below it shows the ruleset).
 local function CharacterName(key, nameOnly)
   local char = CountlessDB.chars[key]
@@ -45,7 +48,7 @@ local function CharacterName(key, nameOnly)
   end
   local text = ns.ClassColored(char.name or key, char.class)
   if char.ruleset and not nameOnly then
-    text = text .. " " .. GREY .. "(" .. char.ruleset .. ")|r"
+    text = text .. " " .. SOFT .. "(" .. char.ruleset .. ")|r"
   end
   return text
 end
@@ -134,7 +137,7 @@ function ns.FormatStat(metric, value, holder, noValue)
     text = ns.FormatNumber(value)
   end
   if holder then
-    text = text .. " " .. GREY .. "(" .. holder .. ")|r"
+    text = text .. " " .. SOFT .. "(" .. holder .. ")|r"
   end
   return text
 end
@@ -504,7 +507,7 @@ local function CharacterEntries(metric)
       details[#details + 1] = "level " .. char.level
     end
     if #details > 0 then
-      name = name .. " " .. GREY .. table.concat(details, ", ") .. "|r"
+      name = name .. " " .. SOFT .. table.concat(details, ", ") .. "|r"
     end
     entries[#entries + 1] = {
       key = key,
@@ -786,7 +789,7 @@ local function CreateSummary()
   end
 
   local rows = math.ceil(SUMMARY_MAX / TILE_COLUMNS)
-  local countsTitle = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  local countsTitle = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge") -- like the tagline
   countsTitle:SetPoint("TOP", frame, "TOP", 0, -34 - rows * (TILE_HEIGHT + TILE_GAP) - 2)
   countsTitle:SetText("Countless in numbers")
   summary.countsTitle = countsTitle
@@ -832,10 +835,10 @@ function RefreshSummary()
       tile.gameIcon:SetShown(fromGame == true)
       tile:SetAlpha(1)
     else
-      tile.value:SetText(GREY .. "+|r")
-      tile.label:SetText(GREY .. (i == #metrics + 1 and "Right-click any stat to add it" or "") .. "|r")
+      tile.value:SetText(SOFT .. "+|r")
+      tile.label:SetText(SOFT .. (i == #metrics + 1 and "Right-click any stat to add it" or "") .. "|r")
       tile.gameIcon:Hide()
-      tile:SetAlpha(0.5)
+      tile:SetAlpha(0.85)
     end
   end
   local total, own, fromGame = ns.MetricCounts()

@@ -284,7 +284,7 @@ t.test("all characters: summed, records with their holder", function()
   line:GetScript("OnEnter")(line)
   t.eq(tooltipHas("started later"), true, "some characters started later")
   click(parts.categoryButtons[2])
-  t.eq(value("Most gold owned"), "99g 99s 99c |cff888888(Alt)|r", "record holder")
+  t.eq(value("Most gold owned"), "99g 99s 99c |cffd8d0c0(Alt)|r", "record holder")
   t.eq(parts.removeButton:IsShown(), false, "nothing to remove")
 end)
 
@@ -368,9 +368,9 @@ t.test("namesakes are told apart by ruleset, and by level on the same one", func
     labels[line.charKey] = line.label:GetText()
   end
   local name = ns.ClassColored("Prixzy Ashveil", "MAGE")
-  t.eq(labels[KEY], name .. " |cff888888(Normal)|r |cff888888level 10|r", "this one")
-  t.eq(labels["Player-2-0000000B"], name .. " |cff888888(Normal)|r |cff888888level 30|r", "same ruleset: level")
-  t.eq(labels["Player-3-0000000D"], name .. " |cff888888(PvP)|r", "other ruleset: no level needed")
+  t.eq(labels[KEY], name .. " |cffd8d0c0(Normal)|r |cffd8d0c0level 10|r", "this one")
+  t.eq(labels["Player-2-0000000B"], name .. " |cffd8d0c0(Normal)|r |cffd8d0c0level 30|r", "same ruleset: level")
+  t.eq(labels["Player-3-0000000D"], name .. " |cffd8d0c0(PvP)|r", "other ruleset: no level needed")
   t.eq(labels["Alt-Forever"], ns.ClassColored("Alt", "WARRIOR"), "others unchanged")
   click(parts.picker)
   t.eq(table.concat(menuList(), ", ", 1, 6),
