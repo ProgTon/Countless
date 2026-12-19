@@ -9,6 +9,10 @@ local handlers = {}
 local lastXP, lastXPMax, lastMoney, lastZone, combatStart
 local mounted -- IsMounted() at the last check, so a mount is counted once
 local died -- true from PLAYER_DEAD until the character is alive again (this login only)
+-- True from login or /reload while a counted death is still saved (CountlessCharDB.dead) until
+-- the next PLAYER_DEAD or the character is alive: the game sends PLAYER_DEAD again for that
+-- death when a dead character logs in. Any other PLAYER_DEAD is a new death.
+local deathResent
 
 local function TrackMoney()
   local money = GetMoney()
@@ -35,7 +39,8 @@ local function ResetXP()
 end
 
 -- Counts a zone change when the zone name differs from the last one. The first zone after login
--- or /reload (no last zone yet) isn't a change, but is still marked visited.
+-- or /reload (no last zone yet) isn't a change, but a zone seen for the first time this way
+-- counts as one visit (older versions saved it as 0: those become 1 too).
 local function TrackZone()
   local zone = GetZoneText()
   if not ns.IsReadable(zone) or zone == "" or zone == lastZone then
@@ -43,8 +48,8 @@ local function TrackZone()
   end
   if not lastZone then
     local zones = ns.char.stats.zones
-    if not (zones and zones[zone]) then
-      ns.AddKeyed("zones", zone, 0)
+    if not (zones and (zones[zone] or 0) > 0) then
+      ns.AddKeyed("zones", zone)
     end
   else
     ns.Add("zoneChanges")
@@ -54,21 +59,34 @@ local function TrackZone()
 end
 
 -- Counts entering an instance. CountlessCharDB.instanceID remembers which one the character
--- is in, so a /reload or a login inside it isn't counted again.
+-- is in, so a /reload or a login inside it isn't counted again. Leaving it dead (released to a
+-- graveyard outside) remembers it in CountlessCharDB.leftDeadFrom: going back in is a corpse
+-- run, counted on its own, not a new entry. A loading screen outside while alive (hearthstone,
+-- flight, another instance) forgets it.
 local function TrackInstance()
   local state = CountlessCharDB
   local inInstance, instanceType = IsInInstance()
   if not inInstance or instanceType == "none" then
+    if UnitIsDeadOrGhost("player") then
+      state.leftDeadFrom = state.instanceID or state.leftDeadFrom
+    else
+      state.leftDeadFrom = nil
+    end
     state.instanceID = nil
     return
   end
   local name, _, _, _, _, _, _, instanceID = GetInstanceInfo()
   if instanceID ~= state.instanceID then
     state.instanceID = instanceID
-    ns.Add("instancesEntered")
-    if ns.IsReadable(name) and name ~= "" then
-      ns.AddKeyed("instances", name)
+    if instanceID == state.leftDeadFrom then
+      ns.Add("corpseRuns")
+    else
+      ns.Add("instancesEntered")
+      if ns.IsReadable(name) and name ~= "" then
+        ns.AddKeyed("instances", name)
+      end
     end
+    state.leftDeadFrom = nil
   end
 end
 
@@ -99,6 +117,7 @@ end
 local function TrackAlive()
   if not UnitIsDeadOrGhost("player") then
     CountlessCharDB.dead = nil
+    deathResent = nil
   end
 end
 
@@ -121,6 +140,7 @@ end
 
 function handlers.PLAYER_LOGIN()
   ns.InitCharacter()
+  deathResent = CountlessCharDB.dead or nil
   for event in pairs(handlers) do
     if event ~= "PLAYER_LOGIN" then
       frame:RegisterEvent(event)
@@ -154,11 +174,14 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
     -- The game's statistics may arrive from the server a little after login.
     C_Timer.After(5, ns.ReadGameStats)
     local game, savedAt = ns.char.game, CountlessCharDB.playedAt
-    if isInitialLogin and RequestTimePlayed then
-      RequestTimePlayed()
-    elseif not playedTotal and type(game) == "table" and game.sessionTime and savedAt
+    if not playedTotal and isReloadingUi and type(game) == "table" and game.sessionTime and savedAt
       and savedAt >= session.start then -- saved during this login, not an earlier one
       playedTotal, playedAt = game.sessionTime, savedAt
+    end
+    -- At login, and after a /reload that came before the answer to the login's request (then
+    -- the /played line prints once more).
+    if not playedTotal and RequestTimePlayed then
+      RequestTimePlayed()
     end
   end
 end
@@ -223,12 +246,15 @@ function handlers.LOSS_OF_CONTROL_ADDED(unit)
   end
 end
 
--- Counts a death once. The game also sends PLAYER_DEAD when a dead character logs in or
--- reloads, so CountlessCharDB.dead remembers that this death was counted until the character
--- is alive again.
+-- Counts a death once. The game sends PLAYER_DEAD again when a character that died logs in
+-- still dead, so CountlessCharDB.dead saves that this death was counted until the character is
+-- alive again, and the first PLAYER_DEAD after such a login is skipped (deathResent). Every
+-- other PLAYER_DEAD counts, so a death right after a resurrection is never missed, even when
+-- no event said the character was alive again.
 function handlers.PLAYER_DEAD()
   local state = CountlessCharDB
-  if state.dead then
+  if deathResent then
+    deathResent = nil
     return
   end
   state.dead = true

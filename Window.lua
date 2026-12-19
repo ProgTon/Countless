@@ -12,11 +12,20 @@ local LEFT_WIDTH = 190
 local ROW_HEIGHT = 24 -- stat rows, like the game's
 local MENU_ROW_HEIGHT = 20
 local SEARCH_HEIGHT = 28 -- the search box above the categories
+-- The category list: between the search box and the "Hide stats with no value" checkbox. More
+-- categories than fit scroll with the mouse wheel; they never reach the checkbox.
+local CATEGORY_STEP = ROW_HEIGHT + 2
+local CATEGORY_ART_BELOW = 8 -- the button art hangs below the button (Category-Background)
+local CHECK_BOTTOM, CHECK_HEIGHT = INSET + 10, 20
+local CATEGORY_TOP = TOP + 8 + SEARCH_HEIGHT
+local CATEGORY_BOTTOM = CHECK_BOTTOM + CHECK_HEIGHT + 6
 local SEARCH_MAX_LETTERS = 40
 -- The character picker grows with its text, up to where the window title starts; longer names
 -- are cut off with "...". The menu grows with its widest row.
 local PICKER_MIN_WIDTH, PICKER_MAX_WIDTH, PICKER_PADDING = 200, 270, 30
 local MENU_MIN_WIDTH = 260
+local MENU_MAX_ROWS = 16 -- more entries scroll (mouse wheel or the arrows)
+local MENU_ARROW_SIZE = 16
 local MENU_INDENT = 16 -- characters under their ruleset's header
 local GOLD = "|cffffd100" -- gold, like the game's headers
 local CHILD_INDENT = 34 -- a character's row under an expanded stat
@@ -51,6 +60,8 @@ local window, scrollFrame, content, pickerButton, removeButton, menu, searchBox,
 local categoryButtons = {}
 local lines = {} -- reused row frames on the right
 local menuButtons = {} -- reused entries of the character menu
+local menuEntries, menuOffset = {}, 0 -- the menu's entries, and how many are scrolled past
+local categoryList -- the scroll frame holding the category buttons
 local refreshLoop = 0 -- bumped on every show, so only the newest refresh loop keeps running
 
 -- What's shown. selectedChar: a key of CountlessDB.chars, or false for all characters.
@@ -632,58 +643,112 @@ local function MenuEntries()
   return entries
 end
 
-local function ShowMenu()
-  local entries = MenuEntries()
-  local widest = 0
-  for i, entry in ipairs(entries) do
-    local button = menuButtons[i]
-    if not button then
-      button = CreateFrame("Button", nil, menu)
-      button:SetHeight(MENU_ROW_HEIGHT)
-      button:SetPoint("TOPLEFT", menu, "TOPLEFT", 6, -6 - (i - 1) * MENU_ROW_HEIGHT)
-      button:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -6, -6 - (i - 1) * MENU_ROW_HEIGHT)
-      button.text = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-      button.highlight = button:CreateTexture(nil, "HIGHLIGHT")
-      button.highlight:SetAllPoints(button)
-      button.highlight:SetColorTexture(1, 1, 1, 0.1)
-      button:SetScript("OnClick", function(self)
-        if self.key ~= nil then -- headers aren't clickable
-          Select(self.key)
-        end
-      end)
-      menuButtons[i] = button
-    end
-    local indent = 4
-    if type(entry) == "table" then
-      button.key, button.header = nil, entry.header
-      button.text:SetText(GOLD .. entry.header .. "|r")
-    else
-      button.key, button.header = entry, nil
-      if entry == false then
-        button.text:SetText("All characters")
-      else
-        indent = MENU_INDENT
-        local char = CountlessDB.chars[entry]
-        local details = (char.realm or "") .. (char.level and ", level " .. char.level or "")
-        if entry == ns.charKey then
-          details = details .. ", this character"
-        end
-        -- The header above already names the ruleset.
-        button.text:SetText(CharacterName(entry, true) .. " " .. GREY .. details .. "|r")
+local function MenuButton(i)
+  local button = menuButtons[i]
+  if not button then
+    button = CreateFrame("Button", nil, menu)
+    button:SetHeight(MENU_ROW_HEIGHT)
+    button:SetPoint("TOPLEFT", menu, "TOPLEFT", 6, -6 - (i - 1) * MENU_ROW_HEIGHT)
+    button:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -6 - MENU_ARROW_SIZE, -6 - (i - 1) * MENU_ROW_HEIGHT)
+    button.text = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    button.highlight = button:CreateTexture(nil, "HIGHLIGHT")
+    button.highlight:SetAllPoints(button)
+    button.highlight:SetColorTexture(1, 1, 1, 0.1)
+    button:SetScript("OnClick", function(self)
+      if self.key ~= nil then -- headers aren't clickable
+        Select(self.key)
       end
-    end
-    button.highlight:SetShown(button.header == nil)
-    button.text:ClearAllPoints()
-    button.text:SetPoint("LEFT", button, "LEFT", indent, 0)
-    button:Show()
-    widest = math.max(widest, (TextWidth(button.text) or 0) + indent)
+    end)
+    menuButtons[i] = button
   end
-  menu:SetWidth(math.max(MENU_MIN_WIDTH, widest + 20))
-  for i = #entries + 1, #menuButtons do
+  return button
+end
+
+-- Shows one menu entry on a button. Returns the text's indent.
+local function SetMenuEntry(button, entry)
+  local indent = 4
+  if type(entry) == "table" then
+    button.key, button.header = nil, entry.header
+    button.text:SetText(GOLD .. entry.header .. "|r")
+  else
+    button.key, button.header = entry, nil
+    if entry == false then
+      button.text:SetText("All characters")
+    else
+      indent = MENU_INDENT
+      local char = CountlessDB.chars[entry]
+      local details = (char.realm or "") .. (char.level and ", level " .. char.level or "")
+      if entry == ns.charKey then
+        details = details .. ", this character"
+      end
+      -- The header above already names the ruleset.
+      button.text:SetText(CharacterName(entry, true) .. " " .. GREY .. details .. "|r")
+    end
+  end
+  button.highlight:SetShown(button.header == nil)
+  button.text:ClearAllPoints()
+  button.text:SetPoint("LEFT", button, "LEFT", indent, 0)
+  return indent
+end
+
+-- Shows the menu's entries from menuOffset on, at most MENU_MAX_ROWS of them.
+local function RenderMenu()
+  local rows = math.min(#menuEntries, MENU_MAX_ROWS)
+  menuOffset = math.max(0, math.min(menuOffset, #menuEntries - rows))
+  for i = 1, rows do
+    local button = MenuButton(i)
+    SetMenuEntry(button, menuEntries[menuOffset + i])
+    button:Show()
+  end
+  for i = rows + 1, #menuButtons do
     menuButtons[i]:Hide()
   end
-  menu:SetHeight(12 + #entries * MENU_ROW_HEIGHT)
+  menu.up:SetShown(menuOffset > 0)
+  menu.down:SetShown(menuOffset + rows < #menuEntries)
+  menu:SetHeight(12 + rows * MENU_ROW_HEIGHT)
+end
+
+local function ScrollMenu(rows)
+  menuOffset = menuOffset + rows
+  RenderMenu()
+end
+
+local function ShowMenu()
+  menuEntries = MenuEntries()
+  -- As wide as the widest entry, scrolled or not.
+  local widest = 0
+  local measure = MenuButton(1)
+  for i, entry in ipairs(menuEntries) do
+    local indent = SetMenuEntry(measure, entry)
+    widest = math.max(widest, (TextWidth(measure.text) or 0) + indent)
+    if entry == selectedChar then
+      -- Open scrolled so the character being viewed is in sight.
+      menuOffset = math.max(0, i - MENU_MAX_ROWS)
+    end
+  end
+  menu:SetWidth(math.max(MENU_MIN_WIDTH, widest + 20 + MENU_ARROW_SIZE))
+  RenderMenu()
   menu:Show()
+end
+
+-- The menu's scroll arrows, at its top and bottom right; shown only when there's more that way.
+local function CreateMenuArrow(direction)
+  local arrow = CreateFrame("Button", nil, menu)
+  arrow:SetSize(MENU_ARROW_SIZE, MENU_ARROW_SIZE)
+  local name = direction < 0 and "Up" or "Down"
+  arrow:SetNormalTexture("Interface\\Buttons\\UI-ScrollBar-Scroll" .. name .. "Button-Up")
+  arrow:SetPushedTexture("Interface\\Buttons\\UI-ScrollBar-Scroll" .. name .. "Button-Down")
+  arrow:SetHighlightTexture("Interface\\Buttons\\UI-ScrollBar-Scroll" .. name .. "Button-Highlight", "ADD")
+  if direction < 0 then
+    arrow:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -5, -6)
+  else
+    arrow:SetPoint("BOTTOMRIGHT", menu, "BOTTOMRIGHT", -5, 6)
+  end
+  arrow:SetScript("OnClick", function()
+    ScrollMenu(direction * 3)
+  end)
+  arrow:Hide()
+  return arrow
 end
 
 local function OnRemoveClick()
@@ -800,10 +865,10 @@ local function DecorateWindow()
 end
 
 -- A category, as the game's bronze-framed category button.
-local function CreateCategoryButton(i, category)
-  local button = CreateFrame("Button", nil, window)
+local function CreateCategoryButton(i, category, parent)
+  local button = CreateFrame("Button", nil, parent)
   button:SetSize(LEFT_WIDTH - 16, ROW_HEIGHT)
-  button:SetPoint("TOPLEFT", window, "TOPLEFT", INSET + 8, -TOP - 8 - SEARCH_HEIGHT - (i - 1) * (ROW_HEIGHT + 2))
+  button:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -(i - 1) * CATEGORY_STEP)
   local background = Art(button, "BACKGROUND", "Category-Background", { 0, 0.6640625, 0, 1 })
   background:SetHeight(32)
   background:SetPoint("TOPLEFT", button, "TOPLEFT")
@@ -824,9 +889,41 @@ local function CreateCategoryButton(i, category)
   button:SetScript("OnClick", function()
     selectedCategory = i
     ns.ClearSearch()
+    scrollFrame:SetVerticalScroll(0) -- start the category at its top
     ns.RefreshWindow()
   end)
   return button
+end
+
+-- How far the category list scrolls with this many categories (0: they all fit).
+function ns.CategoryScrollRange(count)
+  local shown = HEIGHT - CATEGORY_TOP - CATEGORY_BOTTOM
+  local needed = count * CATEGORY_STEP - (CATEGORY_STEP - ROW_HEIGHT) + CATEGORY_ART_BELOW
+  return math.max(0, needed - shown)
+end
+
+-- The category buttons, in a frame that clips them above the checkbox and scrolls with the
+-- mouse wheel when they don't all fit.
+local function CreateCategoryList()
+  categoryList = CreateFrame("ScrollFrame", nil, window)
+  categoryList:SetPoint("TOPLEFT", window, "TOPLEFT", INSET + 8, -CATEGORY_TOP)
+  categoryList:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", INSET + 8, CATEGORY_BOTTOM)
+  categoryList:SetWidth(LEFT_WIDTH - 16)
+  local child = CreateFrame("Frame", nil, categoryList)
+  child:SetSize(LEFT_WIDTH - 16, #categories * CATEGORY_STEP + CATEGORY_ART_BELOW)
+  categoryList:SetScrollChild(child)
+  for i, category in ipairs(categories) do
+    categoryButtons[i] = CreateCategoryButton(i, category, child)
+  end
+  local range = ns.CategoryScrollRange(#categories)
+  categoryList.range = range
+  if range > 0 then
+    categoryList:EnableMouseWheel(true)
+    categoryList:SetScript("OnMouseWheel", function(self, delta)
+      local new = self:GetVerticalScroll() - delta * CATEGORY_STEP
+      self:SetVerticalScroll(math.max(0, math.min(new, range)))
+    end)
+  end
 end
 
 -- Search ----------------------------------------------------------------------------------
@@ -980,18 +1077,22 @@ local function CreateWindow()
   menu:SetPoint("TOPLEFT", pickerButton, "BOTTOMLEFT", 0, -2)
   menu:SetFrameStrata("FULLSCREEN_DIALOG")
   menu:EnableMouse(true)
+  menu:EnableMouseWheel(true)
+  menu:SetScript("OnMouseWheel", function(_, delta)
+    ScrollMenu(-delta)
+  end)
+  menu.up = CreateMenuArrow(-1)
+  menu.down = CreateMenuArrow(1)
   menu:Hide()
 
   CreateSearchBox()
-  for i, category in ipairs(categories) do
-    categoryButtons[i] = CreateCategoryButton(i, category)
-  end
   hideEmptyCheck = ns.CreateCheck(window, "Hide stats with no value", function(checked)
     CountlessDB.settings.hideEmpty = checked
     ns.RefreshWindow()
   end)
-  hideEmptyCheck:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", INSET + 14, INSET + 10)
-  CreateScrollArea()
+  hideEmptyCheck:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", INSET + 14, CHECK_BOTTOM)
+  CreateScrollArea() -- before the category list: its buttons scroll the stats to the top
+  CreateCategoryList()
 
   window:SetScript("OnShow", function()
     ns.ReadGameStats()
@@ -1030,6 +1131,8 @@ function ns.GetWindowParts()
     menuButtons = menuButtons,
     removeButton = removeButton,
     categoryButtons = categoryButtons,
+    categoryList = categoryList,
+    scrollFrame = scrollFrame,
     searchBox = searchBox,
     hideEmptyCheck = hideEmptyCheck,
   }
