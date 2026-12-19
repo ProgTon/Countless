@@ -101,7 +101,7 @@ between samples or a new map ID starts over and ends the streak. Stats: `circles
 | `PLAYER_DEAD`, `PLAYER_ALIVE` + `UnitIsGhost`, `RESURRECT_REQUEST` | `Tracker.lua` | Deaths in instances and per zone, spirit releases (only after a death seen this login), resurrections offered. |
 | `ENCOUNTER_END` | `Tracker.lua` | Boss fights, won (`success == 1`) or lost. |
 | `LFG_PROPOSAL_SUCCEEDED`, `LFG_COMPLETION_REWARD`, `READY_CHECK` | `Tracker.lua` | Dungeon finder groups and completions, ready checks. |
-| `GROUP_JOINED`, `PARTY_INVITE_REQUEST`, `TRADE_SHOW`, `CHAT_MSG_WHISPER`, `CHAT_MSG_BN_WHISPER`, `CHAT_MSG_WHISPER_INFORM`, `CHAT_MSG_BN_WHISPER_INFORM`, `CHAT_MSG_GUILD` | `Tracker.lua` | Groups, invites, trade windows, whispers received and sent, own guild messages (sender GUID, arg 12, must be readable and the player's). Messages are counted, never read or stored. |
+| `GROUP_JOINED`, `PARTY_INVITE_REQUEST`, `TRADE_SHOW`, `CHAT_MSG_WHISPER`, `CHAT_MSG_BN_WHISPER`, `CHAT_MSG_WHISPER_INFORM`, `CHAT_MSG_BN_WHISPER_INFORM`, `CHAT_MSG_GUILD`, `TRADE_CLOSED`, `UI_INFO_MESSAGE` | `Tracker.lua` | Groups, invites, trade windows (completed when `UI_INFO_MESSAGE` is `ERR_TRADE_COMPLETE`, otherwise cancelled one second after `TRADE_CLOSED`; one table per trade guards against `TRADE_CLOSED` firing twice), whispers received and sent, own guild messages (sender GUID, arg 12, must be readable and the player's). Messages are counted, never read or stored. |
 | `GetPVPLifetimeStats` | `GameStats.lua` | Honorable kills (the game's lifetime number), read with the statistics. |
 
 ## Time played

@@ -206,6 +206,9 @@ The numbered list the owner tests on `feat/game-statistics`. Build 71427.
 | 55 | Run one big circle (about 50 yards across) and a slow walk circle that takes over 30 seconds: no change | open |
 | 56 | Run 1 circle, stop for 3 seconds, run 1 more: Circles run +2, Most circles in a row stays 3 | open |
 | 57 | Mounted circles count too; a flight path and a dungeon count nothing and print no Lua error | open |
+| 58 | Whispers sent (PR #15 step 8): whisper a player, then a Battle.net friend: Social > Chat > Whispers sent +2 | open |
+| 59 | Guild messages sent (PR #15 step 9): write a line in guild chat in town and one in a dungeon; a guildmate writes one: only your own lines count. If the dungeon line is missing, the sender was secret there | open |
+| 60 | Trades (PR #15 step 10): finish one trade, cancel one: Trade windows opened +2, Trades completed +1, Trades cancelled +1 | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat
