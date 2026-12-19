@@ -121,6 +121,10 @@ ns.METRICS = {
 
   M("sessionTime", "Time", "Sessions", "Time logged in", "sum", "time"),
   M("longestSession", "Time", "Sessions", "Longest session", "max", "time"),
+  -- Seconds per day / hour / weekday (local time): the count is how many, the tooltip the most.
+  M("playDays", "Time", "When you play", "Days played", "keyed", "time"),
+  M("playHours", "Time", "When you play", "Hours of the day played", "keyed", "time"),
+  M("playWeekdays", "Time", "When you play", "Weekdays played", "keyed", "time"),
 }
 
 ns.METRIC_BY_ID = {}

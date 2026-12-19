@@ -66,6 +66,8 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 | `PLAYER_LOGIN` | `Tracker.lua` | Set up this character's entry, then register the events below. |
 | `PLAYER_ENTERING_WORLD` | `Tracker.lua` | Logins, reloads, session start, money and zone after a loading screen, instances entered and corpse runs back in. The first zone after a login or `/reload` counts as a visit if it has none yet. |
 | `PLAYER_LOGOUT` | `Tracker.lua` | Add the session time (also fires on `/reload`), read the game's statistics. |
+| `ns.FlushSession` (logout, `/reload`, every window refresh) | `Tracker.lua` | Time played per day, hour of the day and weekday (local time, split at full hours: `playDays`, `playHours`, `playWeekdays`). |
+| First `PLAYER_ENTERING_WORLD` of a day, `TIME_PLAYED_MSG` | `Tracker.lua` | The login history (`char.history`, one entry per day: own time logged in, /played, level, version), for later features that need any date placed in played time. |
 | `RequestTimePlayed` at login, `TIME_PLAYED_MSG` | `Tracker.lua` | The character's /played total, for "Time logged in" (below). |
 | 5 s after login / `/reload` | `Tracker.lua` | Read the game's statistics (the server may send them a little after login). |
 | `PLAYER_LEVEL_UP` | `Tracker.lua` | Level-ups, and the saved level (lifetime level-ups). |

@@ -346,6 +346,45 @@ t.test("session time: reloads don't split a session", function()
   t.eq(stat("longestSession"), 900, "record kept")
 end)
 
+t.test("when you play: seconds per day, hour and weekday, split at the hour", function()
+  local function get(id, name)
+    return (stat(id) or {})[name] or 0
+  end
+  -- The test clock is seconds since 1970-01-01 00:00 in the machine's time zone.
+  local start = os.time({ year = 1970, month = 1, day = 1, hour = 2, min = 46, sec = 40 })
+  local before = { get("playHours", "02:00"), get("playHours", "03:00"), get("playDays", "1970-01-01"),
+    get("playWeekdays", "Thursday") }
+  wow.clock = start
+  wow.fire("PLAYER_ENTERING_WORLD", true, false)
+  local entry = CountlessDB.chars[KEY].history["1970-01-01"]
+  t.eq(entry ~= nil, true, "login history: today's entry")
+  wow.fire("TIME_PLAYED_MSG", 50000, 1000)
+  wow.clock = start + 1000 -- 03:03:20
+  wow.fire("PLAYER_LOGOUT")
+  t.eq(get("playHours", "02:00") - before[1], 800, "until the hour")
+  t.eq(get("playHours", "03:00") - before[2], 200, "after it")
+  t.eq(get("playDays", "1970-01-01") - before[3], 1000, "the day")
+  t.eq(get("playWeekdays", "Thursday") - before[4], 1000, "1970-01-01 was a Thursday")
+end)
+
+t.test("login history: one entry per day, with /played at that login", function()
+  local history = CountlessDB.chars[KEY].history
+  local entry = history["1970-01-01"]
+  t.eq(type(entry.own), "number", "own time logged in")
+  t.eq(entry.level, 10, "level at the day's first login (the test's first login)")
+  t.eq(type(entry.played), "number", "/played filled in when it arrived")
+  t.eq(entry.played <= 50000, true, "as it was at that login, not later")
+  local first = entry.time
+  wow.clock = wow.clock + 60
+  wow.fire("PLAYER_ENTERING_WORLD", true, false)
+  t.eq(history["1970-01-01"].time, first, "a second login that day keeps the first")
+  local n = 0
+  for _ in pairs(history) do
+    n = n + 1
+  end
+  t.eq(n >= 1, true, "entries per day")
+end)
+
 t.test("all characters: sums, records with their holder, merged keyed counts", function()
   CountlessDB.chars["Alt-Forever"] = {
     name = "Alt",

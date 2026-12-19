@@ -6,6 +6,8 @@ All notable changes to **Countless** are documented in this file.
 
 ### Added
 
+- When you play: days played, hours of the day and weekdays, each with the time played (Time →
+  When you play; hover for the most played). Compare characters by expanding the row.
 - Each stat's tooltip says how much of the character's played time it has been counted for,
   e.g. "counted since 2026-12-16 (50% of played time)". Stats added in a later version count from
   that version, so their share starts lower.

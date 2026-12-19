@@ -19,6 +19,10 @@
 --     since = { [metric id] = time() this character started counting it }. Set at login for
 --       every metric without one, so a metric added in a later version gets that version's
 --       date: the window can say the count doesn't go back further.
+--     history = { ["YYYY-MM-DD"] = { time, own, played, level, version } }: one entry per day,
+--       at the first login that day (Tracker.lua RecordLogin): time(), Countless's own time
+--       logged in then, the /played total then (filled in when it arrives), level, addon
+--       version. Lets later features place any date in played time (time per level, coverage).
 --     sinceTime = { [metric id] = Countless's own time logged in (stats.sessionTime) when the
 --       character started counting it }, for "coverage": the share of the character's /played
 --       time the stat has been counted for (ns.GetCoverage). Metrics that started with

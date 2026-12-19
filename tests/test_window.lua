@@ -216,6 +216,13 @@ t.test("the tooltip shows the share of played time a stat was counted for", func
   wow.tooltip = {}
   line:GetScript("OnEnter")(line)
   t.eq(tooltipHas("of played time"), false, "no /played: no coverage")
+  char.stats.playHours = { ["21:00"] = 3700, ["08:00"] = 65 }
+  click(parts.categoryButtons[11]) -- Time
+  t.eq(value("Hours of the day played"), "2", "how many hours")
+  line = row("Hours of the day played")
+  wow.tooltip = {}
+  line:GetScript("OnEnter")(line)
+  t.eq(tooltipHas("21:00 | 1h 1m"), true, "time per hour, most first")
   click(parts.summaryButton)
   ns.ToggleWindow()
 end)
