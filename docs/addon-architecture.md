@@ -76,6 +76,7 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 | `PLAYER_EQUIPMENT_CHANGED`, `LEARNED_SPELL_IN_SKILL_LINE`, `BARBER_SHOP_OPEN`, `HEARTHSTONE_BOUND`, `SCREENSHOT_SUCCEEDED`, `PLAYER_CAMPING` | `Tracker.lua` | Character counters, one per event. |
 | `LOOT_OPENED`, `CHAT_MSG_OPENING`, `CHAT_MSG_CURRENCY` | `Tracker.lua` | Loot windows, things opened, currency rewards (messages counted, not read). |
 | `hooksecurefunc("RollOnLoot")` | `Tracker.lua` | Need, greed, disenchant and pass (rollType 1, 2, 3, 0). |
+| `hooksecurefunc("DeleteCursorItem")` | `Tracker.lua` | Items destroyed (the delete itself, not the confirm dialog). |
 | `PLAYER_MOUNT_DISPLAY_CHANGED` + `IsMounted`, `UnitOnTaxi` | `Tracker.lua` | Mounts summoned (not mounted → mounted, not on a flight path). |
 | `LOSS_OF_CONTROL_ADDED` (unit `"player"`) | `Tracker.lua` | Times crowd-controlled. |
 | `PLAYER_DEAD`, `PLAYER_ALIVE` + `UnitIsGhost`, `RESURRECT_REQUEST` | `Tracker.lua` | Deaths in instances and per zone, spirit releases (only after a death seen this login), resurrections offered. |
