@@ -199,6 +199,9 @@ The numbered list the owner tests on `feat/game-statistics`. Build 71427.
 | 50 | `/reload` within a second of logging in (before the /played line): a second /played line prints, and Time logged in keeps ticking | open |
 | 51 | Login zone: in a zone never visited before, log out and in: it shows 1 in the Zones visited tooltip | open |
 | 52 | Character menu with more than 16 rows (headers count): mouse wheel and the arrows scroll it; the scroll arrows show | open |
+| 58 | Whispers sent (PR #15 step 8): whisper a player, then a Battle.net friend: Social > Chat > Whispers sent +2 | open |
+| 59 | Guild messages sent (PR #15 step 9): write a line in guild chat in town and one in a dungeon; a guildmate writes one: only your own lines count. If the dungeon line is missing, the sender was secret there | open |
+| 60 | Trades (PR #15 step 10): finish one trade, cancel one: Trade windows opened +2, Trades completed +1, Trades cancelled +1 | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat
