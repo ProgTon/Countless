@@ -19,6 +19,10 @@
 --     since = { [metric id] = time() this character started counting it }. Set at login for
 --       every metric without one, so a metric added in a later version gets that version's
 --       date: the window can say the count doesn't go back further.
+--     sinceTime = { [metric id] = Countless's own time logged in (stats.sessionTime) when the
+--       character started counting it }, for "coverage": the share of the character's /played
+--       time the stat has been counted for (ns.GetCoverage). Metrics that started with
+--       sessionTime get 0; ones added later before sinceTime existed have none (no coverage).
 --     Every character lives here, so the window can show any character or all of them.
 -- Per character (CountlessCharDB): tracking state that only matters while this character
 -- plays, never shown as a stat.
@@ -165,9 +169,20 @@ function ns.InitCharacter()
   if type(char.since) ~= "table" then
     char.since = {}
   end
+  if type(char.sinceTime) ~= "table" then
+    char.sinceTime = {}
+  end
   local now = time()
+  local counted = type(char.stats.sessionTime) == "number" and char.stats.sessionTime or 0
+  local sessionSince = char.since.sessionTime -- when time logged in started counting
   for _, metric in ipairs(ns.METRICS) do
-    char.since[metric.id] = char.since[metric.id] or now
+    local id = metric.id
+    if char.since[id] == nil then
+      char.since[id] = now
+      char.sinceTime[id] = counted
+    elseif char.sinceTime[id] == nil and sessionSince and char.since[id] <= sessionSince then
+      char.sinceTime[id] = 0 -- counted from the start, like time logged in
+    end
   end
   ns.charKey, ns.char = key, char
 end

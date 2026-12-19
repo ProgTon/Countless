@@ -201,6 +201,25 @@ t.test("right-click adds a stat to the summary and removes it", function()
   ns.ToggleWindow()
 end)
 
+t.test("the tooltip shows the share of played time a stat was counted for", function()
+  ns.ToggleWindow()
+  local parts = ns.GetWindowParts()
+  click(parts.categoryButtons[1])
+  local char = ns.char
+  local savedGame = char.game
+  char.game = { sessionTime = (char.stats.sessionTime or 0) * 2 + 7200 }
+  local line = row("Logins")
+  wow.tooltip = {}
+  line:GetScript("OnEnter")(line)
+  t.eq(tooltipHas("% of played time)"), true, "coverage")
+  char.game = savedGame
+  wow.tooltip = {}
+  line:GetScript("OnEnter")(line)
+  t.eq(tooltipHas("of played time"), false, "no /played: no coverage")
+  click(parts.summaryButton)
+  ns.ToggleWindow()
+end)
+
 t.test("the first category shows this character's stats", function()
   ns.ToggleWindow()
   local parts = ns.GetWindowParts()

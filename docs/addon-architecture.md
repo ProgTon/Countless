@@ -46,7 +46,7 @@ uploaded by hand. Change the icon by editing the script and rerunning it, not by
   live here so the window can show any character or all of them. `stats[id]` is a number, or
   `{ [name] = count }` for "keyed" metrics (zones, instances). `game[id]`: the game's own statistic for the metric (same shapes), read by `GameStats.lua`; `game.sessionTime` is the /played total (`Tracker.lua`); `game.levelUps` is level − 1 (`ns.SetLevel` in `Database.lua`: every Forever character starts at level 1, no boosts), set at login for every saved character with a level and on level-up. `since[id]` is when the
   character started counting that metric (`time()`), set at login for every metric without one,
-  so a metric added in a later version shows how far back its count goes (`ns.GetSince`).
+  so a metric added in a later version shows how far back its count goes (`ns.GetSince`). `sinceTime[id]` is Countless's own time logged in (`stats.sessionTime`) at that moment; the tooltip shows the stat's **coverage**, the time counted since then over the /played total ("50% of played time", `ns.GetCoverage`; all characters: summed over those with both). Stats that started with time logged in get 0; ones added later, before `sinceTime` existed, show no coverage.
 - `CountlessCharDB` (character): `schemaVersion`, and tracking state that is never shown:
   `session = { start, counted }` (session time across `/reload`), `instanceID` (the instance
   the character is in, so a `/reload` or login inside it isn't a new entry), `leftDeadFrom` (the

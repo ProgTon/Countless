@@ -251,7 +251,12 @@ local function ShowStatTooltip(line)
       if fromGame then
         own = ns.FormatStat(metric, (ns.GetOwnStat(key, metric.id))) .. ", "
       end
-      GameTooltip:AddLine("Countless: " .. own .. "counted since " .. ns.FormatDate(since), 0.6, 0.6, 0.6)
+      local coverage = ns.GetCoverage(key, metric.id)
+      if coverage then
+        coverage = " (" .. ns.FormatCoverage(coverage) .. " of played time)"
+      end
+      GameTooltip:AddLine("Countless: " .. own .. "counted since " .. ns.FormatDate(since) .. (coverage or ""),
+        0.6, 0.6, 0.6, true)
       if latest and latest > since then
         GameTooltip:AddLine("Some characters started later (up to " .. ns.FormatDate(latest) .. ")", 0.6, 0.6, 0.6)
       end
