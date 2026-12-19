@@ -37,7 +37,7 @@ All notable changes to **Countless** are documented in this file.
   summoned; longest fight, times crowd-controlled, honorable kills (from the game); deaths in
   instances, zones died in, spirit releases, resurrections offered; dungeon finder groups and
   completions, ready checks, boss fights won and lost; groups joined, group invites, whispers
-  received and sent, guild messages sent (counted only, never stored), trade windows opened. New Loot and Social categories.
+  received and sent, guild messages sent (counted only, never stored), trade windows opened, trades completed and cancelled. New Loot and Social categories.
 - An icon (an open ledger with a bar chart) for the minimap button, Titan Panel and the AddOns list.
 - Counts, per character: logins, UI reloads, level-ups, experience gained, gold earned and spent,
   most gold owned, zone changes and zones visited, fights and time in combat, deaths, quests

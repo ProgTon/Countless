@@ -406,8 +406,35 @@ function handlers.PARTY_INVITE_REQUEST()
   ns.Add("partyInvites")
 end
 
+-- Each trade gets its own table, so a late message or timer can't count for the next one.
+-- Completed: the game's "Trade complete." info message (ERR_TRADE_COMPLETE, in the client's
+-- language). Cancelled: the window closed and no such message came within a second, so the
+-- order of the two doesn't matter. TRADE_CLOSED can fire twice per close (51 vs 24 TRADE_SHOW
+-- in the probe).
+local trade
 function handlers.TRADE_SHOW()
   ns.Add("trades")
+  trade = { open = true }
+end
+
+function handlers.UI_INFO_MESSAGE(_, message)
+  if trade and not trade.decided and ns.IsReadable(message) and ERR_TRADE_COMPLETE
+      and message == ERR_TRADE_COMPLETE then
+    trade.decided, trade.completed = true, true
+    ns.Add("tradesCompleted")
+  end
+end
+
+function handlers.TRADE_CLOSED()
+  local this = trade
+  if not (this and this.open) then return end
+  this.open = false
+  C_Timer.After(1, function()
+    if not this.decided then
+      this.decided = true
+      ns.Add("tradesCancelled")
+    end
+  end)
 end
 
 -- Counted only; the message is never read or stored.
