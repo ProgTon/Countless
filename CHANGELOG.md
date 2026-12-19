@@ -6,6 +6,10 @@ All notable changes to **Countless** are documented in this file.
 
 ### Added
 
+- Stats that depend on the client language say so in their tooltip: "Different bosses killed"
+  only works in an English client (and says so in red in other languages); zone and instance
+  names (Zones visited, Zones died in, Instances) are in the client's language. The
+  README lists them too.
 - When you play: days played, hours of the day and weekdays, each with the time played (Time →
   When you play; hover for the most played). Compare characters by expanding the row.
 - Each stat's tooltip says how much of the character's played time it has been counted for,

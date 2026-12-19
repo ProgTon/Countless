@@ -266,6 +266,7 @@ t.test("keyed stats: count in the row, top names in the tooltip", function()
   t.eq(tooltipHas("Westfall | 1"), true, "zone with its count")
   t.eq(tooltipHas("counted since"), true, "start date")
   t.eq(tooltipHas("started later"), false, "one character")
+  t.eq(tooltipHas("Names are in your game client's language"), true, "language note")
 end)
 
 t.test("a long list stops at the top 10", function()

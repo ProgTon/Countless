@@ -266,6 +266,16 @@ local function ShowStatTooltip(line)
       GameTooltip:AddLine("Countless: not counted yet (no login since this stat was added)", 0.6, 0.6, 0.6)
     end
   end
+  if metric.language == "english" then
+    if ns.IsEnglishClient() then
+      GameTooltip:AddLine("English game client only", 0.6, 0.6, 0.6)
+    else
+      GameTooltip:AddLine("Not counted in your game client's language: needs English", 1, 0.3, 0.3, true)
+    end
+  elseif metric.language == "names" then
+    GameTooltip:AddLine("Names are in your game client's language; switching language starts new entries",
+      0.6, 0.6, 0.6, true)
+  end
   if line.canExpand then
     GameTooltip:AddLine(expanded[metric.id] and "Click to hide the characters" or "Click to compare characters",
       0, 1, 0)
