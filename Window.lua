@@ -231,7 +231,8 @@ local function ShowStatTooltip(line)
       return a.name < b.name
     end)
     for i = 1, math.min(TOOLTIP_TOP, #entries) do
-      GameTooltip:AddDoubleLine(entries[i].name, ns.FormatNumber(entries[i].count), 1, 0.82, 0, 1, 1, 1)
+      local count = metric.format == "time" and ns.FormatDuration(entries[i].count) or ns.FormatNumber(entries[i].count)
+      GameTooltip:AddDoubleLine(entries[i].name, count, 1, 0.82, 0, 1, 1, 1)
     end
     if #entries > TOOLTIP_TOP then
       GameTooltip:AddLine("and " .. (#entries - TOOLTIP_TOP) .. " more", 0.6, 0.6, 0.6)
@@ -251,7 +252,12 @@ local function ShowStatTooltip(line)
       if fromGame then
         own = ns.FormatStat(metric, (ns.GetOwnStat(key, metric.id))) .. ", "
       end
-      GameTooltip:AddLine("Countless: " .. own .. "counted since " .. ns.FormatDate(since), 0.6, 0.6, 0.6)
+      local coverage = ns.GetCoverage(key, metric.id)
+      if coverage then
+        coverage = " (" .. ns.FormatCoverage(coverage) .. " of played time)"
+      end
+      GameTooltip:AddLine("Countless: " .. own .. "counted since " .. ns.FormatDate(since) .. (coverage or ""),
+        0.6, 0.6, 0.6, true)
       if latest and latest > since then
         GameTooltip:AddLine("Some characters started later (up to " .. ns.FormatDate(latest) .. ")", 0.6, 0.6, 0.6)
       end

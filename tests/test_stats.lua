@@ -346,6 +346,45 @@ t.test("session time: reloads don't split a session", function()
   t.eq(stat("longestSession"), 900, "record kept")
 end)
 
+t.test("when you play: seconds per day, hour and weekday, split at the hour", function()
+  local function get(id, name)
+    return (stat(id) or {})[name] or 0
+  end
+  -- The test clock is seconds since 1970-01-01 00:00 in the machine's time zone.
+  local start = os.time({ year = 1970, month = 1, day = 1, hour = 2, min = 46, sec = 40 })
+  local before = { get("playHours", "02:00"), get("playHours", "03:00"), get("playDays", "1970-01-01"),
+    get("playWeekdays", "Thursday") }
+  wow.clock = start
+  wow.fire("PLAYER_ENTERING_WORLD", true, false)
+  local entry = CountlessDB.chars[KEY].history["1970-01-01"]
+  t.eq(entry ~= nil, true, "login history: today's entry")
+  wow.fire("TIME_PLAYED_MSG", 50000, 1000)
+  wow.clock = start + 1000 -- 03:03:20
+  wow.fire("PLAYER_LOGOUT")
+  t.eq(get("playHours", "02:00") - before[1], 800, "until the hour")
+  t.eq(get("playHours", "03:00") - before[2], 200, "after it")
+  t.eq(get("playDays", "1970-01-01") - before[3], 1000, "the day")
+  t.eq(get("playWeekdays", "Thursday") - before[4], 1000, "1970-01-01 was a Thursday")
+end)
+
+t.test("login history: one entry per day, with /played at that login", function()
+  local history = CountlessDB.chars[KEY].history
+  local entry = history["1970-01-01"]
+  t.eq(type(entry.own), "number", "own time logged in")
+  t.eq(entry.level, 10, "level at the day's first login (the test's first login)")
+  t.eq(type(entry.played), "number", "/played filled in when it arrived")
+  t.eq(entry.played <= 50000, true, "as it was at that login, not later")
+  local first = entry.time
+  wow.clock = wow.clock + 60
+  wow.fire("PLAYER_ENTERING_WORLD", true, false)
+  t.eq(history["1970-01-01"].time, first, "a second login that day keeps the first")
+  local n = 0
+  for _ in pairs(history) do
+    n = n + 1
+  end
+  t.eq(n >= 1, true, "entries per day")
+end)
+
 t.test("all characters: sums, records with their holder, merged keyed counts", function()
   CountlessDB.chars["Alt-Forever"] = {
     name = "Alt",
@@ -424,6 +463,46 @@ t.test("a metric added later starts at the next login; old dates stay", function
   t.eq(since.needRollsWon, 90000, "new metric")
   t.eq(since.deaths, 1000, "old metric")
   table.remove(ns.METRICS)
+end)
+
+t.test("coverage: the share of /played time a stat has been counted for", function()
+  local char = CountlessDB.chars[KEY]
+  t.eq(char.sinceTime.deaths, 0, "counted from the first login")
+  local savedOwn, savedGame = char.stats.sessionTime, char.game
+  char.stats.sessionTime = 3600
+  char.game = { sessionTime = 7200 }
+  t.eq(ns.GetCoverage(KEY, "deaths"), 0.5, "an hour of two")
+  table.insert(ns.METRICS, { id = "newStat", kind = "sum", format = "number" })
+  ns.InitCharacter()
+  t.eq(char.sinceTime.newStat, 3600, "a stat added later starts at the time counted so far")
+  t.eq(ns.GetCoverage(KEY, "newStat"), 0, "nothing yet")
+  char.stats.sessionTime = 5400
+  t.eq(ns.GetCoverage(KEY, "newStat"), 0.25, "half an hour of two")
+  table.remove(ns.METRICS)
+  char.since.newStat, char.sinceTime.newStat = nil, nil
+  -- Saved before sinceTime existed: from the start if it started with time logged in.
+  char.sinceTime.deaths = nil
+  local late = char.since.questsAccepted
+  char.sinceTime.questsAccepted, char.since.questsAccepted = nil, char.since.sessionTime + 60
+  ns.InitCharacter()
+  t.eq(char.sinceTime.deaths, 0, "old stat: from the start")
+  t.eq(char.sinceTime.questsAccepted, nil, "added later, before sinceTime: unknown")
+  t.eq(ns.GetCoverage(KEY, "questsAccepted"), nil, "no coverage")
+  char.since.questsAccepted, char.sinceTime.questsAccepted = late, 0
+  char.game = nil
+  t.eq(ns.GetCoverage(KEY, "deaths"), nil, "no /played yet")
+  CountlessDB.chars["Alt-Forever"] = {
+    name = "Alt", stats = { sessionTime = 100 }, game = { sessionTime = 1000 }, sinceTime = { deaths = 0 },
+  }
+  char.game = { sessionTime = 7000 }
+  char.stats.sessionTime = 900
+  t.eq(ns.GetCoverage(nil, "deaths"), 0.125, "all characters: (900 + 100) of (7000 + 1000)")
+  CountlessDB.chars["Alt-Forever"] = nil
+  char.stats.sessionTime, char.game = savedOwn, savedGame
+  t.eq(ns.FormatCoverage(0.5), "50%", "percent")
+  t.eq(ns.FormatCoverage(0.001), "<1%", "a little")
+  t.eq(ns.FormatCoverage(0), "0%", "none")
+  t.eq(ns.FormatCoverage(1), "100%", "all")
 end)
 
 t.test("start dates over all characters: earliest and latest", function()
