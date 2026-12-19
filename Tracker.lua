@@ -478,6 +478,15 @@ if RollOnLoot then
   hooksecurefunc("RollOnLoot", OnRollOnLoot)
 end
 
+-- Items destroyed: the game's delete dialog (opened by dropping an item outside the bags) ends in
+-- DeleteCursorItem. DELETE_ITEM_CONFIRM fires when the dialog opens, even if the player
+-- cancels, so it isn't counted.
+if DeleteCursorItem then
+  hooksecurefunc("DeleteCursorItem", function()
+    ns.Add("itemsDestroyed")
+  end)
+end
+
 frame:RegisterEvent("PLAYER_LOGIN")
 frame:SetScript("OnEvent", function(_, event, ...)
   handlers[event](...)
