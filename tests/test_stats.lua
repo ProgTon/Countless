@@ -260,6 +260,34 @@ t.test("whispers sent, to players and Battle.net friends", function()
   t.eq(stat("whispersSent"), 2, "both")
 end)
 
+t.test("trades completed and cancelled, in either message order", function()
+  _G.ERR_TRADE_COMPLETE = "Trade complete."
+  local opened = stat("trades")
+  -- Completed, message before the window closes; TRADE_CLOSED fires twice.
+  wow.fire("TRADE_SHOW")
+  wow.fire("UI_INFO_MESSAGE", 1, "Trade complete.")
+  wow.fire("TRADE_CLOSED")
+  wow.fire("TRADE_CLOSED")
+  C_Timer.RunPending()
+  -- Completed, message after the window closes.
+  wow.fire("TRADE_SHOW")
+  wow.fire("TRADE_CLOSED")
+  wow.fire("UI_INFO_MESSAGE", 1, "Trade complete.")
+  C_Timer.RunPending()
+  -- Cancelled: closed twice, another info message, no "Trade complete."
+  wow.fire("TRADE_SHOW")
+  wow.fire("UI_INFO_MESSAGE", 1, "Something else")
+  wow.fire("TRADE_CLOSED")
+  wow.fire("TRADE_CLOSED")
+  C_Timer.RunPending()
+  -- A stray message with no trade open counts nothing.
+  wow.fire("UI_INFO_MESSAGE", 1, "Trade complete.")
+  _G.ERR_TRADE_COMPLETE = nil
+  t.eq(stat("trades"), opened + 3, "opened")
+  t.eq(stat("tradesCompleted"), 2, "completed")
+  t.eq(stat("tradesCancelled"), 1, "cancelled")
+end)
+
 t.test("guild messages sent: own only, secret senders skipped", function()
   local function guild(guid)
     wow.fire("CHAT_MSG_GUILD", "hi", "Name", "", "", "", "", 0, 0, "", 0, 1, guid)
