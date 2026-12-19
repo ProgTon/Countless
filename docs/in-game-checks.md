@@ -190,6 +190,9 @@ The numbered list the owner tests on `feat/game-statistics`. Build 71427.
 | 41 | Type `combat`: the whole Combat category; `zzz`: "No stats match"; the clear button (x) brings back the category; clicking a category also clears the search | open |
 | 42 | In the box, Escape leaves it without closing the window; a second Escape closes the window | open |
 | 43 | Tick "Hide stats with no value": `--` rows disappear, 0 rows (e.g. Deaths 0, UI reloads 0) stay. `/reload`, reopen: still ticked | open |
+| 58 | Whispers sent (PR #15 step 8): whisper a player, then a Battle.net friend: Social > Chat > Whispers sent +2 | open |
+| 59 | Guild messages sent (PR #15 step 9): write a line in guild chat in town and one in a dungeon; a guildmate writes one: only your own lines count. If the dungeon line is missing, the sender was secret there | open |
+| 60 | Trades (PR #15 step 10): finish one trade, cancel one: Trade windows opened +2, Trades completed +1, Trades cancelled +1 | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat

@@ -90,8 +90,10 @@ interesting on its own). Unverified in game:
 - Combat: boss encounters and kills, honorable kills, times crowd-controlled, longest fight.
 - Deaths: deaths per zone and in instances, spirit releases and resurrections.
 - Dungeons: dungeon finder groups, ready checks.
-- Social: groups joined/left, party invites received, trades, whispers received, whispers sent
+- Social: groups joined/left, party invites received, trades (opened, completed, cancelled), whispers received, whispers sent
   and guild messages sent (added 2026-12-19 at the owner's request; counted only, never stored).
+  Trades completed and cancelled too (owner, 2026-12-19): completed = the game's "Trade
+  complete." info message, cancelled = the window closed without it. 🎮 which event carries it.
   🎮 guild messages: own messages must carry the player's GUID (arg 12); when it's secret the
   message isn't counted. Fallback if that undercounts: hook the send-chat function.
 - Time: logouts via `/camp`.
