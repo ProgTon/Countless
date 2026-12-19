@@ -59,9 +59,9 @@ ive rolled 77. The more metrics, the better."
 
 1. In game: the checks under "Needs in-game verification" in `docs/metrics-catalogue.md`
    (2–9 are still open: jumps, message formats, hearthstone, damage meter, position, flights,
-   emotes) and the open feature checks in `docs/in-game-checks.md`. Since 2026-12-19 they are run
-   with the kit's dev-only KitProbe addon (`/probe`, kit PR #25), which lists every open check;
-   results go back into `docs/in-game-checks.md`.
+   emotes) and the open feature checks in `docs/in-game-checks.md`. They are run with the kit's
+   dev-only KitProbe addon (`/probe`, kit PR #25); its list doesn't have checks 3, 8 and PR #23's
+   yet. Results go back into `docs/in-game-checks.md`.
 2. Check the game's statistics in Countless (below).
 3. The rest of the catalogue, in the batches below, in this order (approved by the owner,
    2026-12-16). 🎮 = needs an in-game check before it's built.
@@ -263,7 +263,7 @@ instances entered, time logged in, longest session. Unverified in game:
 - ~~`PLAYER_DEAD` fires once per death~~: no, a login as an unreleased corpse sends it again;
   fixed with a saved "dead" flag (PR #14, check 28 passed 2026-12-16).
 - ~~`GetZoneText` and `GetInstanceInfo` names~~: filled in (checks 20 and 23, 2026-12-16).
-- Still open: checks 30–37 in `docs/in-game-checks.md`.
+- All of this step's checks (17–28) passed.
 
 ## Window search and empty-stats toggle (done, needs in-game testing)
 
@@ -274,8 +274,8 @@ instances entered, time logged in, longest session. Unverified in game:
   Without it, the plain box with a grey "Search" hint.
 - Typing in the box doesn't trigger key bindings; Enter and Escape leave the box (Escape
   doesn't close the window while typing); a second Escape closes the window.
-- Layout: the search box above the categories, all 11 categories (and Summary) still fit, and the checkbox
-  and its label are readable on the parchment at the bottom left.
+- Layout: the search box above the categories, all 11 categories (and Summary) still fit, and
+  the checkbox and its label are readable on the parchment at the bottom left.
 
 ## Stats window (done, needs in-game testing)
 
