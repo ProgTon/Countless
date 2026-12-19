@@ -100,7 +100,7 @@ right-aligned values). ★ = the first batch. Everything else is planned too, in
 | ★ Items looted (by quality) | `CHAT_MSG_LOOT` (own loot), item link → quality | ✅ | Frequent | Filter to the player's own loot first; 🎮 global strings. |
 | Loot windows opened | `LOOT_OPENED` | ✅ | Moderate | |
 | Need / greed / pass rolls | `START_LOOT_ROLL`, hook `RollOnLoot` | ✅ / 🆕 | Rare | |
-| Items destroyed | `DELETE_ITEM_CONFIRM` | ✅ | Rare | Confirm dialog; 🎮 whether it fires for every delete. |
+| Items destroyed | `hooksecurefunc("DeleteCursorItem")` | ✅ 🎮 | Rare | `DELETE_ITEM_CONFIRM` only opens the dialog (it can be cancelled), so the delete itself is counted. Built in PR #15 (owner, 2026-12-19); 🎮 check 61. |
 | Items used | hook `C_Container.UseContainerItem` | ✅ | Moderate | Includes food, potions, hearthstone. |
 | Lockboxes and containers opened | `CHAT_MSG_OPENING` | ✅ | Rare | |
 | Currency gained | `CHAT_MSG_CURRENCY` | ✅ | Rare | |
