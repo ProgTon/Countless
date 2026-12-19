@@ -128,6 +128,7 @@ for _, m in ipairs(ns.METRICS) do
 end
 ns.METRIC_BY_ID.sessionTime.gameSource = "/played"
 ns.METRIC_BY_ID.honorKills.gameSource = "the game's PvP stats"
+ns.METRIC_BY_ID.deathZones.language = "names" -- zone names in the client's language
 ns.METRIC_BY_ID.levelUps.gameSource = "the character's level" -- Database.lua: ns.SetLevel
 
 -- True if the addon can use the value (not nil, not secret). issecretvalue only exists in
