@@ -7,6 +7,12 @@ local handlers = {}
 
 -- State for differences between events. Starts empty at login and /reload.
 local lastXP, lastXPMax, lastMoney, lastZone, combatStart
+local mounted -- IsMounted() at the last check, so a mount is counted once
+local died -- true from PLAYER_DEAD until the character is alive again (this login only)
+-- True from login or /reload while a counted death is still saved (CountlessCharDB.dead) until
+-- the next PLAYER_DEAD or the character is alive: the game sends PLAYER_DEAD again for that
+-- death when a dead character logs in. Any other PLAYER_DEAD is a new death.
+local deathResent
 
 local function TrackMoney()
   local money = GetMoney()
@@ -33,7 +39,8 @@ local function ResetXP()
 end
 
 -- Counts a zone change when the zone name differs from the last one. The first zone after login
--- or /reload (no last zone yet) isn't a change, but is still marked visited.
+-- or /reload (no last zone yet) isn't a change, but a zone seen for the first time this way
+-- counts as one visit (older versions saved it as 0: those become 1 too).
 local function TrackZone()
   local zone = GetZoneText()
   if not ns.IsReadable(zone) or zone == "" or zone == lastZone then
@@ -41,8 +48,8 @@ local function TrackZone()
   end
   if not lastZone then
     local zones = ns.char.stats.zones
-    if not (zones and zones[zone]) then
-      ns.AddKeyed("zones", zone, 0)
+    if not (zones and (zones[zone] or 0) > 0) then
+      ns.AddKeyed("zones", zone)
     end
   else
     ns.Add("zoneChanges")
@@ -52,21 +59,34 @@ local function TrackZone()
 end
 
 -- Counts entering an instance. CountlessCharDB.instanceID remembers which one the character
--- is in, so a /reload or a login inside it isn't counted again.
+-- is in, so a /reload or a login inside it isn't counted again. Leaving it dead (released to a
+-- graveyard outside) remembers it in CountlessCharDB.leftDeadFrom: going back in is a corpse
+-- run, counted on its own, not a new entry. A loading screen outside while alive (hearthstone,
+-- flight, another instance) forgets it.
 local function TrackInstance()
   local state = CountlessCharDB
   local inInstance, instanceType = IsInInstance()
   if not inInstance or instanceType == "none" then
+    if UnitIsDeadOrGhost("player") then
+      state.leftDeadFrom = state.instanceID or state.leftDeadFrom
+    else
+      state.leftDeadFrom = nil
+    end
     state.instanceID = nil
     return
   end
   local name, _, _, _, _, _, _, instanceID = GetInstanceInfo()
   if instanceID ~= state.instanceID then
     state.instanceID = instanceID
-    ns.Add("instancesEntered")
-    if ns.IsReadable(name) and name ~= "" then
-      ns.AddKeyed("instances", name)
+    if instanceID == state.leftDeadFrom then
+      ns.Add("corpseRuns")
+    else
+      ns.Add("instancesEntered")
+      if ns.IsReadable(name) and name ~= "" then
+        ns.AddKeyed("instances", name)
+      end
     end
+    state.leftDeadFrom = nil
   end
 end
 
@@ -97,6 +117,44 @@ end
 local function TrackAlive()
   if not UnitIsDeadOrGhost("player") then
     CountlessCharDB.dead = nil
+    deathResent = nil
+  end
+end
+
+-- When you play: seconds per day, hour of the day and weekday (local time), for the time
+-- from..to (time() values). Split at every full hour; a flush covers a second or a session,
+-- so this loops once per hour of the span at most.
+local WEEKDAYS = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" }
+local function AddPlayTime(from, to)
+  while from < to do
+    local t = date("*t", from)
+    local stop = math.min(to, from + 3600 - (t.min * 60 + t.sec))
+    local seconds = stop - from
+    ns.AddKeyed("playDays", string.format("%04d-%02d-%02d", t.year, t.month, t.day), seconds)
+    ns.AddKeyed("playHours", string.format("%02d:00", t.hour), seconds)
+    ns.AddKeyed("playWeekdays", WEEKDAYS[t.wday], seconds)
+    from = stop
+  end
+end
+
+-- The login history: one entry per character per day, at the first login that day, with what
+-- later features need to place any date in played time: Countless's own time logged in, the
+-- /played total (filled in when it arrives) and the addon version. Never shown directly.
+local function RecordLogin()
+  local char = ns.char
+  if type(char.history) ~= "table" then
+    char.history = {}
+  end
+  local now = time()
+  local day = date("%Y-%m-%d", now)
+  if not char.history[day] then
+    local version = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata("Countless", "Version")
+    char.history[day] = {
+      time = now,
+      own = type(char.stats.sessionTime) == "number" and char.stats.sessionTime or 0,
+      level = char.level,
+      version = version,
+    }
   end
 end
 
@@ -112,6 +170,7 @@ function ns.FlushSession()
   local counted = session.counted or 0
   if elapsed > counted then
     ns.Add("sessionTime", elapsed - counted)
+    AddPlayTime(session.start + counted, session.start + elapsed)
     session.counted = elapsed
   end
   ns.SetMax("longestSession", elapsed)
@@ -119,6 +178,7 @@ end
 
 function handlers.PLAYER_LOGIN()
   ns.InitCharacter()
+  deathResent = CountlessCharDB.dead or nil
   for event in pairs(handlers) do
     if event ~= "PLAYER_LOGIN" then
       frame:RegisterEvent(event)
@@ -133,9 +193,13 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
   end
   if isInitialLogin then
     ns.Add("logins")
+    RecordLogin()
   elseif isReloadingUi then
     ns.Add("reloads")
+  else
+    ns.Add("loadingScreens")
   end
+  mounted = IsMounted()
   -- Money and XP start from nothing at login and /reload (fresh Lua state); after other
   -- loading screens this catches up on anything PLAYER_MONEY didn't report.
   TrackMoney()
@@ -149,11 +213,14 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
     -- The game's statistics may arrive from the server a little after login.
     C_Timer.After(5, ns.ReadGameStats)
     local game, savedAt = ns.char.game, CountlessCharDB.playedAt
-    if isInitialLogin and RequestTimePlayed then
-      RequestTimePlayed()
-    elseif not playedTotal and type(game) == "table" and game.sessionTime and savedAt
+    if not playedTotal and isReloadingUi and type(game) == "table" and game.sessionTime and savedAt
       and savedAt >= session.start then -- saved during this login, not an earlier one
       playedTotal, playedAt = game.sessionTime, savedAt
+    end
+    -- At login, and after a /reload that came before the answer to the login's request (then
+    -- the /played line prints once more).
+    if not playedTotal and RequestTimePlayed then
+      RequestTimePlayed()
     end
   end
 end
@@ -168,6 +235,11 @@ function handlers.TIME_PLAYED_MSG(total)
   if type(total) == "number" and ns.IsReadable(total) then
     playedTotal, playedAt = total, time()
     UpdatePlayed()
+    -- The /played total at today's first login, for the login history.
+    local entry = type(ns.char.history) == "table" and ns.char.history[date("%Y-%m-%d", playedAt)]
+    if entry and not entry.played then
+      entry.played = math.max(0, total - (playedAt - entry.time))
+    end
   end
 end
 
@@ -204,24 +276,197 @@ end
 
 function handlers.PLAYER_REGEN_ENABLED()
   if combatStart then
+    local duration = GetTime() - combatStart
     ns.Add("fights")
-    ns.Add("combatTime", GetTime() - combatStart)
+    ns.Add("combatTime", duration)
+    ns.SetMax("longestFight", duration)
     combatStart = nil
   end
 end
 
--- Counts a death once. The game also sends PLAYER_DEAD when a dead character logs in or
--- reloads, so CountlessCharDB.dead remembers that this death was counted until the character
--- is alive again.
-function handlers.PLAYER_DEAD()
-  local state = CountlessCharDB
-  if not state.dead then
-    state.dead = true
-    ns.Add("deaths")
+function handlers.LOSS_OF_CONTROL_ADDED(unit)
+  if unit == "player" then
+    ns.Add("lossOfControl")
   end
 end
 
-handlers.PLAYER_ALIVE = TrackAlive
+-- Counts a death once. The game sends PLAYER_DEAD again when a character that died logs in
+-- still dead, so CountlessCharDB.dead saves that this death was counted until the character is
+-- alive again, and the first PLAYER_DEAD after such a login is skipped (deathResent). Every
+-- other PLAYER_DEAD counts, so a death right after a resurrection is never missed, even when
+-- no event said the character was alive again.
+function handlers.PLAYER_DEAD()
+  local state = CountlessCharDB
+  if deathResent then
+    deathResent = nil
+    return
+  end
+  state.dead = true
+  died = true
+  ns.Add("deaths")
+  if IsInInstance() then
+    ns.Add("instanceDeaths")
+  end
+  local zone = GetZoneText()
+  if ns.IsReadable(zone) and zone ~= "" then
+    ns.AddKeyed("deathZones", zone)
+  end
+end
+
+-- Fires when the spirit is released, and when a resurrection is taken before releasing (then
+-- the character isn't a ghost). Also at other times, so only after a death seen this login.
+function handlers.PLAYER_ALIVE()
+  if died then
+    died = nil
+    if UnitIsGhost("player") then
+      ns.Add("spiritReleases")
+    end
+  end
+  TrackAlive()
+end
+
+function handlers.RESURRECT_REQUEST()
+  ns.Add("resurrectOffers")
+end
+
+-- Fires once per equipment slot that changed.
+function handlers.PLAYER_EQUIPMENT_CHANGED()
+  ns.Add("gearChanges")
+end
+
+function handlers.LEARNED_SPELL_IN_SKILL_LINE()
+  ns.Add("spellsLearned")
+end
+
+function handlers.BARBER_SHOP_OPEN()
+  ns.Add("barberVisits")
+end
+
+function handlers.HEARTHSTONE_BOUND()
+  ns.Add("hearthBinds")
+end
+
+function handlers.SCREENSHOT_SUCCEEDED()
+  ns.Add("screenshots")
+end
+
+-- Fires when /camp starts the logout countdown (also if it's then cancelled).
+function handlers.PLAYER_CAMPING()
+  ns.Add("timesCamped")
+end
+
+function handlers.LOOT_OPENED()
+  ns.Add("lootWindows")
+end
+
+function handlers.CHAT_MSG_OPENING()
+  ns.Add("containersOpened")
+end
+
+function handlers.CHAT_MSG_CURRENCY()
+  ns.Add("currencyRewards")
+end
+
+-- Mounting up; a flight path also changes the mount display, but isn't a mount summoned.
+function handlers.PLAYER_MOUNT_DISPLAY_CHANGED()
+  local now = IsMounted()
+  if now and not mounted and not UnitOnTaxi("player") then
+    ns.Add("mountsSummoned")
+  end
+  mounted = now
+end
+
+-- success is 1 for a kill, 0 for a wipe.
+function handlers.ENCOUNTER_END(_, _, _, _, success)
+  ns.Add("bossFights")
+  if success == 1 then
+    ns.Add("bossWins")
+  else
+    ns.Add("bossWipes")
+  end
+end
+
+function handlers.LFG_PROPOSAL_SUCCEEDED()
+  ns.Add("dungeonFinderGroups")
+end
+
+function handlers.LFG_COMPLETION_REWARD()
+  ns.Add("dungeonFinderDone")
+end
+
+function handlers.READY_CHECK()
+  ns.Add("readyChecks")
+end
+
+function handlers.GROUP_JOINED()
+  ns.Add("groupsJoined")
+end
+
+function handlers.PARTY_INVITE_REQUEST()
+  ns.Add("partyInvites")
+end
+
+function handlers.TRADE_SHOW()
+  ns.Add("trades")
+end
+
+-- Counted only; the message is never read or stored.
+function handlers.CHAT_MSG_WHISPER()
+  ns.Add("whispersReceived")
+end
+handlers.CHAT_MSG_BN_WHISPER = handlers.CHAT_MSG_WHISPER
+
+-- Need, greed, disenchant and pass, as the loot roll frame sends them (rollType 1, 2, 3, 0).
+local ROLL_METRIC = { [0] = "rollsPass", [1] = "rollsNeed", [2] = "rollsGreed", [3] = "rollsDisenchant" }
+local function OnRollOnLoot(_, rollType)
+  local id = ROLL_METRIC[rollType]
+  if id then
+    ns.Add(id)
+  end
+end
+
+-- Movement samples, a few a second and only while moving (PLAYER_STARTED_MOVING to
+-- PLAYER_STOPPED_MOVING), never on a flight path. Each sample reads the position and facing
+-- (nil inside instances, where the game blocks them: then it stops until the next start) and
+-- feeds Circles.lua. One C_Timer.After
+-- chain at a time; it ends on the first sample after the player stops.
+local SAMPLE_EVERY = 0.25 -- seconds
+local moving, sampling
+
+local function SampleMovement()
+  if not moving or UnitOnTaxi("player") then
+    sampling = nil
+    return
+  end
+  local y, x, _, mapID = UnitPosition("player")
+  local facing = GetPlayerFacing()
+  if ns.IsReadable(x) and ns.IsReadable(y) and ns.IsReadable(facing) and ns.IsReadable(mapID) then
+    local inARow = ns.CircleSample(x, y, facing, mapID, GetTime())
+    if inARow then
+      ns.Add("circlesRun")
+      ns.SetMax("circlesInARow", inARow)
+    end
+  else
+    -- Hidden here (an instance, or secret): stop until the next PLAYER_STARTED_MOVING.
+    ns.ResetCircle()
+    sampling = nil
+    return
+  end
+  C_Timer.After(SAMPLE_EVERY, SampleMovement)
+end
+
+function handlers.PLAYER_STARTED_MOVING()
+  moving = true
+  if not sampling then
+    sampling = true
+    SampleMovement()
+  end
+end
+
+function handlers.PLAYER_STOPPED_MOVING()
+  moving = nil
+end
+
 handlers.PLAYER_UNGHOST = TrackAlive
 
 function handlers.QUEST_ACCEPTED()
@@ -230,6 +475,10 @@ end
 
 function handlers.QUEST_TURNED_IN()
   ns.Add("questsCompleted")
+end
+
+if RollOnLoot then
+  hooksecurefunc("RollOnLoot", OnRollOnLoot)
 end
 
 frame:RegisterEvent("PLAYER_LOGIN")

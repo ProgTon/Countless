@@ -112,10 +112,126 @@ t.test("/countless opens and closes the window", function()
   t.eq(wow.chat[#wow.chat]:find("open the stats window") ~= nil, true, "help")
 end)
 
+local function rightClick(line)
+  line:GetScript("OnClick")(line, "RightButton")
+end
+
+local function tile(label)
+  for _, t2 in ipairs(ns.GetWindowParts().summary.tiles) do
+    if t2.metric and t2.label:GetText() == label then
+      return t2
+    end
+  end
+end
+
+t.test("the window opens on the summary: tiles and metric counts", function()
+  ns.ToggleWindow()
+  local parts = ns.GetWindowParts()
+  t.eq(parts.summaryButton.selected:IsShown(), true, "summary lit")
+  t.eq(parts.categoryButtons[1].selected:IsShown(), false, "no category lit")
+  t.eq(parts.summary.frame:IsShown(), true, "summary shown")
+  t.eq(parts.scrollFrame:IsShown(), false, "stat rows hidden")
+  t.eq(parts.summary.tagline:GetText(), "How many times did I...?", "tagline")
+  t.eq(tile("Time logged in") ~= nil, true, "a default pick")
+  t.eq(tile("Mounts summoned").value:GetText(), "0", "picks are shown even without a value")
+  local total, own, fromGame = ns.MetricCounts()
+  t.eq(total, #ns.METRICS, "total")
+  t.eq(own + fromGame >= total, true, "every metric is one or the other (or both)")
+  t.eq(parts.summary.countsTitle:GetText(), "Countless in numbers", "counts have a title")
+  local counts = parts.summary.counts
+  t.eq(counts[1].label:GetText(), "Unique stats counted", "renamed")
+  t.eq(counts[1].value:GetText(), ns.FormatNumber(total), "total shown")
+  t.eq(counts[2].value:GetText(), ns.FormatNumber(own), "own shown")
+  t.eq(counts[3].value:GetText(), ns.FormatNumber(fromGame), "from the game shown")
+  wow.tooltip = {}
+  counts[3]:GetScript("OnEnter")(counts[3])
+  t.eq(tooltipHas("add up to more than the total"), true, "count tooltip")
+  local deaths = tile("Deaths")
+  wow.tooltip = {}
+  deaths:GetScript("OnEnter")(deaths)
+  t.eq(tooltipHas("Right-click to remove from the summary"), true, "tile tooltip")
+  deaths:GetScript("OnClick")(deaths, "LeftButton")
+  t.eq(parts.summary.frame:IsShown(), false, "left-click opens the stat's category")
+  t.eq(row("Deaths") ~= nil, true, "Deaths category")
+  click(parts.summaryButton)
+  t.eq(parts.summary.frame:IsShown(), true, "back")
+end)
+
+t.test("right-click adds a stat to the summary and removes it", function()
+  local parts = ns.GetWindowParts()
+  click(parts.categoryButtons[1])
+  local line = row("Logins")
+  wow.tooltip = {}
+  line:GetScript("OnEnter")(line)
+  t.eq(tooltipHas("Right-click to show on the summary"), true, "hint")
+  rightClick(line)
+  t.eq(#ns.SummaryIDs(), 8, "full: 8 defaults, not added")
+  t.eq(wow.chat[#wow.chat]:find("at most 8", 1, true) ~= nil, true, "says why")
+  click(parts.summaryButton)
+  local deaths = tile("Deaths")
+  deaths:GetScript("OnClick")(deaths, "RightButton")
+  t.eq(tile("Deaths"), nil, "removed from the summary")
+  t.eq(#CountlessDB.settings.summary, 7, "saved without it")
+  t.eq(parts.summary.tiles[8].metric, nil, "an empty tile")
+  t.eq(parts.summary.tiles[8].label:GetText():find("Right-click any stat", 1, true) ~= nil, true, "how to add")
+  parts.summary.tiles[8]:GetScript("OnClick")(parts.summary.tiles[8], "RightButton") -- empty: nothing
+  t.eq(#CountlessDB.settings.summary, 7, "unchanged")
+  click(parts.categoryButtons[1])
+  rightClick(row("Logins"))
+  click(parts.summaryButton)
+  t.eq(tile("Logins").value:GetText(), "1", "added, last")
+  for _, id in ipairs(ns.SummaryIDs()) do
+    ns.ToggleSummary(id)
+  end
+  t.eq(#ns.SummaryIDs(), 0, "emptied")
+  ns.RefreshWindow()
+  t.eq(parts.summary.tiles[1].label:GetText():find("Right-click any stat", 1, true) ~= nil, true, "first tile says how")
+  CountlessDB.settings.summary = { "noSuchStat", "logins" }
+  ns.RefreshWindow()
+  t.eq(tile("Logins") ~= nil, true, "unknown IDs skipped")
+  ns.ToggleSummary("deaths")
+  t.eq(CountlessDB.settings.summary[1], "logins", "unknown IDs dropped on change")
+  CountlessDB.settings.summary = nil
+  parts.searchBox:SetText("gold")
+  parts.searchBox:GetScript("OnTextChanged")(parts.searchBox)
+  t.eq(parts.summary.frame:IsShown(), false, "searching shows rows")
+  ns.ClearSearch()
+  ns.RefreshWindow()
+  t.eq(parts.summary.frame:IsShown(), true, "summary again after the search")
+  ns.ToggleWindow()
+end)
+
+t.test("the tooltip shows the share of played time a stat was counted for", function()
+  ns.ToggleWindow()
+  local parts = ns.GetWindowParts()
+  click(parts.categoryButtons[1])
+  local char = ns.char
+  local savedGame = char.game
+  char.game = { sessionTime = (char.stats.sessionTime or 0) * 2 + 7200 }
+  local line = row("Logins")
+  wow.tooltip = {}
+  line:GetScript("OnEnter")(line)
+  t.eq(tooltipHas("% of played time)"), true, "coverage")
+  char.game = savedGame
+  wow.tooltip = {}
+  line:GetScript("OnEnter")(line)
+  t.eq(tooltipHas("of played time"), false, "no /played: no coverage")
+  char.stats.playHours = { ["21:00"] = 3700, ["08:00"] = 65 }
+  click(parts.categoryButtons[11]) -- Time
+  t.eq(value("Hours of the day played"), "2", "how many hours")
+  line = row("Hours of the day played")
+  wow.tooltip = {}
+  line:GetScript("OnEnter")(line)
+  t.eq(tooltipHas("21:00 | 1h 1m"), true, "time per hour, most first")
+  click(parts.summaryButton)
+  ns.ToggleWindow()
+end)
+
 t.test("the first category shows this character's stats", function()
   ns.ToggleWindow()
   local parts = ns.GetWindowParts()
-  t.eq(#parts.categoryButtons, 9, "categories")
+  click(parts.categoryButtons[1])
+  t.eq(#parts.categoryButtons, 11, "categories")
   t.eq(header("Sessions") ~= nil, true, "section header")
   t.eq(row("Logins").toggle:IsShown(), false, "one character: nothing to expand")
   click(row("Logins"))
@@ -142,7 +258,7 @@ t.test("keyed stats: count in the row, top names in the tooltip", function()
   local parts = ns.GetWindowParts()
   game.zone = "Westfall"
   wow.fire("ZONE_CHANGED_NEW_AREA")
-  click(parts.categoryButtons[3]) -- Travel
+  click(parts.categoryButtons[4]) -- Travel
   t.eq(value("Zones visited"), "2", "zones")
   wow.tooltip = {}
   local line = row("Zones visited")
@@ -341,7 +457,7 @@ end)
 t.test("session time is live while the window is open", function()
   local parts = ns.GetWindowParts()
   click(menuButton(KEY)) -- back to this character
-  click(parts.categoryButtons[9]) -- Time
+  click(parts.categoryButtons[11]) -- Time
   wow.clock = wow.clock + 125
   C_Timer.RunPending()
   t.eq(value("Time logged in"), "2m 5s", "updated by the refresh loop")
@@ -386,11 +502,198 @@ t.test("a selected character that disappears falls back to this one", function()
   local rows = characterRows("Logins")
   t.eq(#rows, 2, "a character without details still gets a row")
   t.eq(rows[2].label:GetText(), "Gone", "named by its name")
-  t.eq(rows[2].value:GetText(), "0", "no stats yet")
+  t.eq(rows[2].value:GetText(), "|cff888888--|r", "never counted on it: no value, not 0")
   t.eq(rows[2].viewed, true, "highlighted while viewed")
   CountlessDB.chars["Gone-Forever"] = nil
   ns.RefreshWindow()
   t.eq(parts.picker:GetText():find("Prixzy", 1, true) ~= nil, true, "fallback")
+end)
+
+local function search(text)
+  local box = ns.GetWindowParts().searchBox
+  box:SetText(text)
+  box:GetScript("OnTextChanged")(box, true)
+end
+-- The shown section headers' titles, in order.
+local function headers()
+  local list = {}
+  for _, line in ipairs(ns.GetWindowParts().lines) do
+    if line:IsShown() and not line.metric and line.bannerMiddle:IsShown() then
+      list[#list + 1] = line.title:GetText()
+    end
+  end
+  return table.concat(list, " | ")
+end
+
+t.test("search shows matching stats from every category", function()
+  local parts = ns.GetWindowParts()
+  click(parts.categoryButtons[1])
+  search("  GOLD ")
+  t.eq(value("Gold earned") ~= nil, true, "a stat name matches, case and spaces ignored")
+  t.eq(value("Gold looted") ~= nil, true, "in another section too")
+  t.eq(value("Logins"), nil, "the category's other stats are hidden")
+  t.eq(header("Wealth: Gold") ~= nil, true, "headers name the category")
+  t.eq(parts.categoryButtons[1].selected:IsShown(), false, "no category lit while searching")
+
+  search("deaths in")
+  t.eq(headers(), "Deaths: Deaths", "one section")
+  t.eq(value("Deaths in instances") ~= nil, true, "found")
+
+  search("combat")
+  t.eq(value("Critters killed") ~= nil, true, "a category name shows all its stats")
+  t.eq(value("Fights") ~= nil, true, "every section of it")
+
+  search("kills")
+  t.eq(value("Total kills") ~= nil, true, "stat names")
+  t.eq(value("Different bosses killed"), nil, "no match: hidden")
+  t.eq(headers(), "Combat: Kills | Combat: PvP", "a section name match, and Honorable kills")
+
+  search("%(|r[")
+  t.eq(parts.lines[1].title:GetText(), "|cff888888No stats match|r", "pattern characters are plain text")
+  search("-")
+  t.eq(value("5-player dungeons entered") ~= nil, true, "a dash matches literally")
+  search("zzz")
+  t.eq(headers(), "", "no sections")
+  t.eq(parts.lines[1].title:GetText(), "|cff888888No stats match|r", "says so")
+  t.eq(parts.lines[2]:IsShown(), false, "nothing else")
+
+  search("gold")
+  click(parts.categoryButtons[1])
+  t.eq(parts.searchBox:GetText(), "", "clicking a category clears the search")
+  t.eq(value("Logins") ~= nil, true, "and shows the category")
+  t.eq(value("Gold earned"), nil, "not the results")
+  t.eq(parts.categoryButtons[1].selected:IsShown(), true, "lit again")
+
+  search("")
+  t.eq(value("Logins") ~= nil, true, "an empty search shows the category")
+end)
+
+t.test("hiding stats with no value keeps zeros", function()
+  local parts = ns.GetWindowParts()
+  CountlessDB.settings.hideEmpty = false
+  click(parts.categoryButtons[1])
+  t.eq(parts.hideEmptyCheck:GetChecked(), false, "unchecked by default")
+  t.eq(value("UI reloads"), "0", "a zero")
+  click(parts.categoryButtons[2]) -- Wealth: the game's income statistics aren't read
+  t.eq(value("Total gold acquired"), "|cff888888--|r", "shown while unchecked")
+
+  parts.hideEmptyCheck:SetChecked(true)
+  click(parts.hideEmptyCheck)
+  t.eq(CountlessDB.settings.hideEmpty, true, "saved")
+  t.eq(value("Total gold acquired"), nil, "-- is hidden")
+  click(parts.categoryButtons[1])
+  t.eq(value("UI reloads"), "0", "0 still shows")
+  t.eq(value("Logins"), "1", "values show")
+  t.eq(row("Logins").stripe:IsShown(), true, "striped")
+
+  click(parts.categoryButtons[9]) -- Consumables: all from the game, none read
+  t.eq(headers(), "", "an empty section loses its banner")
+  t.eq(parts.lines[1].title:GetText(), "|cff888888No stats with a value yet|r", "says so")
+
+  search("kill")
+  t.eq(value("Total kills"), nil, "search hides them too")
+  t.eq(value("Killing blows"), nil, "all of them")
+  t.eq(parts.lines[1].title:GetText(), "|cff888888No matching stats have a value yet|r", "nothing left")
+
+  search("")
+  click(parts.categoryButtons[2])
+  parts.hideEmptyCheck:SetChecked(false)
+  click(parts.hideEmptyCheck)
+  t.eq(CountlessDB.settings.hideEmpty, false, "saved off")
+  t.eq(value("Total gold acquired"), "|cff888888--|r", "shown again")
+end)
+
+t.test("hiding empty stats in per-character rows", function()
+  local parts = ns.GetWindowParts()
+  CountlessDB.chars["Player-9-0000000F"] = {
+    name = "Late Comer",
+    realm = "Forever",
+    class = "WARRIOR",
+    stats = {},
+    since = {}, -- hasn't logged in since these stats were added
+  }
+  click(parts.categoryButtons[1])
+  if #characterRows("Logins") == 0 then
+    click(row("Logins"))
+  end
+  local rows = characterRows("Logins")
+  local last = rows[#rows]
+  t.eq(last.charKey, "Player-9-0000000F", "no value sorts last")
+  t.eq(last.value:GetText(), "|cff888888--|r", "shown as --")
+  wow.tooltip = {}
+  last:GetScript("OnEnter")(last)
+  t.eq(tooltipHas("not counted yet"), true, "the tooltip says why")
+  local before = #rows
+  CountlessDB.settings.hideEmpty = true
+  ns.RefreshWindow()
+  rows = characterRows("Logins")
+  t.eq(#rows, before - 1, "hidden with the toggle")
+  t.eq(rows[#rows].value:GetText() ~= "|cff888888--|r", true, "counted ones stay")
+  CountlessDB.settings.hideEmpty = false
+  CountlessDB.chars["Player-9-0000000F"] = nil
+  ns.RefreshWindow()
+end)
+
+t.test("clicking a category starts it at the top", function()
+  local parts = ns.GetWindowParts()
+  local scroll
+  parts.scrollFrame.SetVerticalScroll = function(_, v)
+    scroll = v
+  end
+  click(parts.categoryButtons[2])
+  t.eq(scroll, 0, "scrolled to the top")
+  parts.scrollFrame.SetVerticalScroll = nil
+end)
+
+t.test("the category list never reaches the checkbox: extra categories scroll", function()
+  local parts = ns.GetWindowParts()
+  t.eq(ns.CategoryScrollRange(#parts.categoryButtons), 0, "today's categories all fit")
+  t.eq(parts.categoryList.range, 0, "so the list doesn't scroll")
+  t.eq(ns.CategoryScrollRange(12), 0, "12 fit")
+  t.eq(ns.CategoryScrollRange(14) > 0, true, "14 scroll instead of overlapping")
+  t.eq(ns.CategoryScrollRange(30), ns.CategoryScrollRange(29) + 26, "a row further per category")
+end)
+
+t.test("a long character menu has a maximum height and scrolls", function()
+  local parts = ns.GetWindowParts()
+  for i = 1, 25 do
+    CountlessDB.chars[string.format("Player-1-ALT%02d", i)] = {
+      name = string.format("Alt%02d Test", i),
+      realm = "Forever",
+      ruleset = "Normal",
+      class = "MAGE",
+      stats = {},
+    }
+  end
+  parts.menu:Hide()
+  click(parts.picker)
+  local shown = menuList()
+  t.eq(#shown, 16, "16 rows at most")
+  t.eq(parts.menu.up:IsShown(), false, "nothing above")
+  t.eq(parts.menu.down:IsShown(), true, "more below")
+  local wheel = parts.menu:GetScript("OnMouseWheel")
+  wheel(parts.menu, -1)
+  t.eq(menuList()[1] ~= shown[1], true, "the wheel scrolls")
+  t.eq(parts.menu.up:IsShown(), true, "now something above")
+  for _ = 1, 20 do
+    wheel(parts.menu, -1)
+  end
+  local list = menuList()
+  t.eq(#list, 16, "still 16 rows")
+  t.eq(list[#list], false, "All characters is reachable at the end")
+  t.eq(parts.menu.down:IsShown(), false, "nothing more below")
+  click(menuButton("Player-1-ALT25"))
+  t.eq(parts.menu:IsShown(), false, "picked")
+  click(parts.picker)
+  t.eq(menuButton("Player-1-ALT25") ~= nil, true, "reopens with the viewed character in sight")
+  click(parts.menu.up)
+  t.eq(parts.menu.down:IsShown(), true, "the arrow scrolls back up")
+  t.eq(menuButton("Player-1-ALT25"), nil, "and the last rows are out of sight")
+  parts.menu:Hide()
+  for i = 1, 25 do
+    CountlessDB.chars[string.format("Player-1-ALT%02d", i)] = nil
+  end
+  ns.RefreshWindow() -- the viewed character is gone: back to this one
 end)
 
 t.test("moving the window saves its position", function()

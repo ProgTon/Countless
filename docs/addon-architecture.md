@@ -11,8 +11,9 @@ Counts everything your character does, from jumps to /roll results.
 | `GameStats.lua` | The game's own statistics (`ns.ReadGameStats`, `ns.ParseStatistic`): reads `GetStatistic` for every metric with a `game` ID, plus every "<Boss> kills (<Instance>)" statistic, into the character's `game` table. |
 | `UI.lua` | Formatting (`ns.FormatCoins`, `ns.FormatNumber`, `ns.FormatDuration`, `ns.FormatDate`, `ns.ClassColored`) and frame helpers (`ns.CreateButton`, ...). |
 | `Core.lua` | Event frame, `ADDON_LOADED`, `/countless` command. |
-| `Tracker.lua` | Counting: one event frame, one handler per game event. |
-| `Window.lua` | The stats window (`ns.ToggleWindow`), styled like the game's Achievements > Statistics window: character picker and Remove button on top, categories on the left, scrolling rows of stats on the right, tooltips with top names and "Counted since". Clicking a stat row expands it into one row per character (in every view, the viewed character highlighted). Built on first open. |
+| `Circles.lua` | Circles run (`ns.CircleSample`, `ns.ResetCircle`, thresholds in `ns.CIRCLE`): spots a full circle from position and facing samples. Pure logic, no WoW API; fed by `Tracker.lua`. |
+| `Tracker.lua` | Counting: one event frame, one handler per game event. Also the movement samples (`SampleMovement`). |
+| `Window.lua` | The stats window (`ns.ToggleWindow`), styled like the game's Achievements > Statistics window: character picker and Remove button on top, a Summary page first, laid out unlike the other pages (the tagline, 8 large tiles in two columns for the stats the player picks by right-clicking a stat row, saved in `CountlessDB.settings.summary`, and, under the heading "Countless in numbers", three boxes counting the stats: unique stats counted, counted by Countless, from the game; `ns.SummaryIDs`, `ns.ToggleSummary`, `ns.MetricCounts`; a tile opens its stat's category on click, right-click removes it; searching shows the usual rows), categories on the left, scrolling rows of stats on the right, tooltips with top names and "Counted since". A search box above the categories and a "Hide stats with no value" checkbox below them (see "Search and empty stats"). Clicking a stat row expands it into one row per character (in every view, the viewed character highlighted). Built on first open. |
 | `Broker.lua` | Minimap button and LibDataBroker data source (Titan Panel). Needs `libs/`. |
 
 All addon state lives in the shared namespace `ns` (the second value of `...`).
@@ -29,7 +30,8 @@ uploaded by hand. Change the icon by editing the script and rerunning it, not by
 ## SavedVariables
 
 - `CountlessDB` (account): `schemaVersion`, `settings.debugMode`, `settings.minimap` (LibDBIcon),
-  `settings.window` (window position: `point`, `relativePoint`, `x`, `y`),
+  `settings.window` (window position: `point`, `relativePoint`, `x`, `y`), `settings.hideEmpty`
+  (the window hides stats with no value),
   `chars[player GUID] = { guid, name, realm, ruleset, class, level, stats, since }`. `name` is the
   first name and surname ("First Last": on Forever, `UnitName("player")` returns the surname
   where Retail returns a realm), `realm` is `GetRealmName()`. Keyed by `UnitGUID("player")`,
@@ -44,12 +46,15 @@ uploaded by hand. Change the icon by editing the script and rerunning it, not by
   live here so the window can show any character or all of them. `stats[id]` is a number, or
   `{ [name] = count }` for "keyed" metrics (zones, instances). `game[id]`: the game's own statistic for the metric (same shapes), read by `GameStats.lua`; `game.sessionTime` is the /played total (`Tracker.lua`); `game.levelUps` is level − 1 (`ns.SetLevel` in `Database.lua`: every Forever character starts at level 1, no boosts), set at login for every saved character with a level and on level-up. `since[id]` is when the
   character started counting that metric (`time()`), set at login for every metric without one,
-  so a metric added in a later version shows how far back its count goes (`ns.GetSince`).
+  so a metric added in a later version shows how far back its count goes (`ns.GetSince`). `sinceTime[id]` is Countless's own time logged in (`stats.sessionTime`) at that moment; the tooltip shows the stat's **coverage**, the time counted since then over the /played total ("50% of played time", `ns.GetCoverage`; all characters: summed over those with both). Stats that started with time logged in get 0; ones added later, before `sinceTime` existed, show no coverage.
 - `CountlessCharDB` (character): `schemaVersion`, and tracking state that is never shown:
   `session = { start, counted }` (session time across `/reload`), `instanceID` (the instance
-  the character is in, so a `/reload` or login inside it isn't a new entry), `playedAt` (when
+  the character is in, so a `/reload` or login inside it isn't a new entry), `leftDeadFrom` (the
+  instance the character left dead, released to a graveyard outside: going back in is a corpse
+  run, not an entry; forgotten at a loading screen outside while alive), `playedAt` (when
   `game.sessionTime` was last brought up to date, so a `/reload` carries it on), `dead` (this death
-  is counted; the game sends `PLAYER_DEAD` again on a login or `/reload` while dead).
+  is counted and the character hasn't been seen alive since; the game sends `PLAYER_DEAD` again
+  when a character logs in as an unreleased corpse, in game check 28).
 
 Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the layout changes.
 
@@ -59,8 +64,10 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 |---|---|---|
 | `ADDON_LOADED` | `Core.lua` | Load SavedVariables. |
 | `PLAYER_LOGIN` | `Tracker.lua` | Set up this character's entry, then register the events below. |
-| `PLAYER_ENTERING_WORLD` | `Tracker.lua` | Logins, reloads, session start, money and zone after a loading screen, instances entered. |
+| `PLAYER_ENTERING_WORLD` | `Tracker.lua` | Logins, reloads, session start, money and zone after a loading screen, instances entered and corpse runs back in. The first zone after a login or `/reload` counts as a visit if it has none yet. |
 | `PLAYER_LOGOUT` | `Tracker.lua` | Add the session time (also fires on `/reload`), read the game's statistics. |
+| `ns.FlushSession` (logout, `/reload`, every window refresh) | `Tracker.lua` | Time played per day, hour of the day and weekday (local time, split at full hours: `playDays`, `playHours`, `playWeekdays`). |
+| First `PLAYER_ENTERING_WORLD` of a day, `TIME_PLAYED_MSG` | `Tracker.lua` | The login history (`char.history`, one entry per day: own time logged in, /played, level, version), for later features that need any date placed in played time. |
 | `RequestTimePlayed` at login, `TIME_PLAYED_MSG` | `Tracker.lua` | The character's /played total, for "Time logged in" (below). |
 | 5 s after login / `/reload` | `Tracker.lua` | Read the game's statistics (the server may send them a little after login). |
 | `PLAYER_LEVEL_UP` | `Tracker.lua` | Level-ups, and the saved level (lifetime level-ups). |
@@ -68,9 +75,34 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 | `PLAYER_MONEY` | `Tracker.lua` | Gold earned, spent, most owned (`GetMoney` difference). |
 | `ZONE_CHANGED_NEW_AREA` | `Tracker.lua` | Zone changes, zones visited (`GetZoneText`). |
 | `PLAYER_REGEN_DISABLED` / `_ENABLED` | `Tracker.lua` | Fights, time in combat. |
-| `PLAYER_DEAD` | `Tracker.lua` | Deaths, once per death (`CountlessCharDB.dead`). |
-| `PLAYER_ALIVE`, `PLAYER_UNGHOST` | `Tracker.lua` | Alive again: the next `PLAYER_DEAD` is a new death. |
+| `PLAYER_DEAD` | `Tracker.lua` | Deaths. Only the first `PLAYER_DEAD` after a login or `/reload` with `CountlessCharDB.dead` saved is skipped (the game resending that death); every other one counts, so a death right after a resurrection is counted even without an "alive" event. |
+| `PLAYER_ALIVE`, `PLAYER_UNGHOST` | `Tracker.lua` | Alive again: clears `CountlessCharDB.dead`, and the skip above. |
 | `QUEST_ACCEPTED`, `QUEST_TURNED_IN` | `Tracker.lua` | Quests accepted and completed. |
+| `PLAYER_STARTED_MOVING` / `_STOPPED_MOVING` | `Tracker.lua` | Movement samples, below. |
+
+## Movement samples (Circles run)
+
+From `PLAYER_STARTED_MOVING` until the first sample after `PLAYER_STOPPED_MOVING`, a
+`C_Timer.After` chain reads `UnitPosition("player")` and `GetPlayerFacing()` every 0.25 s (one
+chain at a time; none on a flight path) and passes them to `ns.CircleSample`. Nothing runs while
+standing still, and a sample creates no tables. Unreadable values (nil inside instances, or
+secret) forget the circle being run and end the chain until the next `PLAYER_STARTED_MOVING`,
+so inside an instance it costs one read per start. A circle: the facing has turned a net 360° on samples
+where the character moved at least 0.5 yards, it stayed within 30 yards of where the circle
+started, is back within 10 yards of that spot, and took at most 30 seconds. A gap of over 2 s
+between samples or a new map ID starts over and ends the streak. Stats: `circlesRun` (sum) and
+`circlesInARow` (max). Batch F (distance, steps) is meant to use the same samples.
+| `PLAYER_ENTERING_WORLD` (neither flag) | `Tracker.lua` | Loading screens. |
+| `PLAYER_EQUIPMENT_CHANGED`, `LEARNED_SPELL_IN_SKILL_LINE`, `BARBER_SHOP_OPEN`, `HEARTHSTONE_BOUND`, `SCREENSHOT_SUCCEEDED`, `PLAYER_CAMPING` | `Tracker.lua` | Character counters, one per event. |
+| `LOOT_OPENED`, `CHAT_MSG_OPENING`, `CHAT_MSG_CURRENCY` | `Tracker.lua` | Loot windows, things opened, currency rewards (messages counted, not read). |
+| `hooksecurefunc("RollOnLoot")` | `Tracker.lua` | Need, greed, disenchant and pass (rollType 1, 2, 3, 0). |
+| `PLAYER_MOUNT_DISPLAY_CHANGED` + `IsMounted`, `UnitOnTaxi` | `Tracker.lua` | Mounts summoned (not mounted → mounted, not on a flight path). |
+| `LOSS_OF_CONTROL_ADDED` (unit `"player"`) | `Tracker.lua` | Times crowd-controlled. |
+| `PLAYER_DEAD`, `PLAYER_ALIVE` + `UnitIsGhost`, `RESURRECT_REQUEST` | `Tracker.lua` | Deaths in instances and per zone, spirit releases (only after a death seen this login), resurrections offered. |
+| `ENCOUNTER_END` | `Tracker.lua` | Boss fights, won (`success == 1`) or lost. |
+| `LFG_PROPOSAL_SUCCEEDED`, `LFG_COMPLETION_REWARD`, `READY_CHECK` | `Tracker.lua` | Dungeon finder groups and completions, ready checks. |
+| `GROUP_JOINED`, `PARTY_INVITE_REQUEST`, `TRADE_SHOW`, `CHAT_MSG_WHISPER`, `CHAT_MSG_BN_WHISPER` | `Tracker.lua` | Groups, invites, trade windows, whispers received (counted, never read or stored). |
+| `GetPVPLifetimeStats` | `GameStats.lua` | Honorable kills (the game's lifetime number), read with the statistics. |
 
 ## Time played
 
@@ -116,7 +148,35 @@ Values that can be secret on Forever (money, XP, zone and instance names) go thr
 
 `CountlessDB`, `CountlessCharDB`, `SLASH_COUNTLESS1`, `SLASH_COUNTLESS2`. Listed in `.luacheckrc`.
 Named frames (globals made by `CreateFrame`): `CountlessWindow` (in `UISpecialFrames`, so
-Escape closes it) and `CountlessWindowScrollFrame` (older scroll templates need a name).
+Escape closes it), `CountlessWindowScrollFrame` (older scroll templates need a name) and
+`CountlessWindowSearchBox` (likewise for the search box template).
+
+## Search and empty stats
+
+**No value** (`ns.HasValue`): the stat shows `--`. That is a game-only statistic the game has
+no value for, or a stat Countless hasn't started counting for the character (no `since`
+entry: it hasn't logged in since the stat was added; for all characters, none has). A stat
+Countless counts and that never happened shows 0, which is a value.
+
+The search box (`SearchBoxTemplate` if `DoesTemplateExist` knows it, else a plain `EditBox`
+with its own "Search" hint) matches its text, lowercased and trimmed, as plain text against
+stat, section and category names. A section or category match shows all its stats. While
+it has text, the right side shows the matches from every category under "Category: Section"
+banners and no category button is lit. Clicking a category clears it. The text isn't saved.
+
+"Hide stats with no value" (`settings.hideEmpty`, off by default) hides those rows, and the
+per-character rows without a value under an expanded stat. A section with nothing left
+loses its banner. With no rows at all, one grey line says why ("No stats match", "No
+matching stats have a value yet", "No stats with a value yet").
+
+## Category list and character menu
+
+The category buttons sit in a clipping `ScrollFrame` between the search box and the checkbox
+(`ns.CategoryScrollRange`): when more categories than fit are added, the list scrolls with the
+mouse wheel and never covers the checkbox. Clicking a category also scrolls the stats to the
+top. The character menu shows at most 16 rows; longer menus scroll with the mouse wheel or the
+arrows at its right (the game's scroll-bar arrow art by path), and it opens scrolled so the
+viewed character is in sight.
 
 ## Window refresh
 
@@ -128,10 +188,19 @@ current. Each redraw first adds the session time so far (`ns.FlushSession`). Not
 ## Known issues
 
 - Every login prints the /played line in chat (the answer to Countless's request).
+- A `/reload` before that answer arrives asks again, so the line prints once more.
+- After a `/reload` as an unreleased corpse, if the character is resurrected and no event says
+  so, the next death isn't counted (the first `PLAYER_DEAD` after that reload is taken for the
+  game resending the old one).
+- A corpse run is recognised by the instance's ID, which is the same for every run of that
+  dungeon: dying, releasing, being resurrected by the spirit healer and coming back much later
+  without any loading screen in between still counts as a corpse run.
 - Session time is added at logout and `/reload`. After a crash, the time since the last of
   those is lost.
 - A `/reload` during combat loses that fight (its start time is gone).
 - XP that crosses more than one level in one update is undercounted.
+- Circles run counts nothing where the game hides position or facing (inside instances; not yet
+  checked in game whether Forever hides them anywhere else: check 7).
 - Zone and instance names are in the client's language; switching language starts new entries.
 - Boss kills are found by their English statistic names ("<Boss> kills (<Instance>)"); other
   client languages get no boss list.

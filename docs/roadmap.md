@@ -17,8 +17,12 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-15 | **Name: Countless.** Free on CurseForge and GitHub. Slash commands `/countless` and `/cl`. |
 | 2026-12-17 | **Tagline: "How many times did I...?"** Countless is the fun counter of everything your characters do, not a "lifetime stats" analytics tool (that's Forever Stats on CurseForge). README and `.toc` notes: "How many times did I...? Counts everything your characters do, from jumps to rolls of 1 and 100." Name stays Countless for now; StatNerd is the fallback. So `/roll` results (batch A) count every roll and how many times you rolled 1 and 100 (of 1-100), not only 77s. |
 | 2026-12-17 | **`/roll` stats** (batch A; owner's request, plan approved): **nothing is ignored.** Saved per range: how many times each number came up (`rolls["1-100"][77] = 5`); ranges wider than 1,000 keep count, total, highest, lowest, top and bottom hits instead. Every other number is worked out when the window opens. New **Rolls** category: *Rolls (1-100)*: rolls, average, 1s, 100s, 77s, and a Results row that opens to all 100 numbers. *Other ranges*: one row per range used (`/roll 1000`, `/roll 100-100`, ...), opening to top/bottom hits, highest, lowest, average. Luck stats only count 1-100; one-number ranges never count as luck. *Loot rolls*, apart from manual rolls: need, greed and disenchant counts, their 1s and 100s, rolls won; per roll type and number, rolled and won (`loot.need[87] = {rolled, won}`), shown in groups of ten ("Need rolls won when rolled 1-10: 1 of 4"). *All rolls*: grand total. Manual rolls from the system roll message, loot rolls and winners from `C_LootHistory` (`GetSortedInfoForDrop`, `LOOT_HISTORY_UPDATE_DROP`; behaviour 🎮). |
+| 2026-12-17 | **Loot roll choices under Loot as well as Rolls** (owner): the Loot category counts need, greed and disenchant choices (`RollOnLoot`, batch B) even though the Rolls category (batch A) also counts loot rolls with their numbers and wins. **Passes only under Loot**, never in Rolls. |
 | 2026-12-18 | **Say what works in which client language**, in the addon description (README, CurseForge) and in game (the stat's tooltip), owner's request. Stats that match English names (boss kills, transport docks) say "English client only"; stats that store names (zones, instances) say the names are in the client's language. Stats read from the game's own strings (`GlobalStrings`) work in every language and need no note. |
 | 2026-12-18 | **A summary (welcome) page in the window** (owner): the first thing the window shows. Step 1: highlights, the player picks up to 8 of the existing stats to show there, and how many metrics Countless has (total, counted by Countless, from WoW's own statistics). Step 2, a later release: the player's own metrics made from available stats, e.g. "Stat A divided by Stat B" (jumps per yard travelled). See "Summary page" under Next. |
+| 2026-12-19 | **Save raw facts when they happen** (owner): anything not saved at the time can't be rebuilt later, so Countless saves the inputs, not only what today's features need (cheaply, bounded). First: a per-character **login history** and **when you play** (PR #23). New stats should save the details they can cheaply catch (e.g. level and subzone with each death). |
+| 2026-12-19 | **Coverage in every stat's tooltip** (owner): the share of the character's /played time a stat has been counted for, "counted since 2026-12-16 (50% of played time)". A stat starts counting at the character's first login with a version that has it (`since`); `sinceTime` saves Countless's own time logged in at that moment. Stats added before `sinceTime` existed show none (fine: not released yet). PR #23. |
+| 2026-12-19 | **Summary page look** (owner): unlike the other pages: tagline, 8 large tiles, three count boxes under "Countless in numbers"; the total is "Unique stats counted" (fits the name). Built as PR #22. |
 | 2026-12-15 | **Performance comes first.** A metric is only added if it can be tracked cheaply: events over polling, little work in frequent events, aggregated counts instead of logs, bounded SavedVariables. |
 | 2026-12-15 | **Minimap button and Titan Panel support** from the start (kit `--minimap` extra). |
 | 2026-12-15 | **Stats per character and in total.** Every character's stats are stored in the account-wide `CountlessDB` (per-character SavedVariables only load for the logged-in character). The window shows this character, any other character, or all characters: counters summed, records the highest with the character's name, sets merged. A character can be removed from the list. |
@@ -31,6 +35,9 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-16 | **Characters are saved by GUID, and shown by first name + surname and realm**: characters with the same first name overwrote each other. GUID so a recreated character with a deleted one's name starts fresh. Old entries go to the first character with that first name to log in; already mixed stats can't be split. |
 | 2026-12-16 | **Time logged in comes from /played** where the character has logged in since: asked once per login (the /played line shows in chat; muting it broke a typed /played in game), shown like a game statistic with Countless's own count in the tooltip. |
 | 2026-12-16 | **Track everything Countless can track cheaply, even when other addons already track it** (owner: "we should track everything, even if other addons also track it"). Every metric in `docs/metrics-catalogue.md` is planned, not just the ★ batch, in batches A–F (order approved by the owner the same day); distance travelled included (Azeroth Odometer is no reason to skip it). Performance still comes first: a metric that can only be counted on very frequent events or by polling waits until a cheap way is found. |
+| 2026-12-17 | **Search and "Hide stats with no value" in the window, before the first release.** Search matches stat, section and category names across all categories. The toggle hides only `--` (no value yet), never 0: "Deaths: 0 is still interesting" (owner). A stat Countless hasn't started counting on a character shows `--`, not 0. Toggle off by default, saved. |
+| 2026-12-17 | **Review fixes** (owner, after a two-pass review): corpse runs back into an instance are their own stat ("Corpse runs back in"), not an instance entered; the zone you log in to starts at 1 visit; the character menu has a maximum height and scrolls; the category list scrolls instead of reaching the checkbox. To test in game first: whether "Things opened" counts other players' openings (if so, only the player's own count; herbs and ore may count), whether gear changes and groups joined go up on login or `/reload`, and how a stun plus a silence count. |
+| 2026-12-18 | **Circles run** (owner's request, plan approved): counts running in circles, and the most circles in a row (a record). One circle = a net 360° turn of the facing, on samples where the character moved, within 30 yards of where the circle started, back within 10 yards of that spot, in 30 seconds or less. Turning on the spot and strafing don't count. Samples `UnitPosition` and `GetPlayerFacing` 4 times a second, only between `PLAYER_STARTED_MOVING` and `_STOPPED_MOVING`, not on a flight path. Built ahead of batch F; batch F's distance and steps reuse the same samples. Travel → Movement. Needs check 7: the ForeverAPI probe got `nil` for both with the "Map" restriction on, possibly inside an instance. |
 | 2026-12-15 | **Icon: an open ledger with a bar chart and a quill**, painted like the game's icons (`tools/icon/draw_icon.py`). Needs in game: the TGA loads, and the AddOns list shows `## IconTexture`. CurseForge image to upload: `docs/images/icon-curseforge.png`. |
 
 ## Open questions
@@ -44,13 +51,17 @@ ive rolled 77. The more metrics, the better."
    character, including kills and killing blows that addons can't count, and lifetime numbers
    from before Countless was installed (`docs/game-statistics.md`). Decided: shown in the
    window, see decisions (2026-12-15).
+6. **Own counts for ★ Gold looted and Flight paths taken?** Both show only the game's lifetime
+   statistic now (`GameStats.lua`, IDs 333 and 349); no batch counts them in Countless itself
+   (the catalogue's way: checks 3 and 8). Enough as they are, or add to batch A?
 
 ## Next
 
-1. In game: the checks under "Needs in-game verification" in `docs/metrics-catalogue.md`.
-   Copy-paste commands for each are in `docs/in-game-checks.md`. The build and the Statistics
-   tab are done; next the damage meter. Also check that the first-step metrics count right, and
-   the window (below).
+1. In game: the checks under "Needs in-game verification" in `docs/metrics-catalogue.md`
+   (2–9 are still open: jumps, message formats, hearthstone, damage meter, position, flights,
+   emotes) and the open feature checks in `docs/in-game-checks.md`. They are run with the kit's
+   dev-only KitProbe addon (`/probe`, kit PR #25); its list doesn't have checks 3, 8 and PR #23's
+   yet. Results go back into `docs/in-game-checks.md`.
 2. Check the game's statistics in Countless (below).
 3. The rest of the catalogue, in the batches below, in this order (approved by the owner,
    2026-12-16). 🎮 = needs an in-game check before it's built.
@@ -58,12 +69,29 @@ ive rolled 77. The more metrics, the better."
 ### Batch A: rest of the ★ batch (waits on checks)
 
 Jumps 🎮 (check 2), items looted by quality 🎮 (check 3), profession skill-ups, damage done,
-healing and absorbs, damage taken and avoidable damage taken 🎮 (check 6), `/roll` results with
-rolls of 77 and highest/lowest 🎮 (checks 3, 4), emotes per emote.
+healing and absorbs, damage taken and avoidable damage taken 🎮 (check 6), `/roll` results as
+decided 2026-12-17 (every number per range, 1s and 100s, loot rolls and wins) 🎮 (checks 3, 4),
+emotes per emote.
 
-### Batch B: rare-event counters (no checks needed)
+### Batch B: rare-event counters (built, needs in-game testing)
 
-One event each, rare, plain counters. Can be built now, in parallel with the checks.
+One event each, rare, plain counters. Built on `feat/rare-event-counters`, except currency
+gained (counted as currency reward messages) and groups left (not counted: leaving isn't
+interesting on its own). Unverified in game:
+
+- `PLAYER_EQUIPMENT_CHANGED` fires once per slot changed, not for every slot at login.
+- `CHAT_MSG_OPENING` is only the player's own opening (not other players').
+- `PLAYER_MOUNT_DISPLAY_CHANGED`: taking a flight path isn't counted as a mount
+  (`UnitOnTaxi` already true when it fires).
+- `PLAYER_ALIVE` fires on releasing the spirit with `UnitIsGhost("player")` already true.
+- `RollOnLoot` rollType values 0 pass, 1 need, 2 greed, 3 disenchant; a bind-on-pickup roll
+  cancelled at the confirmation still counts.
+- Need, greed and disenchant are also counted in batch A's Rolls category (decisions,
+  2026-12-17); passes are only counted here.
+- `PLAYER_CAMPING` counts a `/camp` that is cancelled; the window shows the game's "Times
+  camped" anyway.
+- `GetPVPLifetimeStats()` returns honorable kills out of combat (not secret).
+- The left column fits the 11 categories.
 
 - Character: loading screens, gear changes, spells learned, barber shop visits, hearthstone
   bound, screenshots.
@@ -80,7 +108,8 @@ One event each, rare, plain counters. Can be built now, in parallel with the che
 Start/stop timers and money diffs around rare events.
 
 - Time: per level, on flights, dead, AFK, resting, in instances, mounted (from
-  `PLAYER_MOUNT_DISPLAY_CHANGED`, not movement events).
+  `PLAYER_MOUNT_DISPLAY_CHANGED`, not movement events: all time on a mount, standing or moving;
+  batch E's "moving while mounted" is the moving part only).
 - Wealth: gold from/spent at vendors, on repairs (🆕 hook), on flights (🆕), from quests, from
   mail and the auction house, traded; average gold per day.
 - Deaths: times durability was lost.
@@ -130,8 +159,9 @@ check.
 
 ### Batch F: distance travelled, by how, and steps
 
-`UnitPosition` sampled with `C_Timer` only while moving. Each sample's distance goes to the
-total and to one way of travelling (owner, 2026-12-18), checked in this order:
+`UnitPosition` sampled with `C_Timer` only while moving: the samples Circles run already takes
+(`SampleMovement` in `Tracker.lua`, added 2026-12-18), so distance adds to them, not a second
+timer. Each sample's distance goes to the total and to one way of travelling (owner, 2026-12-18), checked in this order:
 
 - **Flight paths:** `UnitOnTaxi("player")`.
 - **Boats, zeppelins and the tram:** no API says "on a transport"; best guess is the position
@@ -163,6 +193,42 @@ A "Summary" entry at the top of the category list, selected when the window open
   divided by Stat B" ("Jumps per yard travelled"), computed when shown, never stored as
   counts. Saved as definitions in `CountlessDB.settings`.
 
+Step 1 is built (PR #22, needs in-game testing): tiles, right-click a stat to add it,
+right-click a tile to remove it, click a tile to open its category.
+
+### Coverage, login history and when you play (owner, 2026-12-19)
+
+Built in PR #23 (needs in-game testing):
+
+- **Coverage** in every stat's tooltip (see decisions).
+- **When you play** (Time → When you play): seconds played per day, hour of the day and
+  weekday, per character (local time, split at full hours). Rows show how many; the tooltip the
+  most played; expanding a row compares characters.
+- **Login history** (`char.history`): one entry per character per day at the first login: time,
+  Countless's own time logged in, /played, level, addon version. Not shown yet.
+
+Next, using that data:
+
+- **A view of when you play:** a calendar of days played (which characters on which day) and
+  an hours × weekday heatmap. Its own page, like the summary.
+- **Time per level** (batch C) from the history and level-up dates, also for levels reached
+  before a stat existed.
+- **Which version added a stat** and how much each update has counted.
+- **Before install:** the game's achievement dates could give a rough timeline of when each
+  level was reached (🎮 `GetAchievementInfo` completion dates on Forever).
+
+### Before the first release
+
+The owner's must-haves, collected from the decisions above:
+
+- Search box and "Hide stats with no value" (2026-12-17): built, PR #18, needs in-game testing.
+- The Achievements > Statistics look (2026-12-16): done, looks right in game.
+- Client-language notes in the README, CurseForge description and stat tooltips (2026-12-18):
+  PR #21.
+- Summary page step 1 (2026-12-18; step 2 is a later release): built, PR #22.
+- Anything that polls (Circles run now, batch F later): measure the cost in game.
+- Upload the CurseForge icon (`docs/images/icon-curseforge.png`).
+
 ### Not planned yet
 
 - Nothing right now. (Time swimming moved to batch E's movement time, 2026-12-18: a clock read
@@ -193,15 +259,29 @@ Counted now (`Tracker.lua`): logins, reloads, level-ups, XP, gold earned/spent, 
 zone changes, zones visited, fights, time in combat, deaths, quests accepted/completed,
 instances entered, time logged in, longest session. Unverified in game:
 
-- `PLAYER_XP_UPDATE` after a level-up: does `UnitXP` already hold the new level's XP?
-- `PLAYER_DEAD` fires once per death, not again at login while dead.
-- `GetZoneText` and `GetInstanceInfo` names are filled in at `PLAYER_ENTERING_WORLD`.
+- ~~`PLAYER_XP_UPDATE` after a level-up~~: XP carries over right (check 27, 2026-12-16).
+- ~~`PLAYER_DEAD` fires once per death~~: no, a login as an unreleased corpse sends it again;
+  fixed with a saved "dead" flag (PR #14, check 28 passed 2026-12-16).
+- ~~`GetZoneText` and `GetInstanceInfo` names~~: filled in (checks 20 and 23, 2026-12-16).
+- All of this step's checks (17–28) passed.
+
+## Window search and empty-stats toggle (done, needs in-game testing)
+
+`Window.lua`. Unverified in game:
+
+- `SearchBoxTemplate` exists on Forever (the reference lists its functions, not the template):
+  magnifier, "Search" hint and clear button show; the clear button empties the results.
+  Without it, the plain box with a grey "Search" hint.
+- Typing in the box doesn't trigger key bindings; Enter and Escape leave the box (Escape
+  doesn't close the window while typing); a second Escape closes the window.
+- Layout: the search box above the categories, all 11 categories (and Summary) still fit, and
+  the checkbox and its label are readable on the parchment at the bottom left.
 
 ## Stats window (done, needs in-game testing)
 
 `Window.lua`, opened by `/cl` or the minimap button. Unverified in game:
 
-- Escape closes it (`UISpecialFrames` isn't in the ForeverAPI reference).
+- ~~Escape closes it~~ (checks 4–12, 2026-12-15).
 - The `UIPanelCloseButton` and `UIPanelScrollFrameTemplate` templates exist; without them it
   falls back to an "X" button and mouse-wheel scrolling.
 - Coin icons (`C_CurrencyInfo.GetCoinTextureString`), class colours, the font objects

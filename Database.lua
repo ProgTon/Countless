@@ -2,7 +2,9 @@
 --
 -- Account-wide (CountlessDB):
 --   schemaVersion = number
---   settings = { debugMode = boolean, minimap = LibDBIcon table, window = position }
+--   settings = { debugMode = boolean, minimap = LibDBIcon table, window = position,
+--     hideEmpty = boolean (the window hides stats with no value),
+--     summary = { metric id, ... } (up to 8, the summary page's stats; nil: the default pick) }
 --   chars = { [player GUID] = { guid, name, realm, class (file name, e.g. "MAGE"), level, stats, since } }
 --     name = first name and surname ("First Last"; Forever characters have both).
 --     ruleset = "Normal", "PvP", "Roleplay" or "Roleplay PvP", the names on Forever's ruleset
@@ -17,6 +19,14 @@
 --     since = { [metric id] = time() this character started counting it }. Set at login for
 --       every metric without one, so a metric added in a later version gets that version's
 --       date: the window can say the count doesn't go back further.
+--     history = { ["YYYY-MM-DD"] = { time, own, played, level, version } }: one entry per day,
+--       at the first login that day (Tracker.lua RecordLogin): time(), Countless's own time
+--       logged in then, the /played total then (filled in when it arrives), level, addon
+--       version. Lets later features place any date in played time (time per level, coverage).
+--     sinceTime = { [metric id] = Countless's own time logged in (stats.sessionTime) when the
+--       character started counting it }, for "coverage": the share of the character's /played
+--       time the stat has been counted for (ns.GetCoverage). Metrics that started with
+--       sessionTime get 0; ones added later before sinceTime existed have none (no coverage).
 --     Every character lives here, so the window can show any character or all of them.
 -- Per character (CountlessCharDB): tracking state that only matters while this character
 -- plays, never shown as a stat.
@@ -34,6 +44,7 @@ local ACCOUNT_DEFAULTS = {
     debugMode = false,
     minimap = { hide = false }, -- LibDBIcon position and visibility
     window = {}, -- stats window position: point, relativePoint, x, y
+    hideEmpty = false, -- the window hides stats with no value ("--")
   },
   chars = {},
 }
@@ -162,9 +173,20 @@ function ns.InitCharacter()
   if type(char.since) ~= "table" then
     char.since = {}
   end
+  if type(char.sinceTime) ~= "table" then
+    char.sinceTime = {}
+  end
   local now = time()
+  local counted = type(char.stats.sessionTime) == "number" and char.stats.sessionTime or 0
+  local sessionSince = char.since.sessionTime -- when time logged in started counting
   for _, metric in ipairs(ns.METRICS) do
-    char.since[metric.id] = char.since[metric.id] or now
+    local id = metric.id
+    if char.since[id] == nil then
+      char.since[id] = now
+      char.sinceTime[id] = counted
+    elseif char.sinceTime[id] == nil and sessionSince and char.since[id] <= sessionSince then
+      char.sinceTime[id] = 0 -- counted from the start, like time logged in
+    end
   end
   ns.charKey, ns.char = key, char
 end
