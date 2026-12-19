@@ -51,13 +51,17 @@ ive rolled 77. The more metrics, the better."
    character, including kills and killing blows that addons can't count, and lifetime numbers
    from before Countless was installed (`docs/game-statistics.md`). Decided: shown in the
    window, see decisions (2026-12-15).
+6. **Own counts for ★ Gold looted and Flight paths taken?** Both show only the game's lifetime
+   statistic now (`GameStats.lua`, IDs 333 and 349); no batch counts them in Countless itself
+   (the catalogue's way: checks 3 and 8). Enough as they are, or add to batch A?
 
 ## Next
 
-1. In game: the checks under "Needs in-game verification" in `docs/metrics-catalogue.md`.
-   Copy-paste commands for each are in `docs/in-game-checks.md`. The build and the Statistics
-   tab are done; next the damage meter. Also check that the first-step metrics count right, and
-   the window (below).
+1. In game: the checks under "Needs in-game verification" in `docs/metrics-catalogue.md`
+   (2–9 are still open: jumps, message formats, hearthstone, damage meter, position, flights,
+   emotes) and the open feature checks in `docs/in-game-checks.md`. Since 2026-12-19 they are run
+   with the kit's dev-only KitProbe addon (`/probe`, kit PR #25), which lists every open check;
+   results go back into `docs/in-game-checks.md`.
 2. Check the game's statistics in Countless (below).
 3. The rest of the catalogue, in the batches below, in this order (approved by the owner,
    2026-12-16). 🎮 = needs an in-game check before it's built.
@@ -65,8 +69,9 @@ ive rolled 77. The more metrics, the better."
 ### Batch A: rest of the ★ batch (waits on checks)
 
 Jumps 🎮 (check 2), items looted by quality 🎮 (check 3), profession skill-ups, damage done,
-healing and absorbs, damage taken and avoidable damage taken 🎮 (check 6), `/roll` results with
-rolls of 77 and highest/lowest 🎮 (checks 3, 4), emotes per emote.
+healing and absorbs, damage taken and avoidable damage taken 🎮 (check 6), `/roll` results as
+decided 2026-12-17 (every number per range, 1s and 100s, loot rolls and wins) 🎮 (checks 3, 4),
+emotes per emote.
 
 ### Batch B: rare-event counters (built, needs in-game testing)
 
@@ -103,7 +108,8 @@ interesting on its own). Unverified in game:
 Start/stop timers and money diffs around rare events.
 
 - Time: per level, on flights, dead, AFK, resting, in instances, mounted (from
-  `PLAYER_MOUNT_DISPLAY_CHANGED`, not movement events).
+  `PLAYER_MOUNT_DISPLAY_CHANGED`, not movement events: all time on a mount, standing or moving;
+  batch E's "moving while mounted" is the moving part only).
 - Wealth: gold from/spent at vendors, on repairs (🆕 hook), on flights (🆕), from quests, from
   mail and the auction house, traded; average gold per day.
 - Deaths: times durability was lost.
@@ -211,6 +217,18 @@ Next, using that data:
 - **Before install:** the game's achievement dates could give a rough timeline of when each
   level was reached (🎮 `GetAchievementInfo` completion dates on Forever).
 
+### Before the first release
+
+The owner's must-haves, collected from the decisions above:
+
+- Search box and "Hide stats with no value" (2026-12-17): built, PR #18, needs in-game testing.
+- The Achievements > Statistics look (2026-12-16): done, looks right in game.
+- Client-language notes in the README, CurseForge description and stat tooltips (2026-12-18):
+  PR #21.
+- Summary page step 1 (2026-12-18; step 2 is a later release): built, PR #22.
+- Anything that polls (Circles run now, batch F later): measure the cost in game.
+- Upload the CurseForge icon (`docs/images/icon-curseforge.png`).
+
 ### Not planned yet
 
 - Nothing right now. (Time swimming moved to batch E's movement time, 2026-12-18: a clock read
@@ -241,9 +259,11 @@ Counted now (`Tracker.lua`): logins, reloads, level-ups, XP, gold earned/spent, 
 zone changes, zones visited, fights, time in combat, deaths, quests accepted/completed,
 instances entered, time logged in, longest session. Unverified in game:
 
-- `PLAYER_XP_UPDATE` after a level-up: does `UnitXP` already hold the new level's XP?
-- `PLAYER_DEAD` fires once per death, not again at login while dead.
-- `GetZoneText` and `GetInstanceInfo` names are filled in at `PLAYER_ENTERING_WORLD`.
+- ~~`PLAYER_XP_UPDATE` after a level-up~~: XP carries over right (check 27, 2026-12-16).
+- ~~`PLAYER_DEAD` fires once per death~~: no, a login as an unreleased corpse sends it again;
+  fixed with a saved "dead" flag (PR #14, check 28 passed 2026-12-16).
+- ~~`GetZoneText` and `GetInstanceInfo` names~~: filled in (checks 20 and 23, 2026-12-16).
+- Still open: checks 30–37 in `docs/in-game-checks.md`.
 
 ## Window search and empty-stats toggle (done, needs in-game testing)
 
@@ -254,14 +274,14 @@ instances entered, time logged in, longest session. Unverified in game:
   Without it, the plain box with a grey "Search" hint.
 - Typing in the box doesn't trigger key bindings; Enter and Escape leave the box (Escape
   doesn't close the window while typing); a second Escape closes the window.
-- Layout: the search box above the categories, all 9 categories still fit, and the checkbox
+- Layout: the search box above the categories, all 11 categories (and Summary) still fit, and the checkbox
   and its label are readable on the parchment at the bottom left.
 
 ## Stats window (done, needs in-game testing)
 
 `Window.lua`, opened by `/cl` or the minimap button. Unverified in game:
 
-- Escape closes it (`UISpecialFrames` isn't in the ForeverAPI reference).
+- ~~Escape closes it~~ (checks 4–12, 2026-12-15).
 - The `UIPanelCloseButton` and `UIPanelScrollFrameTemplate` templates exist; without them it
   falls back to an "X" button and mouse-wheel scrolling.
 - Coin icons (`C_CurrencyInfo.GetCoinTextureString`), class colours, the font objects
