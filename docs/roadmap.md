@@ -19,6 +19,9 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-17 | **`/roll` stats** (batch A; owner's request, plan approved): **nothing is ignored.** Saved per range: how many times each number came up (`rolls["1-100"][77] = 5`); ranges wider than 1,000 keep count, total, highest, lowest, top and bottom hits instead. Every other number is worked out when the window opens. New **Rolls** category: *Rolls (1-100)*: rolls, average, 1s, 100s, 77s, and a Results row that opens to all 100 numbers. *Other ranges*: one row per range used (`/roll 1000`, `/roll 100-100`, ...), opening to top/bottom hits, highest, lowest, average. Luck stats only count 1-100; one-number ranges never count as luck. *Loot rolls*, apart from manual rolls: need, greed and disenchant counts, their 1s and 100s, rolls won; per roll type and number, rolled and won (`loot.need[87] = {rolled, won}`), shown in groups of ten ("Need rolls won when rolled 1-10: 1 of 4"). *All rolls*: grand total. Manual rolls from the system roll message, loot rolls and winners from `C_LootHistory` (`GetSortedInfoForDrop`, `LOOT_HISTORY_UPDATE_DROP`; behaviour 🎮). |
 | 2026-12-18 | **Say what works in which client language**, in the addon description (README, CurseForge) and in game (the stat's tooltip), owner's request. Stats that match English names (boss kills, transport docks) say "English client only"; stats that store names (zones, instances) say the names are in the client's language. Stats read from the game's own strings (`GlobalStrings`) work in every language and need no note. |
 | 2026-12-18 | **A summary (welcome) page in the window** (owner): the first thing the window shows. Step 1: highlights, the player picks up to 8 of the existing stats to show there, and how many metrics Countless has (total, counted by Countless, from WoW's own statistics). Step 2, a later release: the player's own metrics made from available stats, e.g. "Stat A divided by Stat B" (jumps per yard travelled). See "Summary page" under Next. |
+| 2026-12-19 | **Save raw facts when they happen** (owner): anything not saved at the time can't be rebuilt later, so Countless saves the inputs, not only what today's features need (cheaply, bounded). First: a per-character **login history** and **when you play** (PR #23). New stats should save the details they can cheaply catch (e.g. level and subzone with each death). |
+| 2026-12-19 | **Coverage in every stat's tooltip** (owner): the share of the character's /played time a stat has been counted for, "counted since 2026-12-16 (50% of played time)". A stat starts counting at the character's first login with a version that has it (`since`); `sinceTime` saves Countless's own time logged in at that moment. Stats added before `sinceTime` existed show none (fine: not released yet). PR #23. |
+| 2026-12-19 | **Summary page look** (owner): unlike the other pages: tagline, 8 large tiles, three count boxes under "Countless in numbers"; the total is "Unique stats counted" (fits the name). Built as PR #22. |
 | 2026-12-15 | **Performance comes first.** A metric is only added if it can be tracked cheaply: events over polling, little work in frequent events, aggregated counts instead of logs, bounded SavedVariables. |
 | 2026-12-15 | **Minimap button and Titan Panel support** from the start (kit `--minimap` extra). |
 | 2026-12-15 | **Stats per character and in total.** Every character's stats are stored in the account-wide `CountlessDB` (per-character SavedVariables only load for the logged-in character). The window shows this character, any other character, or all characters: counters summed, records the highest with the character's name, sets merged. A character can be removed from the list. |
@@ -162,6 +165,30 @@ A "Summary" entry at the top of the category list, selected when the window open
 - **Step 2 (later release):** the player's own metrics from two available stats, e.g. "Stat A
   divided by Stat B" ("Jumps per yard travelled"), computed when shown, never stored as
   counts. Saved as definitions in `CountlessDB.settings`.
+
+Step 1 is built (PR #22, needs in-game testing): tiles, right-click a stat to add it,
+right-click a tile to remove it, click a tile to open its category.
+
+### Coverage, login history and when you play (owner, 2026-12-19)
+
+Built in PR #23 (needs in-game testing):
+
+- **Coverage** in every stat's tooltip (see decisions).
+- **When you play** (Time → When you play): seconds played per day, hour of the day and
+  weekday, per character (local time, split at full hours). Rows show how many; the tooltip the
+  most played; expanding a row compares characters.
+- **Login history** (`char.history`): one entry per character per day at the first login: time,
+  Countless's own time logged in, /played, level, addon version. Not shown yet.
+
+Next, using that data:
+
+- **A view of when you play:** a calendar of days played (which characters on which day) and
+  an hours × weekday heatmap. Its own page, like the summary.
+- **Time per level** (batch C) from the history and level-up dates, also for levels reached
+  before a stat existed.
+- **Which version added a stat** and how much each update has counted.
+- **Before install:** the game's achievement dates could give a rough timeline of when each
+  level was reached (🎮 `GetAchievementInfo` completion dates on Forever).
 
 ### Not planned yet
 
