@@ -61,7 +61,8 @@ ive rolled 77. The more metrics, the better."
 
 ### Batch A: rest of the ★ batch (waits on checks)
 
-Jumps 🎮 (check 2), items looted by quality 🎮 (check 3), profession skill-ups, damage done,
+Jumps 🎮 (check 2), items looted by quality 🎮 (check 3; asked for by the owner 2026-12-19,
+next once tonight's KitProbe run has `CHAT_MSG_LOOT` samples), profession skill-ups, damage done,
 healing and absorbs, damage taken and avoidable damage taken 🎮 (check 6), `/roll` results with
 rolls of 77 and highest/lowest 🎮 (checks 3, 4), emotes per emote.
 
@@ -96,6 +97,7 @@ interesting on its own). Unverified in game:
   and guild messages sent (added 2026-12-19 at the owner's request; counted only, never stored).
   Trades completed and cancelled too (owner, 2026-12-19): completed = the game's "Trade
   complete." info message, cancelled = the window closed without it. 🎮 which event carries it.
+  Items destroyed too (owner, 2026-12-19; hook on `DeleteCursorItem`, 🎮 check 61).
   🎮 guild messages: own messages must carry the player's GUID (arg 12); when it's secret the
   message isn't counted. Fallback if that undercounts: hook the send-chat function.
 - Time: logouts via `/camp`.
@@ -141,7 +143,7 @@ check.
 - Frequent, no check: subzones discovered, items used, messages said/yelled (count only;
   whispers sent and guild messages moved to batch B), items crafted (own only), spells cast, targets selected.
 - 🎮 checks needed: reputation changes (faction message format), kills that gave XP (XP
-  message format), duels won (winner text), items destroyed, quests abandoned, times sat down,
+  message format), duels won (winner text), quests abandoned, times sat down,
   fish/herbs/ore gathered, hearthstone uses (spell ID, check 5). Quests abandoned and
   hearthstone uses already show the game's lifetime number; Countless's own count goes in the
   tooltip.

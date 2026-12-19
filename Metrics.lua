@@ -60,6 +60,7 @@ ns.METRICS = {
   M("rollsGreed", "Loot", "Group loot", "Greed rolls", "sum"),
   M("rollsDisenchant", "Loot", "Group loot", "Disenchant rolls", "sum"),
   M("rollsPass", "Loot", "Group loot", "Passed on loot", "sum"),
+  M("itemsDestroyed", "Loot", "Items", "Items destroyed", "sum"),
 
   M("zoneChanges", "Travel", "Zones", "Zone changes", "sum"),
   M("zones", "Travel", "Zones", "Zones visited", "keyed"),
