@@ -201,10 +201,10 @@ The numbered list the owner tests on `feat/game-statistics`. Build 71427.
 | 50 | `/reload` within a second of logging in (before the /played line): a second /played line prints, and Time logged in keeps ticking | open |
 | 51 | Login zone: in a zone never visited before, log out and in: it shows 1 in the Zones visited tooltip | open |
 | 52 | Character menu with more than 16 rows (headers count): mouse wheel and the arrows scroll it; the scroll arrows show | OK (2026-12-19) |
-| 53 | Circles run (check 7 first): outdoors, run 3 small circles (hold W, turn with A or the mouse) without stopping. Circles run +3, Most circles in a row 3 (Travel → Movement) | open |
-| 54 | Turn on the spot a few times, then strafe left and right (Q/E) for a while: no change | open |
-| 55 | Run one big circle (about 50 yards across) and a slow walk circle that takes over 30 seconds: no change | open |
-| 56 | Run 1 circle, stop for 3 seconds, run 1 more: Circles run +2, Most circles in a row stays 3 | open |
+| 53 | Circles run (check 7 first): outdoors, run 3 small circles (hold W, turn with A or the mouse) without stopping. Circles run +3, Most circles in a row 3 (Travel → Movement) | OK (2026-12-19) |
+| 54 | Turn on the spot a few times, then strafe left and right (Q/E) for a while: no change | OK (2026-12-19) |
+| 55 | Run one big circle (about 50 yards across) and a slow walk circle that takes over 30 seconds: no change | OK (2026-12-19) |
+| 56 | Run 1 circle, stop for 3 seconds, run 1 more: Circles run +2, Most circles in a row stays 3 | OK (2026-12-19) |
 | 57 | Mounted circles count too; a flight path and a dungeon count nothing and print no Lua error | open |
 | 58 | Whispers sent (PR #15 step 8): whisper a player, then a Battle.net friend: Social > Chat > Whispers sent +2 | OK (2026-12-19) |
 | 59 | Guild messages sent (PR #15 step 9): write a line in guild chat in town and one in a dungeon; a guildmate writes one: only your own lines count. If the dungeon line is missing, the sender was secret there | open |
