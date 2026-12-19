@@ -116,6 +116,8 @@ ns.METRICS = {
   M("whispersSent", "Social", "Chat", "Whispers sent", "sum"),
   M("guildMessagesSent", "Social", "Chat", "Guild messages sent", "sum"),
   M("trades", "Social", "Trading", "Trade windows opened", "sum"),
+  M("tradesCompleted", "Social", "Trading", "Trades completed", "sum"),
+  M("tradesCancelled", "Social", "Trading", "Trades cancelled", "sum"),
 
   M("sessionTime", "Time", "Sessions", "Time logged in", "sum", "time"),
   M("longestSession", "Time", "Sessions", "Longest session", "max", "time"),
