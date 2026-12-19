@@ -17,6 +17,8 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-15 | **Name: Countless.** Free on CurseForge and GitHub. Slash commands `/countless` and `/cl`. |
 | 2026-12-17 | **Tagline: "How many times did I...?"** Countless is the fun counter of everything your characters do, not a "lifetime stats" analytics tool (that's Forever Stats on CurseForge). README and `.toc` notes: "How many times did I...? Counts everything your characters do, from jumps to rolls of 1 and 100." Name stays Countless for now; StatNerd is the fallback. So `/roll` results (batch A) count every roll and how many times you rolled 1 and 100 (of 1-100), not only 77s. |
 | 2026-12-17 | **`/roll` stats** (batch A; owner's request, plan approved): **nothing is ignored.** Saved per range: how many times each number came up (`rolls["1-100"][77] = 5`); ranges wider than 1,000 keep count, total, highest, lowest, top and bottom hits instead. Every other number is worked out when the window opens. New **Rolls** category: *Rolls (1-100)*: rolls, average, 1s, 100s, 77s, and a Results row that opens to all 100 numbers. *Other ranges*: one row per range used (`/roll 1000`, `/roll 100-100`, ...), opening to top/bottom hits, highest, lowest, average. Luck stats only count 1-100; one-number ranges never count as luck. *Loot rolls*, apart from manual rolls: need, greed and disenchant counts, their 1s and 100s, rolls won; per roll type and number, rolled and won (`loot.need[87] = {rolled, won}`), shown in groups of ten ("Need rolls won when rolled 1-10: 1 of 4"). *All rolls*: grand total. Manual rolls from the system roll message, loot rolls and winners from `C_LootHistory` (`GetSortedInfoForDrop`, `LOOT_HISTORY_UPDATE_DROP`; behaviour 🎮). |
+| 2026-12-18 | **Say what works in which client language**, in the addon description (README, CurseForge) and in game (the stat's tooltip), owner's request. Stats that match English names (boss kills, transport docks) say "English client only"; stats that store names (zones, instances) say the names are in the client's language. Stats read from the game's own strings (`GlobalStrings`) work in every language and need no note. |
+| 2026-12-18 | **A summary (welcome) page in the window** (owner): the first thing the window shows. Step 1: highlights, the player picks up to 8 of the existing stats to show there, and how many metrics Countless has (total, counted by Countless, from WoW's own statistics). Step 2, a later release: the player's own metrics made from available stats, e.g. "Stat A divided by Stat B" (jumps per yard travelled). See "Summary page" under Next. |
 | 2026-12-15 | **Performance comes first.** A metric is only added if it can be tracked cheaply: events over polling, little work in frequent events, aggregated counts instead of logs, bounded SavedVariables. |
 | 2026-12-15 | **Minimap button and Titan Panel support** from the start (kit `--minimap` extra). |
 | 2026-12-15 | **Stats per character and in total.** Every character's stats are stored in the account-wide `CountlessDB` (per-character SavedVariables only load for the logged-in character). The window shows this character, any other character, or all characters: counters summed, records the highest with the character's name, sets merged. A character can be removed from the list. |
@@ -28,6 +30,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-16 | **Every stat row expands to each character's value, in every view**, highest first, the viewed character highlighted. For comparing characters without switching to "All characters". |
 | 2026-12-16 | **Characters are saved by GUID, and shown by first name + surname and realm**: characters with the same first name overwrote each other. GUID so a recreated character with a deleted one's name starts fresh. Old entries go to the first character with that first name to log in; already mixed stats can't be split. |
 | 2026-12-16 | **Time logged in comes from /played** where the character has logged in since: asked once per login (the /played line shows in chat; muting it broke a typed /played in game), shown like a game statistic with Countless's own count in the tooltip. |
+| 2026-12-16 | **Track everything Countless can track cheaply, even when other addons already track it** (owner: "we should track everything, even if other addons also track it"). Every metric in `docs/metrics-catalogue.md` is planned, not just the ★ batch, in batches A–F (order approved by the owner the same day); distance travelled included (Azeroth Odometer is no reason to skip it). Performance still comes first: a metric that can only be counted on very frequent events or by polling waits until a cheap way is found. |
 | 2026-12-15 | **Icon: an open ledger with a bar chart and a quill**, painted like the game's icons (`tools/icon/draw_icon.py`). Needs in game: the TGA loads, and the AddOns list shows `## IconTexture`. CurseForge image to upload: `docs/images/icon-curseforge.png`. |
 
 ## Open questions
@@ -35,7 +38,8 @@ ive rolled 77. The more metrics, the better."
 1. ~~Which metrics first?~~ The ★ batch, see decisions (2026-12-15).
 2. ~~Account-wide or per character?~~ Both, see decisions (2026-12-15).
 3. **How are stats shown?** The window is built. Also the minimap/Titan tooltip or chat?
-4. **Distance travelled:** track it too, or leave it to Azeroth Odometer (CurseForge)?
+4. ~~Distance travelled: track it too, or leave it to Azeroth Odometer?~~ Track it, see decisions
+   (2026-12-16). Needs in-game check 7 (`UnitPosition`) first.
 5. **Blizzard's own statistics:** answered in game (build 71427): 52 of 197 have values on one
    character, including kills and killing blows that addons can't count, and lifetime numbers
    from before Countless was installed (`docs/game-statistics.md`). Decided: shown in the
@@ -47,10 +51,122 @@ ive rolled 77. The more metrics, the better."
    Copy-paste commands for each are in `docs/in-game-checks.md`. The build and the Statistics
    tab are done; next the damage meter. Also check that the first-step metrics count right, and
    the window (below).
-2. The rest of the ★ batch, once the checks are answered: jumps, items looted, profession
-   skill-ups, damage meter stats, `/roll` results, emotes. (Played time is done, see below.) (Flights and gold looted
-   now come from the game's statistics.)
-3. Check the game's statistics in Countless (below).
+2. Check the game's statistics in Countless (below).
+3. The rest of the catalogue, in the batches below, in this order (approved by the owner,
+   2026-12-16). 🎮 = needs an in-game check before it's built.
+
+### Batch A: rest of the ★ batch (waits on checks)
+
+Jumps 🎮 (check 2), items looted by quality 🎮 (check 3), profession skill-ups, damage done,
+healing and absorbs, damage taken and avoidable damage taken 🎮 (check 6), `/roll` results with
+rolls of 77 and highest/lowest 🎮 (checks 3, 4), emotes per emote.
+
+### Batch B: rare-event counters (no checks needed)
+
+One event each, rare, plain counters. Can be built now, in parallel with the checks.
+
+- Character: loading screens, gear changes, spells learned, barber shop visits, hearthstone
+  bound, screenshots.
+- Loot: loot windows opened, need/greed/pass rolls, containers opened, currency gained.
+- Travel: mounts summoned.
+- Combat: boss encounters and kills, honorable kills, times crowd-controlled, longest fight.
+- Deaths: deaths per zone and in instances, spirit releases and resurrections.
+- Dungeons: dungeon finder groups, ready checks.
+- Social: groups joined/left, party invites received, trades, whispers received.
+- Time: logouts via `/camp`.
+
+### Batch C: timers and where the gold goes (no checks needed)
+
+Start/stop timers and money diffs around rare events.
+
+- Time: per level, on flights, dead, AFK, resting, in instances, mounted (from
+  `PLAYER_MOUNT_DISPLAY_CHANGED`, not movement events).
+- Wealth: gold from/spent at vendors, on repairs (🆕 hook), on flights (🆕), from quests, from
+  mail and the auction house, traded; average gold per day.
+- Deaths: times durability was lost.
+- Postage (owner, 2026-12-18; the game only keeps "Gold spent on postage"): mails sent, per
+  recipient as "Character A > Character B" (own characters marked), gold sent, COD mails, items
+  attached, postage paid. `hooksecurefunc("SendMail")` (🆕) remembers the recipient and
+  `GetSendMailMoney`/`GetSendMailCOD`/`GetSendMailPrice` before sending; counted on
+  `MAIL_SEND_SUCCESS` (✅), dropped on `MAIL_FAILED`. 🎮 how the recipient name looks with
+  Forever surnames, and that the hook sees every send. Recipients: a keyed table, capped.
+- Death details (owner, 2026-12-18), after batch B: level, zone and subzone at each death
+  (deaths by level, by subzone), and the cause: counts by what killed you. 🎮 cause: try
+  `C_DeathRecap.GetRecapEvents` (✅, fields undocumented) and the damage meter's `Deaths`
+  type; values may be secret. Plus **the last 20 deaths** (when, level, zone/subzone, cause):
+  the only list of events Countless keeps, capped so SavedVariables stay bounded.
+
+### Batch D: damage meter extras (after batch A's damage meter stats)
+
+Same one read per fight on `PLAYER_REGEN_ENABLED`, more types: interrupts, dispels, top spell,
+overkill damage, enemies damaged by name (capped table), group members' deaths seen. 🎮 check 6.
+
+### Batch E: busier events and message parsing
+
+Frequent events (return early, allocate nothing) or chat messages that need a global-string
+check.
+
+- Movement time (owner, 2026-12-18): time moving, split into on foot (running), mounted,
+  flying (`IsFlying`) and swimming (`IsSwimming`), from `PLAYER_STARTED_MOVING` /
+  `PLAYER_STOPPED_MOVING` (106,085 each in the probe). Each handler reads the clock once and
+  checks a few flags: within the "very frequent" limit. The state is read at start and stop, so
+  taking off or diving mid-run is approximate. Time standing still = time logged in − time
+  moving (derived, no events). Flight paths stay in batch C. 🎮 whether the events fire on
+  flight paths and transports (they must not count as moving).
+- Frequent, no check: subzones discovered, items used, messages said/yelled/whispered (count
+  only), items crafted (own only), spells cast, targets selected.
+- 🎮 checks needed: reputation changes (faction message format), kills that gave XP (XP
+  message format), duels won (winner text), items destroyed, quests abandoned, times sat down,
+  fish/herbs/ore gathered, hearthstone uses (spell ID, check 5). Quests abandoned and
+  hearthstone uses already show the game's lifetime number; Countless's own count goes in the
+  tooltip.
+- 🎮 Boat, zeppelin and tram trips (owner, 2026-12-18), one row each, plus the routes taken
+  most. Between continents: a loading screen (`PLAYER_ENTERING_WORLD`, neither flag) that starts
+  in a known dock or zeppelin tower subzone (`GetSubZoneText`, e.g. Menethil Harbor, Grom'gol)
+  and ends at that route's other end, so hearthstones and portals don't count. Tram: arriving
+  in the Deeprun Tram zone. Boats within a continent (Auberdine–Darnassus) have no loading
+  screen: they come from batch F's "moving while standing still" guess. Check the dock and
+  tower names in game. English client only (names), see the language decision.
+
+### Batch F: distance travelled, by how, and steps
+
+`UnitPosition` sampled with `C_Timer` only while moving. Each sample's distance goes to the
+total and to one way of travelling (owner, 2026-12-18), checked in this order:
+
+- **Flight paths:** `UnitOnTaxi("player")`.
+- **Boats, zeppelins and the tram:** no API says "on a transport"; best guess is the position
+  changing while the player isn't moving (no `PLAYER_STARTED_MOVING` since the last stop). 🎮
+  Possibly one row per kind later, if they can be told apart (zone or route).
+- **Vehicles:** `UnitInVehicle("player")`.
+- **Mounted:** `IsMounted()`, split into flying (`IsFlying()`) and on the ground.
+- **Swimming:** `IsSwimming()`.
+- **On foot:** everything else. Steps (estimated): this distance divided by a stride length
+  (there's no step event).
+
+A jump between maps (another continent, a loading screen, a portal) is never distance: only
+samples on the same map ID count, and a sample that moves further than the fastest speed allows
+is dropped. 🎮 check 7 (map restrictions, nil in instances: the ForeverAPI probe got `nil`
+outdoors too, with map restrictions active). Last, because it's the only metric that polls:
+measure the cost in game before release.
+
+### Summary page (owner, 2026-12-18)
+
+A "Summary" entry at the top of the category list, selected when the window opens.
+
+- **Step 1:** up to 8 stats the player picks from the existing ones (saved account-wide in
+  `CountlessDB.settings`, with a default pick), shown as large tiles for the selected
+  character or all characters. How to pick: e.g. a right-click on a stat row ("Show on
+  summary"), or an edit mode on the page. Also the number of metrics: total, counted by
+  Countless (`not gameOnly`), and from WoW's statistics (`game` or `gameOnly`); a metric with
+  both counts in both, so say that in the tooltip.
+- **Step 2 (later release):** the player's own metrics from two available stats, e.g. "Stat A
+  divided by Stat B" ("Jumps per yard travelled"), computed when shown, never stored as
+  counts. Saved as definitions in `CountlessDB.settings`.
+
+### Not planned yet
+
+- Nothing right now. (Time swimming moved to batch E's movement time, 2026-12-18: a clock read
+  per movement event is cheap enough.)
 
 ## Time logged in from /played (done, needs in-game testing)
 
