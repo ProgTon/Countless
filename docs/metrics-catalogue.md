@@ -109,14 +109,14 @@ right-aligned values). ★ = the first batch. Everything else is planned too, in
 
 | Metric | How | API | Cost | Notes |
 |---|---|---|---|---|
-| ★ Jumps | `hooksecurefunc("JumpOrAscendStart")`, skip while swimming or flying | 🆕 🎮 | Moderate | Fires on the key press: needs an in-game check that it counts real jumps only. |
-| ★ Flights taken | `TakeTaxiNode`, counted once `UnitOnTaxi` turns true (buying can fail) | 🆕 / ✅ | Rare | |
+| ★ Jumps | `hooksecurefunc("JumpOrAscendStart")`, skip while swimming or flying | 🆕 🎮 | Moderate | Fires on the key press: skip `IsFalling()` (mid-air) and `IsSwimming()` presses (check 2, 2026-12-19); flying mounts still to check. |
+| ★ Flights taken | `TakeTaxiNode`, counted once `UnitOnTaxi` turns true (buying can fail) | 🆕 / ✅ | Rare | The hook fires for every flight, also an addon's own call (check 8, 2026-12-19). |
 | Time on flights | take-off to `PLAYER_CONTROL_GAINED` | ✅ | Rare | |
 | ★ Zones visited / zone changes | `ZONE_CHANGED_NEW_AREA` + `GetZoneText` | ✅ | Moderate | Unique zones: a small set per character. |
 | Subzones discovered | `ZONE_CHANGED` + `GetSubZoneText` | ✅ | Moderate | Set can grow to a few hundred names. |
 | Mounts summoned | `PLAYER_MOUNT_DISPLAY_CHANGED` + `IsMounted` | ✅ | Rare | |
 | Time moving: on foot, mounted, flying, swimming; time standing still | `IsMounted` / `IsFlying` / `IsSwimming` on movement start/stop; standing still = logged in − moving | ✅ | Very frequent | `PLAYER_STARTED_MOVING` fired 106,085 times in the probe: one clock read per event. Planned (roadmap, batch E). |
-| Hearthstone uses | `UNIT_SPELLCAST_SUCCEEDED` ("player", spell 8690) | ✅ 🎮 | Frequent | Spell ID unverified on Forever; spell IDs can be secret. |
+| Hearthstone uses | `UNIT_SPELLCAST_SUCCEEDED` ("player", spell 8690) | ✅ | Frequent | Spell 8690, not secret (check 5, 2026-12-19). |
 | Distance travelled | `UnitPosition` sampled while moving (`C_Timer.NewTicker`) | ✅ 🎮 | Polling | Map restrictions; nil in instances. Planned (roadmap, batch F). |
 | Circles run / most in a row | `UnitPosition` + `GetPlayerFacing` sampled 4 times a second while moving (`C_Timer.After` chain from `PLAYER_STARTED_MOVING`); a net 360° turn while moving, within 30 yd, back near the start, in 30 s | ✅ 🎮 | Polling, only while moving | Built (`Circles.lua`). Nil in instances (Retail since 7.1; the ForeverAPI probe got nil with the Map restriction on). Check 7. |
 | Distance by how: on foot, mounted (ground / flying), swimming, flight paths, boats/zeppelins/tram, vehicles | same samples, labelled by `UnitOnTaxi`, `UnitInVehicle`, `IsMounted`, `IsFlying`, `IsSwimming` | ✅ 🎮 | Polling | Transports have no API: guessed from moving while standing still. Planned (roadmap, batch F). |
@@ -256,12 +256,14 @@ meter), deaths, quests accepted and completed, profession skill-ups, instances e
 Commands to run for each: `docs/in-game-checks.md`.
 
 1. ~~Blizzard's statistics: is the Statistics tab populated?~~ Partly: 52 of 197 on one character (`docs/game-statistics.md`).
-2. `hooksecurefunc("JumpOrAscendStart")` fires once per jump key press; how to skip swimming,
-   flying and mid-air presses.
+2. ~~`hooksecurefunc("JumpOrAscendStart")`: how to skip swimming and mid-air presses~~:
+   `IsFalling()` and `IsSwimming()` tell them apart (2026-12-19). Still open: flying mounts.
 3. Global strings: `RANDOM_ROLL_RESULT`, and the loot, money, XP and faction message formats.
 4. When `CHAT_MSG_SYSTEM` messages are secret (combat? instances?).
-5. Spell IDs on Forever (hearthstone 8690).
+5. ~~Spell IDs on Forever~~: the hearthstone is 8690, not secret (2026-12-19).
 6. Damage meter: `C_DamageMeter.IsDamageMeterAvailable()` true, and is the session data kept
    when the game's damage meter window is off (`damageMeterEnabled` CVar, default `0`)? The
    `Current` session still holds the fight right after `PLAYER_REGEN_ENABLED`, with plain numbers.
-7. `UnitPosition` and `GetPlayerFacing` outside instances, for distance and Circles run.
+   **Yes outdoors**, with the window off (2026-12-19); dungeon fights not tested yet.
+7. ~~`UnitPosition` and `GetPlayerFacing` outside instances~~: both work outdoors and on flight
+   paths; the map ID return is 0 (2026-12-19). Still open: in fights and dungeons.
