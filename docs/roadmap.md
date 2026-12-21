@@ -69,9 +69,9 @@ ive rolled 77. The more metrics, the better."
 
 ### Batch A: rest of the ★ batch
 
-Built: jumps (check 2: skip presses while falling or swimming; flying mounts and holding the
-key still to check, 69 and 70). Ready to build (checks answered 2026-12-19): damage done, healing and absorbs, damage taken and
-avoidable damage taken (check 6, outdoors; dungeons to check).
+Built: jumps (check 2: skip presses while falling or swimming; flying mounts and holding the key
+still to check, 69 and 70). Ready to build (checks answered 2026-12-19): damage done, healing
+and absorbs, damage taken and avoidable damage taken (check 6, outdoors; dungeons to check).
 
 Still waiting: profession skill-ups (check 3, the skill-up message), items looted by quality
 (check 3; asked for by the owner 2026-12-19), `/roll` results as decided 2026-12-17 (every
