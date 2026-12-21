@@ -61,14 +61,15 @@ function ns.ResetRollPattern()
   pattern, order = nil, nil
 end
 
--- True if the name in a roll message is the player: the first name, "First Surname"
--- (Forever characters have a surname) or "First-Realm".
+-- True if the name in a roll message is the player: the first name or "First Surname"
+-- (Forever characters have a surname). Not "First-Realm": the game never adds your own realm,
+-- so that would be someone else with the same first name.
 local function IsPlayer(name)
   local first, surname = UnitName("player")
   if not ns.IsReadable(first) or first == nil then
     return false
   end
-  if name == first or name:sub(1, #first + 1) == first .. "-" then
+  if name == first then
     return true
   end
   return ns.IsReadable(surname) and surname ~= nil and surname ~= "" and name == first .. " " .. surname

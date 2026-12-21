@@ -37,12 +37,14 @@ end)
 t.test("the player's rolls are saved, by first name or with the surname", function()
   roll("Prixzy", 77, 1, 100)
   roll("Prixzy Ashveil", 1, 1, 100)
-  roll("Prixzy-Forever", 100, 1, 100)
+  roll("Prixzy", 100, 1, 100)
+  roll("Prixzy-Forever", 50, 1, 100) -- the game never adds your own realm: someone else
   local r = rolls()["1-100"]
   t.eq(r.n, 3, "three rolls")
   t.eq(r[77], 1, "a 77")
   t.eq(r[1], 1, "a 1")
   t.eq(r[100], 1, "a 100")
+  t.eq(r[50], nil, "not the namesake from another realm")
 end)
 
 t.test("other players' rolls, other messages and secret messages are ignored", function()
@@ -90,7 +92,7 @@ t.test("narrow ranges count each number; wide ranges keep a summary", function()
 end)
 
 t.test("derived numbers: luck only from 1-100", function()
-  t.eq(stat("rolls"), 4, "rolls of 1-100")
+  t.eq(stat("rolls1to100"), 4, "rolls of 1-100")
   t.eq(stat("rolled1"), 1, "1s")
   t.eq(stat("rolled100"), 1, "100s")
   t.eq(stat("rolled77"), 1, "77s")
@@ -136,7 +138,7 @@ end)
 t.test("no rolls: counts show 0, the average shows --", function()
   local saved = CountlessDB.chars[KEY].stats.rolls
   CountlessDB.chars[KEY].stats.rolls = nil
-  t.eq(stat("rolls"), nil, "nothing")
+  t.eq(stat("rolls1to100"), nil, "nothing")
   local average = ns.METRIC_BY_ID.rollAverage
   t.eq(ns.HasValue(KEY, average, nil), false, "average: no value")
   t.eq(ns.HasValue(KEY, ns.METRIC_BY_ID.rolled1, nil), true, "a count: 0")

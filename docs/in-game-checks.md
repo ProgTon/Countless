@@ -225,7 +225,7 @@ merged 2026-12-21). `/probe` (kit KitProbe) lists the open ones.
 | 68 | Coverage (PR #23 step 3): All characters view: a percentage between the characters' own | open |
 | 69 | Jumps (PR #28 steps 1 and 2): jump 10 times standing on the ground: Travel → Movement → Jumps +10. Press jump in the air, while swimming and during a flight path: no change | open |
 | 70 | Jumps (PR #28 step 3): hold the jump key while running: note how many Jumps it adds | open |
-| 71 | Rolls (PR `feat/roll-stats` step 1): `/cl`: the Rolls category is the last button and all categories fit without scrolling. Type `/roll` 3 times out of combat: Rolls +3, All rolls +3. Click "Different numbers rolled": 100 rows, your numbers counted. If nothing counts, `/dump RANDOM_ROLL_RESULT` and send the line | open |
+| 71 | Rolls (PR #30 step 1): `/cl`: the Rolls category is the last button and all categories fit without scrolling. Type `/roll` 3 times out of combat: Rolls +3, All rolls +3. Click "Different numbers rolled": 100 rows, your numbers counted. If nothing counts, `/dump RANDOM_ROLL_RESULT` and send the line | open |
 | 72 | Rolls (step 2): `/roll 1000` and `/roll 5-5`: Other ranges used +2, Rolls (1-100) unchanged. Click it: "/roll 1000" and "/roll 5-5" rows; hover one for average, highest, lowest | open |
 | 73 | Rolls (step 3): `/roll` during a fight: Rolls +1? If not, the game hid the message in combat (note it) | open |
 | 74 | Rolls (step 4): `/roll` inside a dungeon: Rolls +1? If not, the message is hidden there (note it) | open |

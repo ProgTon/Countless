@@ -437,12 +437,12 @@ function handlers.TRADE_CLOSED()
   end)
 end
 
--- Counted only; the message is never read or stored.
 -- /roll results (Rolls.lua): the player's own roll messages.
 function handlers.CHAT_MSG_SYSTEM(message)
   ns.OnSystemMessage(message)
 end
 
+-- Counted only; the message is never read or stored.
 function handlers.CHAT_MSG_WHISPER()
   ns.Add("whispersReceived")
 end

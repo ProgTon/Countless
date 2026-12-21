@@ -102,7 +102,7 @@ between samples or a new map ID starts over and ends the streak. Stats: `circles
 | `LOOT_OPENED`, `CHAT_MSG_OPENING`, `CHAT_MSG_CURRENCY` | `Tracker.lua` | Loot windows, things opened, currency rewards (messages counted, not read). |
 | `hooksecurefunc("RollOnLoot")` | `Tracker.lua` | Need, greed, disenchant and pass (rollType 1, 2, 3, 0). |
 | `hooksecurefunc("JumpOrAscendStart")` + `IsFalling`, `IsSwimming`, `IsFlying`, `UnitOnTaxi`, `UnitInVehicle` | `Tracker.lua` | Jumps: a key press counts only from the ground (not in the air, in water, on a flight path or in a vehicle; `IsFlying` is a guard only, Forever has no flying mounts). Holding the key counts what the game reports per press (check 70). |
-| `CHAT_MSG_SYSTEM` + `RANDOM_ROLL_RESULT`, `UnitName` | `Tracker.lua` → `Rolls.lua` | The player's own `/roll` results (first name, "First Surname" or "First-Realm"); secret messages skipped. One pattern match per system message, no allocation unless it's a roll. |
+| `CHAT_MSG_SYSTEM` + `RANDOM_ROLL_RESULT`, `UnitName` | `Tracker.lua` → `Rolls.lua` | The player's own `/roll` results (first name or "First Surname"); secret messages skipped. One pattern match per system message, no allocation unless it's a roll. |
 | `hooksecurefunc("DeleteCursorItem")` | `Tracker.lua` | Items destroyed (the delete itself, not the confirm dialog). |
 | `PLAYER_MOUNT_DISPLAY_CHANGED` + `IsMounted`, `UnitOnTaxi` | `Tracker.lua` | Mounts summoned (not mounted → mounted, not on a flight path). |
 | `LOSS_OF_CONTROL_ADDED` (unit `"player"`) | `Tracker.lua` | Times crowd-controlled. |

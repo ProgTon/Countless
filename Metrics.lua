@@ -142,7 +142,7 @@ ns.METRICS = {
   M("playHours", "Time", "When you play", "Hours of the day played", "keyed", "time"),
   M("playWeekdays", "Time", "When you play", "Weekdays played", "keyed", "time"),
 
-  M("rolls", "Rolls", "Rolls (1-100)", "Rolls", "sum"),
+  M("rolls1to100", "Rolls", "Rolls (1-100)", "Rolls", "sum"), -- not "rolls": that's the saved table
   M("rollAverage", "Rolls", "Rolls (1-100)", "Average roll", "average", "decimal"),
   M("rolled1", "Rolls", "Rolls (1-100)", "1s rolled", "sum"),
   M("rolled100", "Rolls", "Rolls (1-100)", "100s rolled", "sum"),
@@ -175,7 +175,7 @@ local function LuckyCount(number)
   end
 end
 local ROLL_COMPUTE = {
-  rolls = function(rolls)
+  rolls1to100 = function(rolls)
     local range = Lucky(rolls)
     return range and range.n
   end,
