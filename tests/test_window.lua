@@ -517,6 +517,68 @@ t.test("hiding empty stats in per-character rows", function()
   ns.RefreshWindow()
 end)
 
+t.test("clicking a category starts it at the top", function()
+  local parts = ns.GetWindowParts()
+  local scroll
+  parts.scrollFrame.SetVerticalScroll = function(_, v)
+    scroll = v
+  end
+  click(parts.categoryButtons[2])
+  t.eq(scroll, 0, "scrolled to the top")
+  parts.scrollFrame.SetVerticalScroll = nil
+end)
+
+t.test("the category list never reaches the checkbox: extra categories scroll", function()
+  local parts = ns.GetWindowParts()
+  t.eq(ns.CategoryScrollRange(#parts.categoryButtons), 0, "today's categories all fit")
+  t.eq(parts.categoryList.range, 0, "so the list doesn't scroll")
+  t.eq(ns.CategoryScrollRange(12), 0, "12 fit")
+  t.eq(ns.CategoryScrollRange(14) > 0, true, "14 scroll instead of overlapping")
+  t.eq(ns.CategoryScrollRange(30), ns.CategoryScrollRange(29) + 26, "a row further per category")
+end)
+
+t.test("a long character menu has a maximum height and scrolls", function()
+  local parts = ns.GetWindowParts()
+  for i = 1, 25 do
+    CountlessDB.chars[string.format("Player-1-ALT%02d", i)] = {
+      name = string.format("Alt%02d Test", i),
+      realm = "Forever",
+      ruleset = "Normal",
+      class = "MAGE",
+      stats = {},
+    }
+  end
+  parts.menu:Hide()
+  click(parts.picker)
+  local shown = menuList()
+  t.eq(#shown, 16, "16 rows at most")
+  t.eq(parts.menu.up:IsShown(), false, "nothing above")
+  t.eq(parts.menu.down:IsShown(), true, "more below")
+  local wheel = parts.menu:GetScript("OnMouseWheel")
+  wheel(parts.menu, -1)
+  t.eq(menuList()[1] ~= shown[1], true, "the wheel scrolls")
+  t.eq(parts.menu.up:IsShown(), true, "now something above")
+  for _ = 1, 20 do
+    wheel(parts.menu, -1)
+  end
+  local list = menuList()
+  t.eq(#list, 16, "still 16 rows")
+  t.eq(list[#list], false, "All characters is reachable at the end")
+  t.eq(parts.menu.down:IsShown(), false, "nothing more below")
+  click(menuButton("Player-1-ALT25"))
+  t.eq(parts.menu:IsShown(), false, "picked")
+  click(parts.picker)
+  t.eq(menuButton("Player-1-ALT25") ~= nil, true, "reopens with the viewed character in sight")
+  click(parts.menu.up)
+  t.eq(parts.menu.down:IsShown(), true, "the arrow scrolls back up")
+  t.eq(menuButton("Player-1-ALT25"), nil, "and the last rows are out of sight")
+  parts.menu:Hide()
+  for i = 1, 25 do
+    CountlessDB.chars[string.format("Player-1-ALT%02d", i)] = nil
+  end
+  ns.RefreshWindow() -- the viewed character is gone: back to this one
+end)
+
 t.test("moving the window saves its position", function()
   local w = ns.GetWindowParts().window
   w:GetScript("OnDragStop")(w)

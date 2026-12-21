@@ -4,35 +4,17 @@ All notable changes to **Countless** are documented in this file.
 
 ## [Unreleased]
 
-### Changed
-
-- New description in the AddOns list: "How many times did I...? Counts everything your
-  characters do, from jumps to rolls of 1 and 100."
-
 ### Added
 
+- First version: `/countless` (or `/cl`) command, saved settings, minimap button and Titan Panel support.
 - A search box in the stats window: type part of a stat's name to see matching stats from
   every category. A section or category name shows all of its stats.
 - "Hide stats with no value" checkbox in the window, saved across logins. It hides stats that
   show `--`; a 0 still shows (no deaths is a number too).
 - A stat Countless hasn't started counting on a character (one that hasn't logged in since the
   stat was added) shows `--` instead of 0.
-
 - Level-ups shows a lifetime number for every character: its level − 1, with the WoW logo. The
   tooltip gives Countless's own count too.
-
-### Fixed
-
-- A death is counted once. Logging in or reloading while dead no longer counts it again.
-- Characters with the same first name no longer share (and overwrite) each other's stats. Each
-  character is now saved under its own ID, so a new character never gets the stats of a
-  deleted one with the same name. Stats saved before this go to the first of them to log in.
-  The window shows first name and surname with the ruleset in parentheses, e.g.
-  "Plutonius Forever (Normal)", and the level when two characters share both. The character
-  menu groups characters under their ruleset.
-
-### Added
-
 - More stats, per character: loading screens, spells learned, gear slots changed, barber shop
   visits, hearthstone bound, screenshots, times camped; loot windows opened, things opened
   (lockboxes and the like), currency rewards, need/greed/disenchant rolls and passes, items destroyed; mounts
@@ -41,7 +23,6 @@ All notable changes to **Countless** are documented in this file.
   completions, ready checks, boss fights won and lost; groups joined, group invites, whispers
   received and sent, guild messages sent (counted only, never stored), trade windows opened, trades completed and cancelled. New Loot and Social categories.
 - An icon (an open ledger with a bar chart) for the minimap button, Titan Panel and the AddOns list.
-- First version: `/countless` (or `/cl`) command, saved settings, minimap button and Titan Panel support.
 - Counts, per character: logins, UI reloads, level-ups, experience gained, gold earned and spent,
   most gold owned, zone changes and zones visited, fights and time in combat, deaths, quests
   accepted and completed, instances entered (and which), time logged in and longest session.
@@ -60,3 +41,30 @@ All notable changes to **Countless** are documented in this file.
   game.
 - "Time logged in" shows each character's full /played time once you've logged into it with
   Countless. It's read at login, so the /played line shows in chat once per login.
+- "Corpse runs back in" (Dungeons and raids): going back into an instance after dying in
+  it and releasing outside. It no longer counts as entering the instance again.
+
+### Changed
+
+- New description in the AddOns list: "How many times did I...? Counts everything your
+  characters do, from jumps to rolls of 1 and 100."
+
+### Fixed
+
+- A death is counted once. Logging in or reloading while dead no longer counts it again.
+- Characters with the same first name no longer share (and overwrite) each other's stats. Each
+  character is now saved under its own ID, so a new character never gets the stats of a
+  deleted one with the same name. Stats saved before this go to the first of them to log in.
+  The window shows first name and surname with the ruleset in parentheses, e.g.
+  "Plutonius Forever (Normal)", and the level when two characters share both. The character
+  menu groups characters under their ruleset.
+- A death right after a resurrection is always counted, in combat or not, even if the game
+  didn't say the character was alive again.
+- The zone you log in to counts as one visit, not 0.
+- "Time logged in" no longer stays stuck when you `/reload` right after logging in, before the
+  /played answer arrives: Countless asks again (one more /played line in chat).
+- Clicking a category shows it from the top, not at the old scroll position.
+- The character menu stops at 16 rows and scrolls (mouse wheel or the arrows), so it no longer
+  runs off the screen with many characters.
+- The category list stops above "Hide stats with no value": if more categories are added than
+  fit, the list scrolls with the mouse wheel instead of covering the checkbox.

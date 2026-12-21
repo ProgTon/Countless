@@ -95,6 +95,8 @@ ns.METRICS = {
 
   M("instancesEntered", "Dungeons and raids", "Instances", "Instances entered", "sum"),
   M("instances", "Dungeons and raids", "Instances", "Instances", "keyed"),
+  -- Going back into the instance after dying in it and releasing outside (Tracker.lua).
+  M("corpseRuns", "Dungeons and raids", "Instances", "Corpse runs back in", "sum"),
   G("dungeonsEntered", "Dungeons and raids", "Instances", "5-player dungeons entered", "sum", nil, 932),
   M("dungeonFinderGroups", "Dungeons and raids", "Instances", "Dungeon finder groups", "sum"),
   M("dungeonFinderDone", "Dungeons and raids", "Instances", "Dungeon finder dungeons completed", "sum"),

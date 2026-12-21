@@ -48,9 +48,12 @@ uploaded by hand. Change the icon by editing the script and rerunning it, not by
   so a metric added in a later version shows how far back its count goes (`ns.GetSince`).
 - `CountlessCharDB` (character): `schemaVersion`, and tracking state that is never shown:
   `session = { start, counted }` (session time across `/reload`), `instanceID` (the instance
-  the character is in, so a `/reload` or login inside it isn't a new entry), `playedAt` (when
+  the character is in, so a `/reload` or login inside it isn't a new entry), `leftDeadFrom` (the
+  instance the character left dead, released to a graveyard outside: going back in is a corpse
+  run, not an entry; forgotten at a loading screen outside while alive), `playedAt` (when
   `game.sessionTime` was last brought up to date, so a `/reload` carries it on), `dead` (this death
-  is counted; the game sends `PLAYER_DEAD` again on a login or `/reload` while dead).
+  is counted and the character hasn't been seen alive since; the game sends `PLAYER_DEAD` again
+  when a character logs in as an unreleased corpse, in game check 28).
 
 Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the layout changes.
 
@@ -60,7 +63,7 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 |---|---|---|
 | `ADDON_LOADED` | `Core.lua` | Load SavedVariables. |
 | `PLAYER_LOGIN` | `Tracker.lua` | Set up this character's entry, then register the events below. |
-| `PLAYER_ENTERING_WORLD` | `Tracker.lua` | Logins, reloads, session start, money and zone after a loading screen, instances entered. |
+| `PLAYER_ENTERING_WORLD` | `Tracker.lua` | Logins, reloads, session start, money and zone after a loading screen, instances entered and corpse runs back in. The first zone after a login or `/reload` counts as a visit if it has none yet. |
 | `PLAYER_LOGOUT` | `Tracker.lua` | Add the session time (also fires on `/reload`), read the game's statistics. |
 | `RequestTimePlayed` at login, `TIME_PLAYED_MSG` | `Tracker.lua` | The character's /played total, for "Time logged in" (below). |
 | 5 s after login / `/reload` | `Tracker.lua` | Read the game's statistics (the server may send them a little after login). |
@@ -69,8 +72,8 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 | `PLAYER_MONEY` | `Tracker.lua` | Gold earned, spent, most owned (`GetMoney` difference). |
 | `ZONE_CHANGED_NEW_AREA` | `Tracker.lua` | Zone changes, zones visited (`GetZoneText`). |
 | `PLAYER_REGEN_DISABLED` / `_ENABLED` | `Tracker.lua` | Fights, time in combat. |
-| `PLAYER_DEAD` | `Tracker.lua` | Deaths, once per death (`CountlessCharDB.dead`). |
-| `PLAYER_ALIVE`, `PLAYER_UNGHOST` | `Tracker.lua` | Alive again: the next `PLAYER_DEAD` is a new death. |
+| `PLAYER_DEAD` | `Tracker.lua` | Deaths. Only the first `PLAYER_DEAD` after a login or `/reload` with `CountlessCharDB.dead` saved is skipped (the game resending that death); every other one counts, so a death right after a resurrection is counted even without an "alive" event. |
+| `PLAYER_ALIVE`, `PLAYER_UNGHOST` | `Tracker.lua` | Alive again: clears `CountlessCharDB.dead`, and the skip above. |
 | `QUEST_ACCEPTED`, `QUEST_TURNED_IN` | `Tracker.lua` | Quests accepted and completed. |
 | `PLAYER_ENTERING_WORLD` (neither flag) | `Tracker.lua` | Loading screens. |
 | `PLAYER_EQUIPMENT_CHANGED`, `LEARNED_SPELL_IN_SKILL_LINE`, `BARBER_SHOP_OPEN`, `HEARTHSTONE_BOUND`, `SCREENSHOT_SUCCEEDED`, `PLAYER_CAMPING` | `Tracker.lua` | Character counters, one per event. |
@@ -150,6 +153,15 @@ per-character rows without a value under an expanded stat. A section with nothin
 loses its banner. With no rows at all, one grey line says why ("No stats match", "No
 matching stats have a value yet", "No stats with a value yet").
 
+## Category list and character menu
+
+The category buttons sit in a clipping `ScrollFrame` between the search box and the checkbox
+(`ns.CategoryScrollRange`): when more categories than fit are added, the list scrolls with the
+mouse wheel and never covers the checkbox. Clicking a category also scrolls the stats to the
+top. The character menu shows at most 16 rows; longer menus scroll with the mouse wheel or the
+arrows at its right (the game's scroll-bar arrow art by path), and it opens scrolled so the
+viewed character is in sight.
+
 ## Window refresh
 
 The window redraws when it opens, on every category or character switch, and once a second
@@ -160,6 +172,13 @@ current. Each redraw first adds the session time so far (`ns.FlushSession`). Not
 ## Known issues
 
 - Every login prints the /played line in chat (the answer to Countless's request).
+- A `/reload` before that answer arrives asks again, so the line prints once more.
+- After a `/reload` as an unreleased corpse, if the character is resurrected and no event says
+  so, the next death isn't counted (the first `PLAYER_DEAD` after that reload is taken for the
+  game resending the old one).
+- A corpse run is recognised by the instance's ID, which is the same for every run of that
+  dungeon: dying, releasing, being resurrected by the spirit healer and coming back much later
+  without any loading screen in between still counts as a corpse run.
 - Session time is added at logout and `/reload`. After a crash, the time since the last of
   those is lost.
 - A `/reload` during combat loses that fight (its start time is gone).
