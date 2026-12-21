@@ -14,6 +14,9 @@
 --   gameOnly true if Countless can't count it itself (kills: the combat log is closed).
 --   gameSource  where the game's value comes from, for the tooltip, if not the statistics
 --            (Time logged in: /played, read by Tracker.lua).
+--   language "english" if it only works in an English game client (it matches English names);
+--            "names" if it stores names in the client's language (zones). The window's tooltip
+--            says so. Metrics without it work the same in every language.
 local _, ns = ...
 
 local function M(id, category, section, label, kind, format, game)
@@ -140,6 +143,15 @@ end
 ns.METRIC_BY_ID.sessionTime.gameSource = "/played"
 ns.METRIC_BY_ID.honorKills.gameSource = "the game's PvP stats"
 ns.METRIC_BY_ID.deathZones.language = "names" -- zone names in the client's language
+ns.METRIC_BY_ID.bossKills.language = "english" -- "<Boss> kills (<Instance>)" statistic names
+ns.METRIC_BY_ID.zones.language = "names"
+ns.METRIC_BY_ID.instances.language = "names"
+
+-- True in an English game client (enUS, enGB). Unknown (no GetLocale) counts as English.
+function ns.IsEnglishClient()
+  local locale = GetLocale and GetLocale()
+  return locale == nil or locale:sub(1, 2) == "en"
+end
 ns.METRIC_BY_ID.levelUps.gameSource = "the character's level" -- Database.lua: ns.SetLevel
 
 -- True if the addon can use the value (not nil, not secret). issecretvalue only exists in
