@@ -66,7 +66,9 @@ Then try each of these, and note what's printed:
 What we want to learn: does a real jump print `falling false`, and do the other cases print
 something that tells them apart?
 
-Result:
+Result (2026-12-19, build 71542, KitProbe): yes. `IsFalling()` is false for a jump from the
+ground (26 presses), true for a press in the air (11); `IsSwimming()` is true in water (9).
+Still open: a flying mount (ascend), on the ground and in the air.
 
 ## 3 and 4. Chat message formats, and when messages are secret
 
@@ -129,7 +131,9 @@ Outdoors, then in a fight outdoors, then inside a dungeon. Five numbers outdoors
 and Circles run work there. The ForeverAPI probe got `nil` for both (with the game's "Map"
 restriction on), so this decides whether they work at all.
 
-Result:
+Result (2026-12-19, build 71542, KitProbe): both work **outdoors**, also on a flight path; the
+4th return of `UnitPosition` (map ID) was **0**, so it can't tell maps apart (kit `findings.md`).
+Circles run counted in game (checks 53–56). Still open: in a fight, and inside a dungeon.
 
 ## 8. Flights
 
@@ -156,9 +160,11 @@ each?
 
 Result:
 
-## Feature test (PRs #4, #6, #8, #9)
+## Feature test
 
-The numbered list the owner tests on `feat/game-statistics`. Build 71427.
+Numbered feature checks. 1–38 started on build 71427, later ones on 71542. Results go here,
+also for checks first listed in a PR description (62–68 come from PRs #15, #21, #22, #23,
+merged 2026-12-21). `/probe` (kit KitProbe) lists the open ones.
 
 | # | Check | Result |
 |---|---|---|
@@ -210,6 +216,13 @@ The numbered list the owner tests on `feat/game-statistics`. Build 71427.
 | 59 | Guild messages sent (PR #15 step 9): write a line in guild chat in town and one in a dungeon; a guildmate writes one: only your own lines count. If the dungeon line is missing, the sender was secret there | open |
 | 60 | Trades (PR #15 step 10): finish one trade, cancel one: Trade windows opened +2, Trades completed +1, Trades cancelled +1 | OK (2026-12-19) |
 | 61 | Items destroyed (PR #15 step 11): destroy one junk item, then start destroying another and cancel the dialog: Loot > Items destroyed +1 | OK (2026-12-19) |
+| 62 | Mounts summoned (PR #15 step 2): mount up, dismount, take a flight: +1, not 2 | open |
+| 63 | Loot rolls (PR #15 step 4): open a loot window, roll need, greed and pass in a group, take a screenshot: each goes up by 1 | open |
+| 64 | Language note (PR #21 step 1): Dungeons and raids, hover Different bosses killed: "English game client only" | open |
+| 65 | Language note (PR #21 step 2): Travel, hover Zones visited: the language line, wrapped inside the tooltip | open |
+| 66 | Contrast (PR #22 step 6): the empty tiles' "+" and hint, the "Countless in numbers" heading, and the "(Normal)", realm/level and "(Alt)" notes in expanded rows are readable | open |
+| 67 | Coverage (PR #23 step 2): `/reload` and hover Logins again: the percentage is the same or slightly higher, never a jump | open |
+| 68 | Coverage (PR #23 step 3): All characters view: a percentage between the characters' own | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat
