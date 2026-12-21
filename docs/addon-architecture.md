@@ -12,7 +12,7 @@ Counts everything your character does, from jumps to /roll results.
 | `UI.lua` | Formatting (`ns.FormatCoins`, `ns.FormatNumber`, `ns.FormatDuration`, `ns.FormatDate`, `ns.ClassColored`) and frame helpers (`ns.CreateButton`, ...). |
 | `Core.lua` | Event frame, `ADDON_LOADED`, `/countless` command. |
 | `Tracker.lua` | Counting: one event frame, one handler per game event. |
-| `Window.lua` | The stats window (`ns.ToggleWindow`), styled like the game's Achievements > Statistics window: character picker and Remove button on top, categories on the left, scrolling rows of stats on the right, tooltips with top names and "Counted since". Clicking a stat row expands it into one row per character (in every view, the viewed character highlighted). Built on first open. |
+| `Window.lua` | The stats window (`ns.ToggleWindow`), styled like the game's Achievements > Statistics window: character picker and Remove button on top, categories on the left, scrolling rows of stats on the right, tooltips with top names and "Counted since". A search box above the categories and a "Hide stats with no value" checkbox below them (see "Search and empty stats"). Clicking a stat row expands it into one row per character (in every view, the viewed character highlighted). Built on first open. |
 | `Broker.lua` | Minimap button and LibDataBroker data source (Titan Panel). Needs `libs/`. |
 
 All addon state lives in the shared namespace `ns` (the second value of `...`).
@@ -29,7 +29,8 @@ uploaded by hand. Change the icon by editing the script and rerunning it, not by
 ## SavedVariables
 
 - `CountlessDB` (account): `schemaVersion`, `settings.debugMode`, `settings.minimap` (LibDBIcon),
-  `settings.window` (window position: `point`, `relativePoint`, `x`, `y`),
+  `settings.window` (window position: `point`, `relativePoint`, `x`, `y`), `settings.hideEmpty`
+  (the window hides stats with no value),
   `chars[player GUID] = { guid, name, realm, ruleset, class, level, stats, since }`. `name` is the
   first name and surname ("First Last": on Forever, `UnitName("player")` returns the surname
   where Retail returns a realm), `realm` is `GetRealmName()`. Keyed by `UnitGUID("player")`,
@@ -128,7 +129,26 @@ Values that can be secret on Forever (money, XP, zone and instance names) go thr
 
 `CountlessDB`, `CountlessCharDB`, `SLASH_COUNTLESS1`, `SLASH_COUNTLESS2`. Listed in `.luacheckrc`.
 Named frames (globals made by `CreateFrame`): `CountlessWindow` (in `UISpecialFrames`, so
-Escape closes it) and `CountlessWindowScrollFrame` (older scroll templates need a name).
+Escape closes it), `CountlessWindowScrollFrame` (older scroll templates need a name) and
+`CountlessWindowSearchBox` (likewise for the search box template).
+
+## Search and empty stats
+
+**No value** (`ns.HasValue`): the stat shows `--`. That is a game-only statistic the game has
+no value for, or a stat Countless hasn't started counting for the character (no `since`
+entry: it hasn't logged in since the stat was added; for all characters, none has). A stat
+Countless counts and that never happened shows 0, which is a value.
+
+The search box (`SearchBoxTemplate` if `DoesTemplateExist` knows it, else a plain `EditBox`
+with its own "Search" hint) matches its text, lowercased and trimmed, as plain text against
+stat, section and category names. A section or category match shows all its stats. While
+it has text, the right side shows the matches from every category under "Category: Section"
+banners and no category button is lit. Clicking a category clears it. The text isn't saved.
+
+"Hide stats with no value" (`settings.hideEmpty`, off by default) hides those rows, and the
+per-character rows without a value under an expanded stat. A section with nothing left
+loses its banner. With no rows at all, one grey line says why ("No stats match", "No
+matching stats have a value yet", "No stats with a value yet").
 
 ## Window refresh
 

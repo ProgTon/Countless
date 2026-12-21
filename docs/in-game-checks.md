@@ -185,6 +185,11 @@ The numbered list the owner tests on `feat/game-statistics`. Build 71427.
 | 36 | Time → "Time logged in" matches `/played` total (with the WoW logo; tooltip "from /played" and Countless's own count), and ticks up while the window is open and after a `/reload` | OK (2026-12-19) |
 | 37 | Type `/played` after login: it prints as usual | OK (2026-12-19) |
 | 38 | Level-ups: every character shows level − 1 with the WoW logo (alts too, and the sum under All characters); tooltip "Lifetime, from the character's level" plus Countless's own count | OK (2026-12-16) |
+| 39 | `/cl`: a search box above the categories (magnifier and "Search" hint), all categories fit below it, and "Hide stats with no value" at the bottom left is readable | OK (2026-12-19) |
+| 40 | Click the box and type `gold`: no key bindings fire (no spellbook, no movement); the right side shows "Wealth: ..." banners with only gold stats, no category lit | OK (2026-12-19) |
+| 41 | Type `combat`: the whole Combat category; `zzz`: "No stats match"; the clear button (x) brings back the category; clicking a category also clears the search | OK (2026-12-19) |
+| 42 | In the box, Escape leaves it without closing the window; a second Escape closes the window | OK (2026-12-19) |
+| 43 | Tick "Hide stats with no value": `--` rows disappear, 0 rows (e.g. Deaths 0, UI reloads 0) stay. `/reload`, reopen: still ticked | OK (2026-12-19) |
 | 58 | Whispers sent (PR #15 step 8): whisper a player, then a Battle.net friend: Social > Chat > Whispers sent +2 | OK (2026-12-19) |
 | 59 | Guild messages sent (PR #15 step 9): write a line in guild chat in town and one in a dungeon; a guildmate writes one: only your own lines count. If the dungeon line is missing, the sender was secret there | open |
 | 60 | Trades (PR #15 step 10): finish one trade, cancel one: Trade windows opened +2, Trades completed +1, Trades cancelled +1 | OK (2026-12-19) |
