@@ -39,7 +39,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-17 | **Review fixes** (owner, after a two-pass review): corpse runs back into an instance are their own stat ("Corpse runs back in"), not an instance entered; the zone you log in to starts at 1 visit; the character menu has a maximum height and scrolls; the category list scrolls instead of reaching the checkbox. To test in game first: whether "Things opened" counts other players' openings (if so, only the player's own count; herbs and ore may count), whether gear changes and groups joined go up on login or `/reload`, and how a stun plus a silence count. |
 | 2026-12-18 | **Circles run** (owner's request, plan approved): counts running in circles, and the most circles in a row (a record). One circle = a net 360° turn of the facing, on samples where the character moved, within 30 yards of where the circle started, back within 10 yards of that spot, in 30 seconds or less. Turning on the spot and strafing don't count. Samples `UnitPosition` and `GetPlayerFacing` 4 times a second, only between `PLAYER_STARTED_MOVING` and `_STOPPED_MOVING`, not on a flight path. Built ahead of batch F; batch F's distance and steps reuse the same samples. Travel → Movement. Works outdoors (checks 53–56 OK, 2026-12-19); in dungeons still open (check 7). |
 | 2026-12-15 | **Icon: an open ledger with a bar chart and a quill**, painted like the game's icons (`tools/icon/draw_icon.py`). Needs in game: the TGA loads, and the AddOns list shows `## IconTexture`. CurseForge image to upload: `docs/images/icon-curseforge.png`. |
-| 2026-12-21 | **Jumps and `/roll` results are in the first release** (owner), because the tagline and the AddOns description promise "from jumps to rolls of 1 and 100". Jumps built (PR `feat/jumps`); `/roll` waits on checks 3 and 4. |
+| 2026-12-21 | **Jumps and `/roll` results are in the first release** (owner), because the tagline and the AddOns description promise "from jumps to rolls of 1 and 100". Jumps built (PR #28). `/roll` built before checks 3 and 4 (owner, 2026-12-21: build now, check in game after; PR #30): manual rolls only, loot rolls (need/greed numbers and wins via `C_LootHistory`) in a later PR. |
 | 2026-12-21 | **Other players' statistics** (owner): the first release shows the game's statistics of an inspected player next to yours. Sharing Countless's own counters between Countless users comes in a later release. Plan: "Other players' statistics" under Next. |
 
 ## Open questions
@@ -69,12 +69,12 @@ ive rolled 77. The more metrics, the better."
 
 ### Batch A: rest of the ★ batch
 
-Built: jumps (check 2: skip presses while falling or swimming; holding the key still to check, 70). Ready to build (checks answered 2026-12-19): damage done, healing
+Built: manual `/roll` results (PR #30, checks 71–74 open). Built: jumps (check 2: skip presses while falling or swimming; holding the key still to check, 70). Ready to build (checks answered 2026-12-19): damage done, healing
 and absorbs, damage taken and avoidable damage taken (check 6, outdoors; dungeons to check).
 
 Still waiting: profession skill-ups (check 3, the skill-up message), items looted by quality
-(check 3; asked for by the owner 2026-12-19), `/roll` results as decided 2026-12-17 (every
-number per range, 1s and 100s, loot rolls and wins; checks 3, 4), emotes per emote (check 9).
+(check 3; asked for by the owner 2026-12-19), loot roll numbers and wins (`C_LootHistory`, the rest
+of the 2026-12-17 `/roll` decision; needs its own checks), emotes per emote (check 9).
 
 ### Batch B: rare-event counters (done, merged 2026-12-21)
 
@@ -248,7 +248,7 @@ The owner's must-haves, collected from the decisions above:
 - Client-language notes in the README, CurseForge description and stat tooltips (2026-12-18):
   merged (PR #21); tooltips to check (64, 65). The CurseForge description still to write.
 - Summary page step 1 (2026-12-18; step 2 is a later release): done, contrast to check (66).
-- Jumps and `/roll` results (2026-12-21): jumps built, `/roll` after checks 3 and 4.
+- Jumps and `/roll` results (2026-12-21): both built; `/roll` checks 71–74 open.
 - All open checks in `docs/in-game-checks.md` answered.
 - Anything that polls (Circles run now, batch F later): measure the cost in game.
 - Other players' statistics, the game's statistics part (2026-12-21): see above, needs in-game
