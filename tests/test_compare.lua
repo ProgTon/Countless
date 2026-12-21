@@ -1,0 +1,285 @@
+-- Comparing with another player: the achievement comparison, the temporary picker entry and
+-- what it shows. Run from the repo root:
+--   lua5.1 tests/test_compare.lua
+local wow = dofile("../wow-addon-kit/testing/wowstub.lua")
+local t = wow.runner()
+dofile("tests/support/game.lua")
+
+-- Fake statistics: the same table for you (GetStatistic) and for the other player.
+local stats = {
+  [130] = { { 60, "Total deaths" }, { 328, "Total gold acquired" }, { 94, "Quests abandoned" } },
+  [140] = { { 63570, "Edwin VanCleef Kills (Deadmines)" } },
+}
+local GOLD = "|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t"
+local SILVER = "|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t"
+local mine = { [60] = "3", [328] = "30" .. GOLD .. " 86" .. SILVER, [94] = "--", [63570] = "1" }
+local theirs = { [60] = "8", [328] = "6" .. GOLD .. " 13" .. SILVER, [94] = "--", [63570] = "--" }
+function GetStatisticsCategoryList()
+  return { 130, 140 }
+end
+function GetCategoryNumAchievements(category)
+  return #stats[category], 0, 0
+end
+function GetAchievementInfo(category, i)
+  local s = stats[category][i]
+  return s[1], s[2]
+end
+function GetStatistic(id)
+  return mine[id]
+end
+
+-- The other player and the comparison calls.
+local target = { exists = true, player = true, self = false, guid = "Player-6855-0437AA49", inspect = true }
+local comparing, cleared = nil, 0
+local combat = false
+function UnitExists()
+  return target.exists
+end
+function UnitIsPlayer()
+  return target.player
+end
+function UnitIsUnit()
+  return target.self
+end
+function InCombatLockdown()
+  return combat
+end
+function CanInspect()
+  return target.inspect
+end
+local realUnitName, realUnitGUID = UnitName, UnitGUID
+function UnitName(unit)
+  if unit == "target" then
+    return "Dolf", "Redmane"
+  end
+  return realUnitName(unit)
+end
+function UnitGUID(unit)
+  if unit == "target" then
+    return target.guid
+  end
+  return realUnitGUID(unit)
+end
+function SetAchievementComparisonUnit(unit)
+  comparing = unit
+end
+function ClearAchievementComparisonUnit()
+  comparing = nil
+  cleared = cleared + 1
+end
+function GetComparisonStatistic(id)
+  return theirs[id]
+end
+
+local ns = wow.loadAddon("Countless")
+wow.fire("ADDON_LOADED", "Countless")
+wow.fire("PLAYER_LOGIN")
+wow.fire("PLAYER_ENTERING_WORLD", true, false)
+C_Timer.RunPending()
+
+local function lastChat()
+  return wow.chat[#wow.chat]
+end
+local function row(label)
+  for _, line in ipairs(ns.GetWindowParts().lines) do
+    if line:IsShown() and line.label:GetText() == label then
+      return line
+    end
+  end
+end
+local function tooltipHas(text)
+  for _, line in ipairs(wow.tooltip) do
+    if tostring(line.text or line[1] or line):find(text, 1, true) then
+      return true
+    end
+  end
+  return false
+end
+local function snapshot()
+  local function copy(v)
+    if type(v) ~= "table" then
+      return v
+    end
+    local c = {}
+    for k, x in pairs(v) do
+      c[k] = copy(x)
+    end
+    return c
+  end
+  return copy(CountlessDB)
+end
+local function same(a, b)
+  if type(a) ~= type(b) then
+    return false
+  end
+  if type(a) ~= "table" then
+    return a == b
+  end
+  for k, v in pairs(a) do
+    if not same(v, b[k]) then
+      return false
+    end
+  end
+  for k in pairs(b) do
+    if a[k] == nil then
+      return false
+    end
+  end
+  return true
+end
+
+t.test("refusals say why and ask for nothing", function()
+  target.player = false
+  t.eq(ns.CompareWith("target"), false, "a creature")
+  t.eq(lastChat():find("only compare with players") ~= nil, true, "message")
+  target.player, target.self = true, true
+  t.eq(ns.CompareWith("target"), false, "yourself")
+  target.self, combat = false, true
+  t.eq(ns.CompareWith("target"), false, "in combat")
+  combat, target.inspect = false, false
+  t.eq(ns.CompareWith("target"), false, "can't inspect")
+  target.inspect, target.exists = true, false
+  t.eq(ns.CompareWith("target"), false, "no target")
+  target.exists = true
+  AchievementFrameComparison = { IsShown = function() return true end }
+  t.eq(ns.CompareWith("target"), false, "the game's own comparison is open")
+  AchievementFrameComparison = nil
+  t.eq(comparing, nil, "nothing asked of the game")
+  t.eq(ns.compared, nil, "nothing compared")
+end)
+
+t.test("an answer for another player is ignored", function()
+  t.eq(ns.CompareWith("target"), true, "started")
+  t.eq(comparing, "target", "asked the game")
+  wow.fire("INSPECT_ACHIEVEMENT_READY", "Player-1-OTHER")
+  t.eq(ns.compared, nil, "not ours")
+  t.eq(ns.CompareWaiting(), true, "still waiting")
+end)
+
+local before
+t.test("the answer is read, then the game's comparison is cleared", function()
+  before = snapshot()
+  local clearedBefore = cleared
+  wow.fire("INSPECT_ACHIEVEMENT_READY", target.guid)
+  t.eq(ns.compared.name, "Dolf Redmane", "name")
+  t.eq(ns.compared.game.deaths, 8, "deaths")
+  t.eq(ns.compared.game.goldAcquired, 61300, "money")
+  t.eq(ns.compared.game.questsAbandoned, nil, "-- isn't stored")
+  t.eq(ns.compared.game.bossKills, nil, "no boss kills")
+  t.eq(cleared, clearedBefore + 1, "cleared")
+  t.eq(comparing, nil, "released")
+  t.eq(ns.CompareWaiting(), false, "done")
+  C_Timer.RunPending() -- the time-out finds nothing waiting
+  t.eq(lastChat():find("Compared with Dolf Redmane") ~= nil, true, "chat line")
+end)
+
+t.test("your own statistics are read as before", function()
+  ns.ReadGameStats()
+  t.eq(ns.char.game.deaths, 3, "yours")
+  t.eq(ns.char.game.bossKills["Edwin VanCleef (Deadmines)"], 1, "boss kills")
+end)
+
+t.test("the window opens on the compared player, with -- where the game has nothing", function()
+  local parts = ns.GetWindowParts()
+  t.eq(parts.window:IsShown(), true, "opened")
+  t.eq(parts.picker:GetText():find("Compared: ") ~= nil, true, "picker")
+  t.eq(parts.removeButton:GetText(), "Stop comparing", "button")
+end)
+
+local function value(label)
+  return row(label).value:GetText()
+end
+t.test("rows show their values, the tooltip shows yours", function()
+  local parts = ns.GetWindowParts()
+  for i, category in ipairs(parts.categoryButtons) do
+    parts.categoryButtons[i]:GetScript("OnClick")(category)
+    if row("Deaths") then
+      break
+    end
+  end
+  t.eq(value("Deaths"), "8", "their deaths")
+  local line = row("Deaths")
+  t.eq(line.toggle:IsShown(), false, "no per-character rows")
+  wow.tooltip = {}
+  line:GetScript("OnEnter")(line)
+  t.eq(tooltipHas("You: 3"), true, "yours")
+  t.eq(tooltipHas("counted since"), false, "nothing about Countless counting")
+  t.eq(tooltipHas("Right-click to"), true, "summary hint stays")
+  local abandoned = ns.METRIC_BY_ID.questsAbandoned
+  t.eq(ns.HasValue(ns.COMPARED_KEY, abandoned, nil), false, "no game value")
+  t.eq(ns.HasValue(ns.COMPARED_KEY, ns.METRIC_BY_ID.jumps, nil), false, "Countless-only stat")
+end)
+
+t.test("nothing about the other player is saved", function()
+  t.eq(same(snapshot(), before), true, "CountlessDB unchanged")
+  local dump = tostring(next(CountlessDB.chars))
+  t.eq(dump:find("OTHER") == nil and CountlessDB.chars[target.guid] == nil, true, "no entry")
+  t.eq(CountlessDB.chars[ns.COMPARED_KEY], nil, "no compared entry")
+end)
+
+t.test("the menu lists the compared player and 'Compare with target'", function()
+  local parts = ns.GetWindowParts()
+  parts.picker:GetScript("OnClick")(parts.picker)
+  local texts = {}
+  for _, b in ipairs(parts.menuButtons) do
+    if b:IsShown() then
+      texts[#texts + 1] = b.text:GetText()
+    end
+  end
+  local all = table.concat(texts, "|")
+  t.eq(all:find("Compared", 1, true) ~= nil, true, "section")
+  t.eq(all:find("Compare with target", 1, true) ~= nil, true, "action")
+  target.player = false
+  parts.picker:GetScript("OnClick")(parts.picker)
+  parts.picker:GetScript("OnClick")(parts.picker)
+  texts = {}
+  for _, b in ipairs(parts.menuButtons) do
+    if b:IsShown() then
+      texts[#texts + 1] = b.text:GetText()
+    end
+  end
+  t.eq(table.concat(texts, "|"):find("Compare with target", 1, true), nil, "hidden for a creature")
+  target.player = true
+end)
+
+t.test("no answer: time out with a chat line", function()
+  ns.ClearCompared()
+  t.eq(ns.CompareWith("target"), true, "started")
+  C_Timer.RunPending()
+  t.eq(ns.CompareWaiting(), false, "gave up")
+  t.eq(lastChat():find("No answer from Dolf Redmane") ~= nil, true, "message")
+  t.eq(comparing, nil, "released")
+end)
+
+t.test("asking again: the first request's time-out doesn't end the second", function()
+  ns.ClearCompared()
+  ns.CompareWith("target")
+  local firstTimeout = table.remove(C_Timer.pending)
+  ns.CompareWith("target") -- the same player again
+  firstTimeout()
+  t.eq(ns.CompareWaiting(), true, "still waiting for the second")
+  wow.fire("INSPECT_ACHIEVEMENT_READY", target.guid)
+  t.eq(ns.compared and ns.compared.name, "Dolf Redmane", "answered")
+  C_Timer.RunPending()
+  ns.ClearCompared()
+end)
+
+t.test("stop comparing goes back to your character", function()
+  wow.fire("INSPECT_ACHIEVEMENT_READY", target.guid) -- too late: ignored
+  t.eq(ns.compared, nil, "late answer ignored")
+  ns.CompareWith("target")
+  wow.fire("INSPECT_ACHIEVEMENT_READY", target.guid)
+  local parts = ns.GetWindowParts()
+  parts.removeButton:GetScript("OnClick")(parts.removeButton)
+  t.eq(ns.compared, nil, "forgotten")
+  t.eq(parts.picker:GetText():find("Compared") == nil, true, "picker back")
+end)
+
+t.test("/cl compare starts a comparison", function()
+  SlashCmdList["COUNTLESS"]("compare")
+  t.eq(comparing, "target", "asked the game")
+  wow.fire("INSPECT_ACHIEVEMENT_READY", target.guid)
+  t.eq(ns.compared ~= nil, true, "compared")
+end)
+
+t.done()

@@ -315,6 +315,15 @@ local function CharValue(char, metric, ownOnly)
   return char.stats and char.stats[metric.id], false
 end
 
+-- A character by key: one of CountlessDB.chars, or the compared player (ns.COMPARED_KEY: a
+-- session-only entry that has only game statistics, see GameStats.lua).
+function ns.LookupChar(key)
+  if key == ns.COMPARED_KEY then
+    return ns.compared and ns.compared.char
+  end
+  return CountlessDB.chars[key]
+end
+
 local function Collect(charKey, id, ownOnly)
   local metric = ns.METRIC_BY_ID[id]
   if metric.compute then
@@ -324,7 +333,7 @@ local function Collect(charKey, id, ownOnly)
     return metric.compute(ns.GetRolls(charKey)), nil, false
   end
   if charKey then
-    local char = CountlessDB.chars[charKey]
+    local char = ns.LookupChar(charKey)
     if not char then
       return nil
     end
@@ -372,7 +381,7 @@ end
 -- nil if no character has started counting it.
 function ns.GetSince(charKey, id)
   if charKey then
-    local char = CountlessDB.chars[charKey]
+    local char = ns.LookupChar(charKey)
     return char and char.since and char.since[id]
   end
   local earliest, latest
@@ -405,7 +414,7 @@ function ns.GetCoverage(charKey, id)
     end
   end
   if charKey then
-    local char = CountlessDB.chars[charKey]
+    local char = ns.LookupChar(charKey)
     if char then
       Add(char)
     end

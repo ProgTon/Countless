@@ -57,6 +57,19 @@ function JumpOrAscendStart() end
 function UnitIsGhost()
   return game.ghost
 end
+-- No target by default (tests/test_compare.lua fakes one).
+function UnitExists()
+  return false
+end
+function UnitIsPlayer()
+  return false
+end
+function UnitIsUnit()
+  return false
+end
+function InCombatLockdown()
+  return false
+end
 function GetPVPLifetimeStats()
   return game.honorKills, 0
 end

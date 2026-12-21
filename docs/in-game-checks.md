@@ -163,7 +163,7 @@ Result:
 ## Feature test
 
 Numbered feature checks. 1–38 started on build 71427, later ones on 71542. Results go here,
-also for checks first listed in a PR description (62–68 come from PRs #15, #21, #22, #23,
+also for checks first listed in a PR description (71–74 come from PR #30, 75–78 from PR #31; 62–68 come from PRs #15, #21, #22, #23,
 merged 2026-12-21). `/probe` (kit KitProbe) lists the open ones.
 
 | # | Check | Result |
@@ -229,6 +229,10 @@ merged 2026-12-21). `/probe` (kit KitProbe) lists the open ones.
 | 72 | Rolls (step 2): `/roll 1000` and `/roll 5-5`: Other ranges used +2, Rolls (1-100) unchanged. Click it: "/roll 1000" and "/roll 5-5" rows; hover one for average, highest, lowest | open |
 | 73 | Rolls (step 3): `/roll` during a fight: Rolls +1? If not, the game hid the message in combat (note it) | open |
 | 74 | Rolls (step 4): `/roll` inside a dungeon: Rolls +1? If not, the message is hidden there (note it) | open |
+| 75 | Compare (PR #31 step 1): target another player, `/cl compare`: the window opens on "Compared: <Name>"; Deaths, Quests, Gold acquired and kills show their numbers, hover shows "You: ..." | open |
+| 76 | Compare (step 2): a creature, yourself, or in combat: a chat line says why, nothing changes. Also "Compare with target" in the character menu appears only with a player targeted | open |
+| 77 | Compare (step 3): open the game's Achievement window and compare there, after Countless compared: it still works | open |
+| 78 | Compare (step 4): `/reload`: the compared entry is gone, and `Countless.lua` in SavedVariables has no trace of the other player | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat
@@ -270,3 +274,8 @@ The game's money statistics for check 30 (copper values in coin icons):
 ```
 /run for _,i in ipairs({328,333,326,921,1146,1148,330,331}) do print(i,GetStatistic(i)) end
 ```
+
+Compare, step 0 (2026-12-21, owner, another player targeted): `SetAchievementComparisonUnit("target")`
+fires `INSPECT_ACHIEVEMENT_READY` with the target's GUID; `GetComparisonStatistic(60)` and `(328)` print
+"8" and "6 13 78" with coin icons, the same format as `GetStatistic`. No range limit seen. Not
+tested: the other faction, and without `NotifyInspect` (the plan doesn't call it).

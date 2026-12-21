@@ -6,6 +6,11 @@ All notable changes to **Countless** are documented in this file.
 
 ### Added
 
+- Compare with another player: target a player and type `/cl compare`, or pick "Compare with
+  target" at the bottom of the window's character menu. The window shows their game statistics
+  (deaths, quests, kills, gold, flights and the rest the game keeps) as "Compared: <name>", with
+  `--` where the game has no statistic; hover a stat to see yours. Not saved: gone after `/reload`.
+  Boss kill statistics still need an English client.
 - Stats that depend on the client language say so in their tooltip: "Different bosses killed"
   only works in an English client (and says so in red in other languages); zone and instance
   names (Zones visited, Zones died in, Instances) are in the client's language. The

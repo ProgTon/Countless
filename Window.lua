@@ -28,6 +28,7 @@ local MENU_MAX_ROWS = 16 -- more entries scroll (mouse wheel or the arrows)
 local MENU_ARROW_SIZE = 16
 local MENU_INDENT = 16 -- characters under their ruleset's header
 local GOLD = "|cffffd100" -- gold, like the game's headers
+local GREEN = "|cff00ff00" -- the game's action green (like the tooltips' click hints)
 local CHILD_INDENT = 34 -- a character's row under an expanded stat
 local TOOLTIP_TOP = 10 -- names shown in a "keyed" stat's tooltip
 local GREY = "|cff888888"
@@ -42,7 +43,7 @@ local GAME_ICON_TEXT = "|T" .. GAME_ICON .. ":" .. GAME_ICON_HEIGHT .. ":" .. GA
 -- A character's name in its class colour, with its ruleset in pale grey: "Name Surname (Normal)".
 -- nameOnly leaves the ruleset out (the picker button: the menu below it shows the ruleset).
 local function CharacterName(key, nameOnly)
-  local char = CountlessDB.chars[key]
+  local char = ns.LookupChar(key)
   if not char then
     return tostring(key)
   end
@@ -256,6 +257,23 @@ local function ShowStatTooltip(line)
     if #entries > TOOLTIP_TOP then
       GameTooltip:AddLine("and " .. (#entries - TOOLTIP_TOP) .. " more", 0.6, 0.6, 0.6)
     end
+  end
+  if key == ns.COMPARED_KEY then
+    -- Another player: only the game's statistics, and yours to compare with.
+    local value = ns.GetStat(key, metric.id)
+    GameTooltip:AddLine(GAME_ICON_TEXT .. " From the game's statistics", 0.6, 0.6, 0.6)
+    local mine, _, mineFromGame = ns.GetStat(ns.charKey, metric.id)
+    GameTooltip:AddLine("You: " .. ns.FormatStat(metric, mine, nil, not ns.HasValue(ns.charKey, metric, mine))
+      .. (mineFromGame and " " .. GAME_ICON_TEXT or ""), 1, 1, 1)
+    if value == nil then
+      GameTooltip:AddLine("No value for this player", 0.6, 0.6, 0.6)
+    end
+    if not line.charKey then
+      GameTooltip:AddLine(SummaryIndex(metric.id) and "Right-click to remove from the summary"
+        or "Right-click to show on the summary", 0, 1, 0)
+    end
+    GameTooltip:Show()
+    return
   end
   local _, _, fromGame = ns.GetStat(key, metric.id)
   if fromGame then
@@ -620,7 +638,7 @@ local function RefreshStats()
   local hideEmpty = CountlessDB.settings.hideEmpty
   local key = CharKey()
   -- With one character there's nothing to compare.
-  local canExpand = CountCharacters() > 1
+  local canExpand = CountCharacters() > 1 and key ~= ns.COMPARED_KEY
   local n = 0
   local sections = ShownSections()
   for _, section in ipairs(sections) do
@@ -707,11 +725,18 @@ local function RefreshHeader()
   if selectedChar == false then
     text = "All characters"
   else
-    text = CountlessDB.chars[selectedChar] and CharacterName(selectedChar, true) or "?"
+    text = ns.LookupChar(selectedChar) and CharacterName(selectedChar, true) or "?"
+    if selectedChar == ns.COMPARED_KEY then
+      text = "Compared: " .. text
+    end
   end
   SetPickerText(text)
   removeButton:SetShown(selectedChar ~= false and selectedChar ~= ns.charKey)
-  removeButton:SetText(removeArmed and "Click again to remove" or "Remove character")
+  if selectedChar == ns.COMPARED_KEY then
+    removeButton:SetText("Stop comparing")
+  else
+    removeButton:SetText(removeArmed and "Click again to remove" or "Remove character")
+  end
   -- While searching, the results come from every category: none is lit.
   for i, button in ipairs(categoryButtons) do
     button.selected:SetShown(searchText == "" and i == selectedCategory)
@@ -725,7 +750,7 @@ function ns.RefreshWindow()
   if not (window and window:IsShown()) then
     return
   end
-  if selectedChar and not CountlessDB.chars[selectedChar] then
+  if selectedChar and not ns.LookupChar(selectedChar) then
     selectedChar = ns.charKey or false
   end
   ns.FlushSession()
@@ -927,6 +952,11 @@ local function RulesetOrder(ruleset)
   return RULESET_ORDER[ruleset] or 100, ruleset
 end
 
+-- Whether the target is a player you could compare with (/cl compare checks the rest).
+local function CanCompareTarget()
+  return UnitExists("target") and UnitIsPlayer("target") and not UnitIsUnit("target", "player") and true or false
+end
+
 -- The menu: characters grouped under a header per ruleset, this character first in its group,
 -- then the others by name; "All characters" last. Each entry is a character key, false for
 -- all characters, or { header = text }.
@@ -962,7 +992,14 @@ local function MenuEntries()
       entries[#entries + 1] = key
     end
   end
+  if ns.compared then
+    entries[#entries + 1] = { header = "Compared (this session)" }
+    entries[#entries + 1] = ns.COMPARED_KEY
+  end
   entries[#entries + 1] = false
+  if CanCompareTarget() then
+    entries[#entries + 1] = { compare = true }
+  end
   return entries
 end
 
@@ -980,6 +1017,9 @@ local function MenuButton(i)
     button:SetScript("OnClick", function(self)
       if self.key ~= nil then -- headers aren't clickable
         Select(self.key)
+      elseif self.compare then
+        menu:Hide()
+        ns.CompareWith("target")
       end
     end)
     menuButtons[i] = button
@@ -990,7 +1030,11 @@ end
 -- Shows one menu entry on a button. Returns the text's indent.
 local function SetMenuEntry(button, entry)
   local indent = 4
-  if type(entry) == "table" then
+  button.compare = nil
+  if type(entry) == "table" and entry.compare then
+    button.key, button.header, button.compare = nil, nil, true
+    button.text:SetText(GREEN .. "Compare with target|r")
+  elseif type(entry) == "table" then
     button.key, button.header = nil, entry.header
     button.text:SetText(GOLD .. entry.header .. "|r")
   else
@@ -999,10 +1043,12 @@ local function SetMenuEntry(button, entry)
       button.text:SetText("All characters")
     else
       indent = MENU_INDENT
-      local char = CountlessDB.chars[entry]
+      local char = ns.LookupChar(entry)
       local details = (char.realm or "") .. (char.level and ", level " .. char.level or "")
       if entry == ns.charKey then
         details = details .. ", this character"
+      elseif entry == ns.COMPARED_KEY then
+        details = "game statistics only"
       end
       -- The header above already names the ruleset.
       button.text:SetText(CharacterName(entry, true) .. " " .. GREY .. details .. "|r")
@@ -1075,6 +1121,11 @@ local function CreateMenuArrow(direction)
 end
 
 local function OnRemoveClick()
+  if selectedChar == ns.COMPARED_KEY then
+    ns.ClearCompared()
+    Select(ns.charKey or false)
+    return
+  end
   if not removeArmed then
     removeArmed = true
     RefreshHeader()
@@ -1439,6 +1490,16 @@ local function CreateWindow()
     removeArmed = false
   end)
   window:Hide()
+end
+
+-- Opens the window on the compared player (called when a comparison arrives).
+function ns.ShowCompared()
+  if not window then
+    CreateWindow()
+  end
+  window:Show()
+  selectedCategory = SUMMARY
+  Select(ns.COMPARED_KEY)
 end
 
 function ns.ToggleWindow()
