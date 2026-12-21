@@ -327,6 +327,21 @@ t.test("mounts summoned: once per mount, not flight paths", function()
   wow.fire("PLAYER_MOUNT_DISPLAY_CHANGED")
 end)
 
+t.test("jumps: only presses from the ground", function()
+  wow.callHooks("JumpOrAscendStart")
+  wow.callHooks("JumpOrAscendStart")
+  t.eq(stat("jumps"), 2, "two ground jumps")
+  for _, state in ipairs({ "falling", "swimming", "flying", "onTaxi", "inVehicle" }) do
+    game[state] = true
+    wow.callHooks("JumpOrAscendStart")
+    game[state] = false
+    t.eq(stat("jumps"), 2, state .. " isn't counted")
+  end
+  wow.callHooks("JumpOrAscendStart")
+  t.eq(stat("jumps"), 3, "a ground jump after them")
+  t.eq(CountlessDB.chars[KEY].since.jumps ~= nil, true, "since is set on first login")
+end)
+
 t.test("boss fights won and lost", function()
   wow.fire("ENCOUNTER_END", 1, "Boss", 1, 5, 1)
   wow.fire("ENCOUNTER_END", 1, "Boss", 1, 5, 0)
