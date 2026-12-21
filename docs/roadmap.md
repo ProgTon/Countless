@@ -41,6 +41,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-15 | **Icon: an open ledger with a bar chart and a quill**, painted like the game's icons (`tools/icon/draw_icon.py`). Needs in game: the TGA loads, and the AddOns list shows `## IconTexture`. CurseForge image to upload: `docs/images/icon-curseforge.png`. |
 | 2026-12-21 | **Jumps and `/roll` results are in the first release** (owner), because the tagline and the AddOns description promise "from jumps to rolls of 1 and 100". Jumps built (PR #28). `/roll` built before checks 3 and 4 (owner, 2026-12-21: build now, check in game after; PR #30): manual rolls only, loot rolls (need/greed numbers and wins via `C_LootHistory`) in a later PR. |
 | 2026-12-21 | **Other players' statistics** (owner): the first release shows the game's statistics of an inspected player next to yours. Sharing Countless's own counters between Countless users comes in a later release. Plan: "Other players' statistics" under Next. |
+| 2026-12-21 | **Hardcore category** (owner): stats for Forever's Hardcore ruleset (live 2027-02-04), shown only on Hardcore characters. Health percentages are secret on Forever, so the owner's "below 5/10/20 % health" stats need an in-game workaround. Plan: "Hardcore" under Next. |
 
 ## Open questions
 
@@ -238,6 +239,45 @@ The owner wants this in the first release: look at another player's stats. Two k
   Countless; ask and answer over addon messages (`C_ChatInfo.SendAddonMessage`,
   `CHAT_MSG_ADDON`, both ✅), whisper channel, a small summary on request only, never
   broadcast. Needs a setting to refuse sharing. This is what no other addon can show.
+
+### Hardcore (owner, 2026-12-21)
+
+Forever's Hardcore ruleset (permadeath, own realms, optional Self-Found, Duels to the Death)
+goes live on **2027-02-04** (Blizzard, WoW Weekly, Dec 2026). The owner wants a **Hardcore**
+category with stats that matter when one death ends the character. Aim: ready for launch.
+Shown only for Hardcore characters (`C_GameRules.IsHardcoreActive()`, ✅; false on all four
+normal rulesets). Self-Found shown with `C_PlayerInfo.IsSelfFoundActive()` (✅).
+
+**The catch: health is secret.** `UnitHealth` and `UnitHealthPercent` return secret values for
+the player even out of combat (✅ in the Forever reference), so an addon can't compare them
+with 5, 10 or 20 %. The owner's health ideas need a way around that, all 🎮:
+
+- Hook Blizzard's low-health screen warning (`LowHealthFrame`, in Forever's UI code): when it
+  shows = "low health". Only Blizzard's own threshold(s), not 5/10/20 %.
+- A curve with `UnitHealthPercent(unit, true, curve)` whose result we can read, if any isn't
+  secret.
+- If neither works: drop the percentages and keep "close calls" from the other stats below.
+
+| Stat | How | API |
+|---|---|---|
+| Times below 20 / 10 / 5 % health (owner) | see above | 🎮 likely not possible |
+| …the same after a fall (owner) | above + a fall just before | 🎮 |
+| Falls (in the air over ~1 s), longest fall (seconds) | `IsFalling` on the movement samples (Circles run, batch F) | ✅ |
+| Deaths from falling (owner) | `PLAYER_DEAD` within ~1 s of landing, out of combat; cause from death recap if readable | ✅ / 🎮 |
+| Times breath ran low (under 10 s), deaths by drowning | `MIRROR_TIMER_START` (`BREATH`) + `GetMirrorTimerProgress`; death while the bar is empty | ✅ 🎮 |
+| Times in fatigue, deaths by fatigue | same, `EXHAUSTION` timer | ✅ 🎮 |
+| Fights against elites / mobs 3+ levels above you, highest-level mob fought | target's `UnitClassification` and `UnitLevel` at `PLAYER_REGEN_DISABLED` | ✅ (target only) |
+| Emergency buttons: Vanish, Feign Death, Ice Block, Divine Shield and the like, health potions and bandages used in combat | own `UNIT_SPELLCAST_SUCCEEDED` by spell ID; potions also the game's statistic 345 | ✅ (spell list per rank) |
+| Times crowd-controlled | already counted (batch B); also shown here | ✅ |
+| Hardcore deaths announced (others), by level | `HARDCORE_DEATHS` (✅, name only) + the message text | ✅ 🎮 text |
+| Duels to the Death fought / won | `DUEL_REQUESTED` + the result message | 🎮 new feature, text unknown until live |
+| Time PvP-flagged | `UnitIsPVP("player")` on `UNIT_FACTION` | ✅ |
+| Time alive (this life), levels gained without dying | /played and levels of the character; on Hardcore a death is the end | ✅ |
+| **Hall of the fallen**: every dead Hardcore character, with level, zone, cause, time played, date | the planned death details (batch C) and last-20 deaths; Countless keeps dead characters' records | ✅ / 🎮 cause |
+
+Checks once Hardcore is live (or on its PTR): the health workarounds, death recap fields after
+a fall, drowning and fatigue, the Hardcore death and Duel to the Death messages, and whether
+Countless sees `IsHardcoreActive()` true on a Hardcore realm.
 
 ### Before the first release
 
