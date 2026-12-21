@@ -69,11 +69,11 @@ ive rolled 77. The more metrics, the better."
 
 Ready to build (checks answered 2026-12-19): jumps (check 2: skip presses while falling or
 swimming; flying mounts still to check), damage done, healing and absorbs, damage taken and
-avoidable damage taken (check 6, outdoors; dungeons to check), profession skill-ups.
+avoidable damage taken (check 6, outdoors; dungeons to check).
 
-Still waiting: items looted by quality (check 3; asked for by the owner 2026-12-19), `/roll`
-results as decided 2026-12-17 (every number per range, 1s and 100s, loot rolls and wins;
-checks 3, 4), emotes per emote (check 9).
+Still waiting: profession skill-ups (check 3, the skill-up message), items looted by quality
+(check 3; asked for by the owner 2026-12-19), `/roll` results as decided 2026-12-17 (every
+number per range, 1s and 100s, loot rolls and wins; checks 3, 4), emotes per emote (check 9).
 
 ### Batch B: rare-event counters (done, merged 2026-12-21)
 
@@ -146,8 +146,8 @@ check.
 - 🎮 checks needed: reputation changes (faction message format), kills that gave XP (XP
   message format), duels won (winner text), quests abandoned, times sat down,
   fish/herbs/ore gathered. Hearthstone uses need no check any more (spell 8690, check 5,
-  2026-12-19). Quests abandoned and hearthstone uses already show the game's lifetime number; Countless's own count goes in the
-  tooltip.
+  2026-12-19). Quests abandoned and hearthstone uses already show the game's lifetime number;
+  Countless's own count goes in the tooltip.
 - 🎮 Boat, zeppelin and tram trips (owner, 2026-12-18), one row each, plus the routes taken
   most. Between continents: a loading screen (`PLAYER_ENTERING_WORLD`, neither flag) that starts
   in a known dock or zeppelin tower subzone (`GetSubZoneText`, e.g. Menethil Harbor, Grom'gol)
