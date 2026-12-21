@@ -42,6 +42,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-21 | **Jumps and `/roll` results are in the first release** (owner), because the tagline and the AddOns description promise "from jumps to rolls of 1 and 100". Jumps built (PR #28). `/roll` built before checks 3 and 4 (owner, 2026-12-21: build now, check in game after; PR #30): manual rolls only, loot rolls (need/greed numbers and wins via `C_LootHistory`) in a later PR. |
 | 2026-12-21 | **Other players' statistics** (owner): the first release shows the game's statistics of an inspected player next to yours. Sharing Countless's own counters between Countless users comes in a later release. Plan: "Other players' statistics" under Next. |
 | 2026-12-21 | **Hardcore category** (owner): stats for Forever's Hardcore ruleset (live 2027-02-04), shown only on Hardcore characters. Health percentages are secret on Forever, so the owner's "below 5/10/20 % health" stats need an in-game workaround. Plan: "Hardcore" under Next. |
+| 2026-12-21 | **Hardcore teaser** (owner): before Hardcore goes live, the window shows the Hardcore category greyed out and a countdown teaser. Plan: "Hardcore" under Next. |
 
 ## Open questions
 
@@ -245,8 +246,23 @@ The owner wants this in the first release: look at another player's stats. Two k
 Forever's Hardcore ruleset (permadeath, own realms, optional Self-Found, Duels to the Death)
 goes live on **2027-02-04** (Blizzard, WoW Weekly, Dec 2026). The owner wants a **Hardcore**
 category with stats that matter when one death ends the character. Aim: ready for launch.
-Shown only for Hardcore characters (`C_GameRules.IsHardcoreActive()`, ✅; false on all four
-normal rulesets). Self-Found shown with `C_PlayerInfo.IsSelfFoundActive()` (✅).
+Shown for Hardcore characters (`C_GameRules.IsHardcoreActive()`, ✅; false on all four
+normal rulesets).
+
+**Before launch: a teaser and a disabled category** (owner, 2026-12-21). Ships before
+2027-02-04 so players see it coming:
+
+- The **Hardcore** category is in the category list but greyed out and can't be opened. Its
+  tooltip: "Coming with Hardcore on February 4" and a few of the planned stats.
+- A **teaser** in the window (a line on the summary page, under the title) counting down:
+  "Hardcore arrives in N days. Countless will be counting your close calls." From 30 days
+  before launch (2027-01-05). Uses `GetServerTime()` against the launch time, 2027-02-04
+  23:00 UTC; Hardcore rolls out region by region, so after that time the line says "Hardcore
+  is here" until the player has a Hardcore character or a week has passed, then goes away.
+- After launch the category opens on Hardcore characters. On other characters it stays greyed
+  with "Play a Hardcore character to fill this in", unless an account-wide view has Hardcore
+  characters to show. Counting starts in the release that builds the stats; until then the
+  category stays disabled even after launch. Self-Found shown with `C_PlayerInfo.IsSelfFoundActive()` (✅).
 
 **The catch: health is secret.** `UnitHealth` and `UnitHealthPercent` return secret values for
 the player even out of combat (✅ in the Forever reference), so an addon can't compare them
@@ -296,6 +312,8 @@ The owner's must-haves, collected from the decisions above:
   `GetComparisonStatistic` returns the game's text (8 deaths, 6g 13s 78c on another player), with
   no range limit (owner, 2026-12-21). Not saved across `/reload` (privacy; the owner can say if
   he wants a short capped list of past comparisons).
+- Hardcore teaser and disabled Hardcore category (2026-12-21), if the first release ships
+  before 2027-02-04: see "Hardcore".
 - Create the CurseForge project and connect its webhook to this repo (`docs/release-workflow.md`,
   "First release").
 - Upload the CurseForge icon (`docs/images/icon-curseforge.png`).
