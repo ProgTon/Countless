@@ -248,14 +248,16 @@ The owner's must-haves, collected from the decisions above:
 - Client-language notes in the README, CurseForge description and stat tooltips (2026-12-18):
   merged (PR #21); tooltips to check (64, 65). The CurseForge description still to write.
 - Summary page step 1 (2026-12-18; step 2 is a later release): done, contrast to check (66).
-- Jumps and `/roll` results (2026-12-21): both built; `/roll` checks 71–74 open.
+- Jumps and `/roll` results (2026-12-21): both merged (PRs #28, #30); `/roll` checks 71–74 open.
 - All open checks in `docs/in-game-checks.md` answered.
 - Anything that polls (Circles run now, batch F later): measure the cost in game.
-- Other players' statistics, the game's statistics part (2026-12-21): built (PR
+- Other players' statistics, the game's statistics part (2026-12-21): merged (PR
   #31), needs checks 75–78. In game: the event fires with the target's GUID and
   `GetComparisonStatistic` returns the game's text (8 deaths, 6g 13s 78c on another player), with
   no range limit (owner, 2026-12-21). Not saved across `/reload` (privacy; the owner can say if
   he wants a short capped list of past comparisons).
+- Create the CurseForge project and connect its webhook to this repo (`docs/release-workflow.md`,
+  "First release").
 - Upload the CurseForge icon (`docs/images/icon-curseforge.png`).
 
 ### Not planned yet
