@@ -115,7 +115,7 @@ end)
 t.test("the first category shows this character's stats", function()
   ns.ToggleWindow()
   local parts = ns.GetWindowParts()
-  t.eq(#parts.categoryButtons, 9, "categories")
+  t.eq(#parts.categoryButtons, 11, "categories")
   t.eq(header("Sessions") ~= nil, true, "section header")
   t.eq(row("Logins").toggle:IsShown(), false, "one character: nothing to expand")
   click(row("Logins"))
@@ -142,7 +142,7 @@ t.test("keyed stats: count in the row, top names in the tooltip", function()
   local parts = ns.GetWindowParts()
   game.zone = "Westfall"
   wow.fire("ZONE_CHANGED_NEW_AREA")
-  click(parts.categoryButtons[3]) -- Travel
+  click(parts.categoryButtons[4]) -- Travel
   t.eq(value("Zones visited"), "2", "zones")
   wow.tooltip = {}
   local line = row("Zones visited")
@@ -340,7 +340,7 @@ end)
 t.test("session time is live while the window is open", function()
   local parts = ns.GetWindowParts()
   click(menuButton(KEY)) -- back to this character
-  click(parts.categoryButtons[9]) -- Time
+  click(parts.categoryButtons[11]) -- Time
   wow.clock = wow.clock + 125
   C_Timer.RunPending()
   t.eq(value("Time logged in"), "2m 5s", "updated by the refresh loop")

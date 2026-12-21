@@ -17,6 +17,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-15 | **Name: Countless.** Free on CurseForge and GitHub. Slash commands `/countless` and `/cl`. |
 | 2026-12-17 | **Tagline: "How many times did I...?"** Countless is the fun counter of everything your characters do, not a "lifetime stats" analytics tool (that's Forever Stats on CurseForge). README and `.toc` notes: "How many times did I...? Counts everything your characters do, from jumps to rolls of 1 and 100." Name stays Countless for now; StatNerd is the fallback. So `/roll` results (batch A) count every roll and how many times you rolled 1 and 100 (of 1-100), not only 77s. |
 | 2026-12-17 | **`/roll` stats** (batch A; owner's request, plan approved): **nothing is ignored.** Saved per range: how many times each number came up (`rolls["1-100"][77] = 5`); ranges wider than 1,000 keep count, total, highest, lowest, top and bottom hits instead. Every other number is worked out when the window opens. New **Rolls** category: *Rolls (1-100)*: rolls, average, 1s, 100s, 77s, and a Results row that opens to all 100 numbers. *Other ranges*: one row per range used (`/roll 1000`, `/roll 100-100`, ...), opening to top/bottom hits, highest, lowest, average. Luck stats only count 1-100; one-number ranges never count as luck. *Loot rolls*, apart from manual rolls: need, greed and disenchant counts, their 1s and 100s, rolls won; per roll type and number, rolled and won (`loot.need[87] = {rolled, won}`), shown in groups of ten ("Need rolls won when rolled 1-10: 1 of 4"). *All rolls*: grand total. Manual rolls from the system roll message, loot rolls and winners from `C_LootHistory` (`GetSortedInfoForDrop`, `LOOT_HISTORY_UPDATE_DROP`; behaviour 🎮). |
+| 2026-12-17 | **Loot roll choices under Loot as well as Rolls** (owner): the Loot category counts need, greed and disenchant choices (`RollOnLoot`, batch B) even though the Rolls category (batch A) also counts loot rolls with their numbers and wins. **Passes only under Loot**, never in Rolls. |
 | 2026-12-18 | **Say what works in which client language**, in the addon description (README, CurseForge) and in game (the stat's tooltip), owner's request. Stats that match English names (boss kills, transport docks) say "English client only"; stats that store names (zones, instances) say the names are in the client's language. Stats read from the game's own strings (`GlobalStrings`) work in every language and need no note. |
 | 2026-12-18 | **A summary (welcome) page in the window** (owner): the first thing the window shows. Step 1: highlights, the player picks up to 8 of the existing stats to show there, and how many metrics Countless has (total, counted by Countless, from WoW's own statistics). Step 2, a later release: the player's own metrics made from available stats, e.g. "Stat A divided by Stat B" (jumps per yard travelled). See "Summary page" under Next. |
 | 2026-12-15 | **Performance comes first.** A metric is only added if it can be tracked cheaply: events over polling, little work in frequent events, aggregated counts instead of logs, bounded SavedVariables. |
@@ -57,13 +58,30 @@ ive rolled 77. The more metrics, the better."
 
 ### Batch A: rest of the ★ batch (waits on checks)
 
-Jumps 🎮 (check 2), items looted by quality 🎮 (check 3), profession skill-ups, damage done,
+Jumps 🎮 (check 2), items looted by quality 🎮 (check 3; asked for by the owner 2026-12-19,
+next once tonight's KitProbe run has `CHAT_MSG_LOOT` samples), profession skill-ups, damage done,
 healing and absorbs, damage taken and avoidable damage taken 🎮 (check 6), `/roll` results with
 rolls of 77 and highest/lowest 🎮 (checks 3, 4), emotes per emote.
 
-### Batch B: rare-event counters (no checks needed)
+### Batch B: rare-event counters (built, needs in-game testing)
 
-One event each, rare, plain counters. Can be built now, in parallel with the checks.
+One event each, rare, plain counters. Built on `feat/rare-event-counters`, except currency
+gained (counted as currency reward messages) and groups left (not counted: leaving isn't
+interesting on its own). Unverified in game:
+
+- `PLAYER_EQUIPMENT_CHANGED` fires once per slot changed, not for every slot at login.
+- `CHAT_MSG_OPENING` is only the player's own opening (not other players').
+- `PLAYER_MOUNT_DISPLAY_CHANGED`: taking a flight path isn't counted as a mount
+  (`UnitOnTaxi` already true when it fires).
+- `PLAYER_ALIVE` fires on releasing the spirit with `UnitIsGhost("player")` already true.
+- `RollOnLoot` rollType values 0 pass, 1 need, 2 greed, 3 disenchant; a bind-on-pickup roll
+  cancelled at the confirmation still counts.
+- Need, greed and disenchant are also counted in batch A's Rolls category (decisions,
+  2026-12-17); passes are only counted here.
+- `PLAYER_CAMPING` counts a `/camp` that is cancelled; the window shows the game's "Times
+  camped" anyway.
+- `GetPVPLifetimeStats()` returns honorable kills out of combat (not secret).
+- The left column fits the 11 categories.
 
 - Character: loading screens, gear changes, spells learned, barber shop visits, hearthstone
   bound, screenshots.
@@ -72,7 +90,13 @@ One event each, rare, plain counters. Can be built now, in parallel with the che
 - Combat: boss encounters and kills, honorable kills, times crowd-controlled, longest fight.
 - Deaths: deaths per zone and in instances, spirit releases and resurrections.
 - Dungeons: dungeon finder groups, ready checks.
-- Social: groups joined/left, party invites received, trades, whispers received.
+- Social: groups joined/left, party invites received, trades (opened, completed, cancelled), whispers received, whispers sent
+  and guild messages sent (added 2026-12-19 at the owner's request; counted only, never stored).
+  Trades completed and cancelled too (owner, 2026-12-19): completed = the game's "Trade
+  complete." info message, cancelled = the window closed without it (check 60 OK, 2026-12-19).
+  Items destroyed too (owner, 2026-12-19; hook on `DeleteCursorItem`, check 61 OK).
+  🎮 guild messages: own messages must carry the player's GUID (arg 12); when it's secret the
+  message isn't counted. Fallback if that undercounts: hook the send-chat function.
 - Time: logouts via `/camp`.
 
 ### Batch C: timers and where the gold goes (no checks needed)
@@ -113,10 +137,10 @@ check.
   taking off or diving mid-run is approximate. Time standing still = time logged in − time
   moving (derived, no events). Flight paths stay in batch C. 🎮 whether the events fire on
   flight paths and transports (they must not count as moving).
-- Frequent, no check: subzones discovered, items used, messages said/yelled/whispered (count
-  only), items crafted (own only), spells cast, targets selected.
+- Frequent, no check: subzones discovered, items used, messages said/yelled (count only;
+  whispers sent and guild messages moved to batch B), items crafted (own only), spells cast, targets selected.
 - 🎮 checks needed: reputation changes (faction message format), kills that gave XP (XP
-  message format), duels won (winner text), items destroyed, quests abandoned, times sat down,
+  message format), duels won (winner text), quests abandoned, times sat down,
   fish/herbs/ore gathered, hearthstone uses (spell ID, check 5). Quests abandoned and
   hearthstone uses already show the game's lifetime number; Countless's own count goes in the
   tooltip.

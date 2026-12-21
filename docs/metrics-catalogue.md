@@ -100,7 +100,7 @@ right-aligned values). ★ = the first batch. Everything else is planned too, in
 | ★ Items looted (by quality) | `CHAT_MSG_LOOT` (own loot), item link → quality | ✅ | Frequent | Filter to the player's own loot first; 🎮 global strings. |
 | Loot windows opened | `LOOT_OPENED` | ✅ | Moderate | |
 | Need / greed / pass rolls | `START_LOOT_ROLL`, hook `RollOnLoot` | ✅ / 🆕 | Rare | |
-| Items destroyed | `DELETE_ITEM_CONFIRM` | ✅ | Rare | Confirm dialog; 🎮 whether it fires for every delete. |
+| Items destroyed | `hooksecurefunc("DeleteCursorItem")` | ✅ | Rare | `DELETE_ITEM_CONFIRM` only opens the dialog (it can be cancelled), so the delete itself is counted; the hook runs only on a confirmed destroy (check 61 OK, 2026-12-19). Built in PR #15 (owner, 2026-12-19). |
 | Items used | hook `C_Container.UseContainerItem` | ✅ | Moderate | Includes food, potions, hearthstone. |
 | Lockboxes and containers opened | `CHAT_MSG_OPENING` | ✅ | Rare | |
 | Currency gained | `CHAT_MSG_CURRENCY` | ✅ | Rare | |
@@ -199,11 +199,14 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 |---|---|---|---|---|
 | ★ `/roll` results, rolls of 77, highest/lowest | `CHAT_MSG_SYSTEM`, own name, `RANDOM_ROLL_RESULT` pattern | ✅ 🎮 | Moderate | Messages can be secret: skip those. 🎮 the global string. Also count other players' rolls you see? |
 | ★ Emotes used (per emote) | `CHAT_MSG_TEXT_EMOTE` from the player, or hook `C_ChatInfo.PerformEmote` | ✅ | Rare | `/dance`, `/hug`, ... |
-| Messages said / yelled / whispered | `CHAT_MSG_SAY`, `_YELL`, `_WHISPER_INFORM` (own) | ✅ | Moderate | Count only; never store message text. |
+| Messages said / yelled | `CHAT_MSG_SAY`, `_YELL` (own) | ✅ | Moderate | Count only; never store message text. |
 | Whispers received | `CHAT_MSG_WHISPER`, `CHAT_MSG_BN_WHISPER` | ✅ | Rare | |
+| Whispers sent | `CHAT_MSG_WHISPER_INFORM`, `CHAT_MSG_BN_WHISPER_INFORM` | ✅ | Rare | Count only. Built in PR #15 (owner, 2026-12-19). |
+| Guild messages sent | `CHAT_MSG_GUILD` where arg 12 (sender GUID) is the player's | ✅ 🎮 | Moderate | Count only. Arg 12 can be secret: then not counted. 🎮 that own messages carry the player's GUID and how often it's secret. Built in PR #15 (owner, 2026-12-19). |
 | Groups joined / left | `GROUP_JOINED`, `GROUP_LEFT` | ✅ | Rare | |
 | Party invites received | `PARTY_INVITE_REQUEST` | ✅ | Rare | |
-| Trades | `TRADE_SHOW` / `TRADE_CLOSED` | ✅ | Rare | |
+| Trades (windows opened) | `TRADE_SHOW` | ✅ | Rare | |
+| Trades completed / cancelled | `UI_INFO_MESSAGE` equal to `ERR_TRADE_COMPLETE` = completed; `TRADE_CLOSED` with no such message within 1 s = cancelled | ✅ | Rare | Works in every client language (the game's own string). In game (2026-12-19): "Trade complete." comes as `UI_INFO_MESSAGE` after both `TRADE_CLOSED`s (check 60 OK). Built in PR #15 (owner, 2026-12-19). |
 | Times sat down | hook `SitStandOrDescendStart` | ✅ 🎮 | Rare | |
 
 ### Time
