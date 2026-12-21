@@ -61,14 +61,14 @@ Then try each of these, and note what's printed:
 - press jump again while in the air,
 - hold the jump key down,
 - jump while swimming,
-- press jump on a flying mount (ascend), on the ground and in the air.
+- press jump on a flying mount (ascend), on the ground and in the air (dropped 2026-12-21: there are no flying mounts on Forever).
 
 What we want to learn: does a real jump print `falling false`, and do the other cases print
 something that tells them apart?
 
 Result (2026-12-19, build 71542, KitProbe): yes. `IsFalling()` is false for a jump from the
 ground (26 presses), true for a press in the air (11); `IsSwimming()` is true in water (9).
-Still open: a flying mount (ascend), on the ground and in the air: now check 70.
+No flying mounts exist on Forever (owner, 2026-12-21), so that case is dropped. Holding the key is check 70.
 
 ## 3 and 4. Chat message formats, and when messages are secret
 
@@ -224,7 +224,7 @@ merged 2026-12-21). `/probe` (kit KitProbe) lists the open ones.
 | 67 | Coverage (PR #23 step 2): `/reload` and hover Logins again: the percentage is the same or slightly higher, never a jump | open |
 | 68 | Coverage (PR #23 step 3): All characters view: a percentage between the characters' own | open |
 | 69 | Jumps (PR #28 steps 1 and 2): jump 10 times standing on the ground: Travel → Movement → Jumps +10. Press jump in the air, while swimming and during a flight path: no change | open |
-| 70 | Jumps (PR #28 steps 3 and 4): on a flying mount, jump on the ground and then press in the air (note what each counts); hold the jump key while running: note how many Jumps it adds | open |
+| 70 | Jumps (PR #28 step 3): hold the jump key while running: note how many Jumps it adds | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat

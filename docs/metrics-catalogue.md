@@ -109,18 +109,18 @@ right-aligned values). ★ = the first batch. Everything else is planned too, in
 
 | Metric | How | API | Cost | Notes |
 |---|---|---|---|---|
-| ★ Jumps | `hooksecurefunc("JumpOrAscendStart")`, skip while falling, swimming, flying, on a flight path or in a vehicle | ✅ 🎮 | Moderate | Built. Fires on the key press: skip `IsFalling()` (mid-air) and `IsSwimming()` presses (check 2, 2026-12-19); a ground press on a flying mount counts unless `IsFlying()` (check 69). Holding the key: check 70. |
+| ★ Jumps | `hooksecurefunc("JumpOrAscendStart")`, skip while falling, swimming, flying, on a flight path or in a vehicle | ✅ 🎮 | Moderate | Built. Fires on the key press: skip `IsFalling()` (mid-air) and `IsSwimming()` presses (check 2, 2026-12-19); `IsFlying()` is only a safety guard (no flying mounts on Forever). Holding the key: check 70. |
 | ★ Flights taken | `TakeTaxiNode`, counted once `UnitOnTaxi` turns true (buying can fail) | 🆕 / ✅ | Rare | The hook fires for every flight, also an addon's own call (check 8, 2026-12-19). |
 | Time on flights | take-off to `PLAYER_CONTROL_GAINED` | ✅ | Rare | |
 | ★ Zones visited / zone changes | `ZONE_CHANGED_NEW_AREA` + `GetZoneText` | ✅ | Moderate | Unique zones: a small set per character. |
 | Subzones discovered | `ZONE_CHANGED` + `GetSubZoneText` | ✅ | Moderate | Set can grow to a few hundred names. |
 | Mounts summoned | `PLAYER_MOUNT_DISPLAY_CHANGED` + `IsMounted` | ✅ | Rare | |
-| Time moving: on foot, mounted, flying, swimming; time standing still | `IsMounted` / `IsFlying` / `IsSwimming` on movement start/stop; standing still = logged in − moving | ✅ | Very frequent | `PLAYER_STARTED_MOVING` fired 106,085 times in the probe: one clock read per event. Planned (roadmap, batch E). |
+| Time moving: on foot, mounted, swimming; time standing still | `IsMounted` / `IsSwimming` on movement start/stop; standing still = logged in − moving | ✅ | Very frequent | `PLAYER_STARTED_MOVING` fired 106,085 times in the probe: one clock read per event. Planned (roadmap, batch E). |
 | Hearthstone uses | `UNIT_SPELLCAST_SUCCEEDED` ("player", spell 8690) | ✅ | Frequent | Spell 8690, not secret (check 5, 2026-12-19). |
 | Distance travelled | `UnitPosition` sampled while moving (`C_Timer.NewTicker`) | ✅ 🎮 | Polling | Map restrictions; nil in instances. Planned (roadmap, batch F). |
 | Circles run / most in a row | `UnitPosition` + `GetPlayerFacing` sampled 4 times a second while moving (`C_Timer.After` chain from `PLAYER_STARTED_MOVING`); a net 360° turn while moving, within 30 yd, back near the start, in 30 s | ✅ 🎮 | Polling, only while moving | Built (`Circles.lua`). Nil in instances (Retail since 7.1; the ForeverAPI probe got nil with the Map restriction on). Check 7. |
-| Distance by how: on foot, mounted (ground / flying), swimming, flight paths, boats/zeppelins/tram, vehicles | same samples, labelled by `UnitOnTaxi`, `UnitInVehicle`, `IsMounted`, `IsFlying`, `IsSwimming` | ✅ 🎮 | Polling | Transports have no API: guessed from moving while standing still. Planned (roadmap, batch F). |
-| Steps (estimated) | distance on foot ÷ a stride length, from the same `UnitPosition` samples; only while not mounted, flying, on a taxi or swimming | ✅ 🎮 | Polling | No step event exists. Depends on distance tracking. Planned (roadmap, batch F). |
+| Distance by how: on foot, mounted, swimming, flight paths, boats/zeppelins/tram, vehicles | same samples, labelled by `UnitOnTaxi`, `UnitInVehicle`, `IsMounted`, `IsSwimming` (no flying mounts on Forever) | ✅ 🎮 | Polling | Transports have no API: guessed from moving while standing still. Planned (roadmap, batch F). |
+| Steps (estimated) | distance on foot ÷ a stride length, from the same `UnitPosition` samples; only while not mounted, on a taxi or swimming | ✅ 🎮 | Polling | No step event exists. Depends on distance tracking. Planned (roadmap, batch F). |
 
 ### Combat
 
@@ -257,7 +257,7 @@ Commands to run for each: `docs/in-game-checks.md`.
 
 1. ~~Blizzard's statistics: is the Statistics tab populated?~~ Partly: 52 of 197 on one character (`docs/game-statistics.md`).
 2. ~~`hooksecurefunc("JumpOrAscendStart")`: how to skip swimming and mid-air presses~~:
-   `IsFalling()` and `IsSwimming()` tell them apart (2026-12-19). Still open: flying mounts.
+   `IsFalling()` and `IsSwimming()` tell them apart (2026-12-19). No flying mounts on Forever (owner, 2026-12-21).
 3. Global strings: `RANDOM_ROLL_RESULT`, and the loot, money, XP and faction message formats.
 4. When `CHAT_MSG_SYSTEM` messages are secret (combat? instances?).
 5. ~~Spell IDs on Forever~~: the hearthstone is 8690, not secret (2026-12-19).

@@ -523,8 +523,8 @@ if RollOnLoot then
 end
 
 -- Jumps: JumpOrAscendStart fires on every press of the jump key (check 2, 2026-12-19). A press
--- counts only as a jump from the ground: not in the air (IsFalling), in water, flying, on a
--- flight path or in a vehicle, where the key means something else. Holding the key counts once
+-- counts only as a jump from the ground: not in the air (IsFalling), in water, flying (a guard: Forever has
+-- no flying mounts), on a flight path or in a vehicle, where the key means something else. Holding the key counts once
 -- per press the game reports. No allocation.
 local function OnJump()
   if
