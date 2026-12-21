@@ -11,7 +11,8 @@ Counts everything your character does, from jumps to /roll results.
 | `GameStats.lua` | The game's own statistics (`ns.ReadGameStats`, `ns.ParseStatistic`): reads `GetStatistic` for every metric with a `game` ID, plus every "<Boss> kills (<Instance>)" statistic, into the character's `game` table. |
 | `UI.lua` | Formatting (`ns.FormatCoins`, `ns.FormatNumber`, `ns.FormatDuration`, `ns.FormatDate`, `ns.ClassColored`) and frame helpers (`ns.CreateButton`, ...). |
 | `Core.lua` | Event frame, `ADDON_LOADED`, `/countless` command. |
-| `Tracker.lua` | Counting: one event frame, one handler per game event. |
+| `Circles.lua` | Circles run (`ns.CircleSample`, `ns.ResetCircle`, thresholds in `ns.CIRCLE`): spots a full circle from position and facing samples. Pure logic, no WoW API; fed by `Tracker.lua`. |
+| `Tracker.lua` | Counting: one event frame, one handler per game event. Also the movement samples (`SampleMovement`). |
 | `Window.lua` | The stats window (`ns.ToggleWindow`), styled like the game's Achievements > Statistics window: character picker and Remove button on top, categories on the left, scrolling rows of stats on the right, tooltips with top names and "Counted since". A search box above the categories and a "Hide stats with no value" checkbox below them (see "Search and empty stats"). Clicking a stat row expands it into one row per character (in every view, the viewed character highlighted). Built on first open. |
 | `Broker.lua` | Minimap button and LibDataBroker data source (Titan Panel). Needs `libs/`. |
 
@@ -75,6 +76,20 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 | `PLAYER_DEAD` | `Tracker.lua` | Deaths. Only the first `PLAYER_DEAD` after a login or `/reload` with `CountlessCharDB.dead` saved is skipped (the game resending that death); every other one counts, so a death right after a resurrection is counted even without an "alive" event. |
 | `PLAYER_ALIVE`, `PLAYER_UNGHOST` | `Tracker.lua` | Alive again: clears `CountlessCharDB.dead`, and the skip above. |
 | `QUEST_ACCEPTED`, `QUEST_TURNED_IN` | `Tracker.lua` | Quests accepted and completed. |
+| `PLAYER_STARTED_MOVING` / `_STOPPED_MOVING` | `Tracker.lua` | Movement samples, below. |
+
+## Movement samples (Circles run)
+
+From `PLAYER_STARTED_MOVING` until the first sample after `PLAYER_STOPPED_MOVING`, a
+`C_Timer.After` chain reads `UnitPosition("player")` and `GetPlayerFacing()` every 0.25 s (one
+chain at a time; none on a flight path) and passes them to `ns.CircleSample`. Nothing runs while
+standing still, and a sample creates no tables. Unreadable values (nil inside instances, or
+secret) forget the circle being run and end the chain until the next `PLAYER_STARTED_MOVING`,
+so inside an instance it costs one read per start. A circle: the facing has turned a net 360° on samples
+where the character moved at least 0.5 yards, it stayed within 30 yards of where the circle
+started, is back within 10 yards of that spot, and took at most 30 seconds. A gap of over 2 s
+between samples or a new map ID starts over and ends the streak. Stats: `circlesRun` (sum) and
+`circlesInARow` (max). Batch F (distance, steps) is meant to use the same samples.
 | `PLAYER_ENTERING_WORLD` (neither flag) | `Tracker.lua` | Loading screens. |
 | `PLAYER_EQUIPMENT_CHANGED`, `LEARNED_SPELL_IN_SKILL_LINE`, `BARBER_SHOP_OPEN`, `HEARTHSTONE_BOUND`, `SCREENSHOT_SUCCEEDED`, `PLAYER_CAMPING` | `Tracker.lua` | Character counters, one per event. |
 | `LOOT_OPENED`, `CHAT_MSG_OPENING`, `CHAT_MSG_CURRENCY` | `Tracker.lua` | Loot windows, things opened, currency rewards (messages counted, not read). |
@@ -183,6 +198,8 @@ current. Each redraw first adds the session time so far (`ns.FlushSession`). Not
   those is lost.
 - A `/reload` during combat loses that fight (its start time is gone).
 - XP that crosses more than one level in one update is undercounted.
+- Circles run counts nothing where the game hides position or facing (inside instances; not yet
+  checked in game whether Forever hides them anywhere else: check 7).
 - Zone and instance names are in the client's language; switching language starts new entries.
 - Boss kills are found by their English statistic names ("<Boss> kills (<Instance>)"); other
   client languages get no boss list.

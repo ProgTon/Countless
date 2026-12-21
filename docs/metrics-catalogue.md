@@ -118,6 +118,7 @@ right-aligned values). ★ = the first batch. Everything else is planned too, in
 | Time moving: on foot, mounted, flying, swimming; time standing still | `IsMounted` / `IsFlying` / `IsSwimming` on movement start/stop; standing still = logged in − moving | ✅ | Very frequent | `PLAYER_STARTED_MOVING` fired 106,085 times in the probe: one clock read per event. Planned (roadmap, batch E). |
 | Hearthstone uses | `UNIT_SPELLCAST_SUCCEEDED` ("player", spell 8690) | ✅ 🎮 | Frequent | Spell ID unverified on Forever; spell IDs can be secret. |
 | Distance travelled | `UnitPosition` sampled while moving (`C_Timer.NewTicker`) | ✅ 🎮 | Polling | Map restrictions; nil in instances. Planned (roadmap, batch F). |
+| Circles run / most in a row | `UnitPosition` + `GetPlayerFacing` sampled 4 times a second while moving (`C_Timer.After` chain from `PLAYER_STARTED_MOVING`); a net 360° turn while moving, within 30 yd, back near the start, in 30 s | ✅ 🎮 | Polling, only while moving | Built (`Circles.lua`). Nil in instances (Retail since 7.1; the ForeverAPI probe got nil with the Map restriction on). Check 7. |
 | Distance by how: on foot, mounted (ground / flying), swimming, flight paths, boats/zeppelins/tram, vehicles | same samples, labelled by `UnitOnTaxi`, `UnitInVehicle`, `IsMounted`, `IsFlying`, `IsSwimming` | ✅ 🎮 | Polling | Transports have no API: guessed from moving while standing still. Planned (roadmap, batch F). |
 | Steps (estimated) | distance on foot ÷ a stride length, from the same `UnitPosition` samples; only while not mounted, flying, on a taxi or swimming | ✅ 🎮 | Polling | No step event exists. Depends on distance tracking. Planned (roadmap, batch F). |
 
@@ -262,4 +263,4 @@ Commands to run for each: `docs/in-game-checks.md`.
 6. Damage meter: `C_DamageMeter.IsDamageMeterAvailable()` true, and is the session data kept
    when the game's damage meter window is off (`damageMeterEnabled` CVar, default `0`)? The
    `Current` session still holds the fight right after `PLAYER_REGEN_ENABLED`, with plain numbers.
-7. `UnitPosition` outside instances, for distance.
+7. `UnitPosition` and `GetPlayerFacing` outside instances, for distance and Circles run.
