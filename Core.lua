@@ -38,7 +38,9 @@ SlashCmdList["COUNTLESS"] = function(msg)
     local shown = CountlessDB.settings.minimap.hide
     ns.SetMinimapButtonShown(shown)
     ns.Print("Minimap button " .. (shown and "shown" or "hidden") .. ".")
+  elseif cmd == "compare" then
+    ns.CompareWith("target")
   else
-    ns.Print("/countless or /cl: open the stats window. Also: debug, minimap, help")
+    ns.Print("/countless or /cl: open the stats window. Also: compare (with your target), debug, minimap, help")
   end
 end

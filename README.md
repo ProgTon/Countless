@@ -9,6 +9,8 @@ For WoW Forever (Interface 16001).
 `/countless` (or `/cl`) opens the stats window; the minimap button does too. Pick a
 character, or all of them, at the top, and a category on the left. Hover over a stat to see
 since when it's been counted. `/cl help` lists the other commands.
+Target a player and type `/cl compare` to see that player's game statistics next to yours (not
+saved; boss kills need an English client).
 
 ## Client languages
 

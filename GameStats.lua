@@ -119,7 +119,8 @@ local compareFrame = CreateFrame("Frame")
 local function StopWaiting()
   pending = nil
   compareFrame:UnregisterEvent("INSPECT_ACHIEVEMENT_READY")
-  if ClearAchievementComparisonUnit then
+  -- Not while the game's own comparison is open: that one is the player's, not ours.
+  if ClearAchievementComparisonUnit and not (AchievementFrameComparison and AchievementFrameComparison:IsShown()) then
     ClearAchievementComparisonUnit()
   end
 end

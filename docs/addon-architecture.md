@@ -8,7 +8,7 @@ Counts everything your character does, from jumps to /roll results.
 |---|---|
 | `Database.lua` | SavedVariables defaults and migration (`ns.InitDB`), this character's entry (`ns.InitCharacter`, `ns.RemoveCharacter`). No UI. |
 | `Metrics.lua` | The list of metrics (`ns.METRICS`; a `language` field marks English-only or name-storing metrics, `ns.IsEnglishClient`), changing stats (`ns.Add`, `ns.SetMax`, `ns.AddKeyed`) and reading them for one or all characters (`ns.GetStat`, `ns.GetOwnStat`, `ns.GetSince`). A metric with a `game` field also has the game's own statistic; `gameOnly` ones come only from there. No events, no UI. |
-| `GameStats.lua` | The game's own statistics (`ns.ReadGameStats`, `ns.ParseStatistic`): reads `GetStatistic` for every metric with a `game` ID, plus every "<Boss> kills (<Instance>)" statistic, into the character's `game` table. |
+| `GameStats.lua` | The game's own statistics (`ns.ReadGameStats`, `ns.ParseStatistic`): reads `GetStatistic` for every metric with a `game` ID, plus every "<Boss> kills (<Instance>)" statistic, into the character's `game` table (one reader, `ReadStatsInto`, shared with the comparison). Also comparing with another player (`ns.CompareWith`, `ns.ClearCompared`, `ns.compared`, below). |
 | `UI.lua` | Formatting (`ns.FormatCoins`, `ns.FormatNumber`, `ns.FormatDuration`, `ns.FormatDate`, `ns.ClassColored`) and frame helpers (`ns.CreateButton`, ...). |
 | `Core.lua` | Event frame, `ADDON_LOADED`, `/countless` command. |
 | `Circles.lua` | Circles run (`ns.CircleSample`, `ns.ResetCircle`, thresholds in `ns.CIRCLE`): spots a full circle from position and facing samples. Pure logic, no WoW API; fed by `Tracker.lua`. |
@@ -79,6 +79,24 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 | `PLAYER_ALIVE`, `PLAYER_UNGHOST` | `Tracker.lua` | Alive again: clears `CountlessCharDB.dead`, and the skip above. |
 | `QUEST_ACCEPTED`, `QUEST_TURNED_IN` | `Tracker.lua` | Quests accepted and completed. |
 | `PLAYER_STARTED_MOVING` / `_STOPPED_MOVING` | `Tracker.lua` | Movement samples, below. |
+| `INSPECT_ACHIEVEMENT_READY` (registered only while waiting) | `GameStats.lua` | The other player's statistics are ready, see "Comparing with another player". Ignored unless the GUID is the one asked for. |
+
+## Comparing with another player
+
+`/cl compare` (target a player) or "Compare with target" in the window's character menu calls
+`ns.CompareWith("target")`. It refuses (with a chat line) a non-player, yourself, combat, a unit
+`CanInspect` refuses, and while Blizzard's own achievement comparison is shown
+(`AchievementFrameComparison:IsShown()`; the game has one comparison at a time). Otherwise it
+calls `SetAchievementComparisonUnit`, registers `INSPECT_ACHIEVEMENT_READY` and waits up to 5 s.
+When the event arrives with the asked-for GUID (Blizzard's window fires it too, for its own
+comparisons), it reads every statistic with `GetComparisonStatistic` into `ns.compared = { guid,
+name, class, time, game, char }`, clears the game's comparison and opens the window on it. No
+range limit was seen (check 71). Never saved: `ns.compared` lives until `/reload`, so
+`CountlessDB` never holds another player's data. `ns.LookupChar(ns.COMPARED_KEY)` returns
+`ns.compared.char`, a character with only a `game` table, so the window's usual reading
+(`ns.GetStat`, `ns.HasValue`) shows `--` for everything the game has no statistic for. It isn't
+part of "All characters". The picker lists it under "Compared (this session)"; its Remove button
+becomes "Stop comparing"; rows don't expand; a row's tooltip adds "You: <your value>".
 
 ## Movement samples (Circles run)
 

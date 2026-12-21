@@ -251,8 +251,11 @@ The owner's must-haves, collected from the decisions above:
 - Jumps and `/roll` results (2026-12-21): jumps built, `/roll` after checks 3 and 4.
 - All open checks in `docs/in-game-checks.md` answered.
 - Anything that polls (Circles run now, batch F later): measure the cost in game.
-- Other players' statistics, the game's statistics part (2026-12-21): see above, needs in-game
-  checks first.
+- Other players' statistics, the game's statistics part (2026-12-21): built (PR
+  `feat/compare-players`), needs checks 71–74. In game: the event fires with the target's GUID and
+  `GetComparisonStatistic` returns the game's text (8 deaths, 6g 13s 78c on another player), with
+  no range limit (owner, 2026-12-21). Not saved across `/reload` (privacy; the owner can say if
+  he wants a short capped list of past comparisons).
 - Upload the CurseForge icon (`docs/images/icon-curseforge.png`).
 
 ### Not planned yet
