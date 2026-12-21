@@ -38,7 +38,8 @@ These shape what can be counted at all.
    `CHAT_MSG_SKILL`, `CHAT_MSG_PARTY` and `CHAT_MSG_GUILD`, and secret spell IDs in
    `UNIT_SPELLCAST_SUCCEEDED`. A metric that reads these must skip secret values, not error.
 3. **Map restrictions** were active in the probe: `C_Map.GetPlayerMapPosition` gave no sample.
-   Distance tracking needs an in-game check.
+   `UnitPosition` and `GetPlayerFacing` work outdoors and on flight paths, but the map ID they
+   return is always 0 (check 7, 2026-12-19); inside dungeons still to check.
 4. **Combat lockdown**: Countless only reads; it never needs protected actions.
 
 ## Blizzard's own statistics (check first)
@@ -59,7 +60,9 @@ profession skills. The rest read `--`. List with IDs: `docs/game-statistics.md`.
 
 Categories follow the Statistics view the owner likes (categories on the left, sections with
 right-aligned values). ★ = the first batch. Everything else is planned too, in the batches in
-`docs/roadmap.md` (owner, 2026-12-16: track everything that can be tracked cheaply).
+`docs/roadmap.md` (owner, 2026-12-16: track everything that can be tracked cheaply). Which rows
+are built: the roadmap's batches (batch B is all built); a "Built" note in a row is only there
+where it adds something.
 
 ### Character
 
@@ -117,7 +120,7 @@ right-aligned values). ★ = the first batch. Everything else is planned too, in
 | Mounts summoned | `PLAYER_MOUNT_DISPLAY_CHANGED` + `IsMounted` | ✅ | Rare | |
 | Time moving: on foot, mounted, swimming; time standing still | `IsMounted` / `IsSwimming` on movement start/stop; standing still = logged in − moving | ✅ | Very frequent | `PLAYER_STARTED_MOVING` fired 106,085 times in the probe: one clock read per event. Planned (roadmap, batch E). |
 | Hearthstone uses | `UNIT_SPELLCAST_SUCCEEDED` ("player", spell 8690) | ✅ | Frequent | Spell 8690, not secret (check 5, 2026-12-19). |
-| Distance travelled | `UnitPosition` sampled while moving (`C_Timer.NewTicker`) | ✅ 🎮 | Polling | Map restrictions; nil in instances. Planned (roadmap, batch F). |
+| Distance travelled | `UnitPosition` from the samples Circles run already takes while moving | ✅ 🎮 | Polling | Works outdoors (check 7); dungeons still to check. The map ID is always 0, so a loading screen or zone change resets the last sample. Planned (roadmap, batch F). |
 | Circles run / most in a row | `UnitPosition` + `GetPlayerFacing` sampled 4 times a second while moving (`C_Timer.After` chain from `PLAYER_STARTED_MOVING`); a net 360° turn while moving, within 30 yd, back near the start, in 30 s | ✅ 🎮 | Polling, only while moving | Built (`Circles.lua`). Nil in instances (Retail since 7.1; the ForeverAPI probe got nil with the Map restriction on). Check 7. |
 | Distance by how: on foot, mounted, swimming, flight paths, boats/zeppelins/tram, vehicles | same samples, labelled by `UnitOnTaxi`, `UnitInVehicle`, `IsMounted`, `IsSwimming` (no flying mounts on Forever) | ✅ 🎮 | Polling | Transports have no API: guessed from moving while standing still. Planned (roadmap, batch F). |
 | Steps (estimated) | distance on foot ÷ a stride length, from the same `UnitPosition` samples; only while not mounted, on a taxi or swimming | ✅ 🎮 | Polling | No step event exists. Depends on distance tracking. Planned (roadmap, batch F). |
@@ -232,8 +235,10 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 
 ## Storage and performance rules for every metric
 
-- Counters and small keyed tables (`rolls[77] = n`, `emotes.dance = n`), never logs of events.
-- Stats live in the **account-wide** `CountlessDB`, one entry per character (name and realm).
+- Counters and small keyed tables (`rolls[77] = n`, `emotes.dance = n`), never unbounded logs of
+  events. The only lists are capped: one login-history entry per day (`char.history`) and the
+  planned last 20 deaths.
+- Stats live in the **account-wide** `CountlessDB`, one entry per character (keyed by GUID).
   Per-character SavedVariables (`CountlessCharDB`) are only loaded for the character that's
   logged in, so they can't feed an all-characters view; keep them for state that only matters
   to that character.

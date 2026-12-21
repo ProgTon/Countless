@@ -13,11 +13,12 @@ Listed with:
 
 Notes:
 
-- Money stats (marked 💰) printed as `gold silver copper` numbers, e.g. `30 86 86` = 30g 86s 86c;
-  the coin icons were probably lost when the chat text was copied. Check the exact string
-  (`/dump GetStatistic(328)`) before parsing it.
-- The Statistics window showed `--` for money stats that `GetStatistic` returned values for.
-  If that screenshot was the same character, the window fails to show money; the data is there.
+- Money stats (marked 💰) printed as `gold silver copper` numbers, e.g. `30 86 86` = 30g 86s 86c:
+  the coin icons were lost when the chat text was copied. The real string has the game's coin
+  icons (`docs/in-game-checks.md` check 1, kit `findings.md`); `ns.ParseStatistic` reads both.
+- The Statistics window shows `--` for money stats that `GetStatistic` returns values for: the
+  window doesn't show money, the data is there (check 30 matched Countless with `GetStatistic`,
+  2026-12-19).
 - Some values carry a name: `1363 (Humanoid)`, `1 (Portal to Darnassus)`.
 - Killing blows and kills are here, though addons can't count them (the combat log is closed).
 
