@@ -224,6 +224,24 @@ Next, using that data:
 - **Before install:** the game's achievement dates could give a rough timeline of when each
   level was reached (🎮 `GetAchievementInfo` completion dates on Forever).
 
+### Other players' statistics (owner, 2026-12-21)
+
+The owner wants this in the first release: look at another player's stats. Two kinds, two ways:
+
+- **The game's statistics of any player** (proposed for the first release): inspect a player
+  near you, then `SetAchievementComparisonUnit(unit)`, wait for `INSPECT_ACHIEVEMENT_READY`
+  (✅ in the Forever reference) and read `GetComparisonStatistic(id)` for the same statistics
+  `GameStats.lua` reads. Works on anyone, with or without Countless. Shown side by side with
+  yours, in the window or a target/inspect menu entry. 🎮 `SetAchievementComparisonUnit` and
+  `GetComparisonStatistic` are in the client's globals but undocumented: check in game that
+  they return values (not secrets), how close you must be, and when to call
+  `ClearAchievementComparisonUnit`. Forever IRS already shows this, so on its own it doesn't set
+  Countless apart.
+- **Countless's own counters of another Countless player** (later release): both players need
+  Countless; ask and answer over addon messages (`C_ChatInfo.SendAddonMessage`,
+  `CHAT_MSG_ADDON`, both ✅), whisper channel, a small summary on request only, never
+  broadcast. Needs a setting to refuse sharing. This is what no other addon can show.
+
 ### Before the first release
 
 The owner's must-haves, collected from the decisions above:
@@ -234,6 +252,8 @@ The owner's must-haves, collected from the decisions above:
   PR #21.
 - Summary page step 1 (2026-12-18; step 2 is a later release): built, PR #22.
 - Anything that polls (Circles run now, batch F later): measure the cost in game.
+- Other players' statistics, the game's statistics part (2026-12-21): see above, needs in-game
+  checks first.
 - Upload the CurseForge icon (`docs/images/icon-curseforge.png`).
 
 ### Not planned yet
