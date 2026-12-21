@@ -121,6 +121,43 @@ local function TrackAlive()
   end
 end
 
+-- When you play: seconds per day, hour of the day and weekday (local time), for the time
+-- from..to (time() values). Split at every full hour; a flush covers a second or a session,
+-- so this loops once per hour of the span at most.
+local WEEKDAYS = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" }
+local function AddPlayTime(from, to)
+  while from < to do
+    local t = date("*t", from)
+    local stop = math.min(to, from + 3600 - (t.min * 60 + t.sec))
+    local seconds = stop - from
+    ns.AddKeyed("playDays", string.format("%04d-%02d-%02d", t.year, t.month, t.day), seconds)
+    ns.AddKeyed("playHours", string.format("%02d:00", t.hour), seconds)
+    ns.AddKeyed("playWeekdays", WEEKDAYS[t.wday], seconds)
+    from = stop
+  end
+end
+
+-- The login history: one entry per character per day, at the first login that day, with what
+-- later features need to place any date in played time: Countless's own time logged in, the
+-- /played total (filled in when it arrives) and the addon version. Never shown directly.
+local function RecordLogin()
+  local char = ns.char
+  if type(char.history) ~= "table" then
+    char.history = {}
+  end
+  local now = time()
+  local day = date("%Y-%m-%d", now)
+  if not char.history[day] then
+    local version = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata("Countless", "Version")
+    char.history[day] = {
+      time = now,
+      own = type(char.stats.sessionTime) == "number" and char.stats.sessionTime or 0,
+      level = char.level,
+      version = version,
+    }
+  end
+end
+
 -- Adds the session time not yet counted to sessionTime, and updates the longest session.
 -- Called on PLAYER_LOGOUT (which also fires on /reload); the window can call it before showing.
 function ns.FlushSession()
@@ -133,6 +170,7 @@ function ns.FlushSession()
   local counted = session.counted or 0
   if elapsed > counted then
     ns.Add("sessionTime", elapsed - counted)
+    AddPlayTime(session.start + counted, session.start + elapsed)
     session.counted = elapsed
   end
   ns.SetMax("longestSession", elapsed)
@@ -155,6 +193,7 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
   end
   if isInitialLogin then
     ns.Add("logins")
+    RecordLogin()
   elseif isReloadingUi then
     ns.Add("reloads")
   else
@@ -196,6 +235,11 @@ function handlers.TIME_PLAYED_MSG(total)
   if type(total) == "number" and ns.IsReadable(total) then
     playedTotal, playedAt = total, time()
     UpdatePlayed()
+    -- The /played total at today's first login, for the login history.
+    local entry = type(ns.char.history) == "table" and ns.char.history[date("%Y-%m-%d", playedAt)]
+    if entry and not entry.played then
+      entry.played = math.max(0, total - (playedAt - entry.time))
+    end
   end
 end
 

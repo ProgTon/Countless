@@ -126,6 +126,10 @@ ns.METRICS = {
 
   M("sessionTime", "Time", "Sessions", "Time logged in", "sum", "time"),
   M("longestSession", "Time", "Sessions", "Longest session", "max", "time"),
+  -- Seconds per day / hour / weekday (local time): the count is how many, the tooltip the most.
+  M("playDays", "Time", "When you play", "Days played", "keyed", "time"),
+  M("playHours", "Time", "When you play", "Hours of the day played", "keyed", "time"),
+  M("playWeekdays", "Time", "When you play", "Weekdays played", "keyed", "time"),
 }
 
 ns.METRIC_BY_ID = {}
@@ -258,6 +262,45 @@ function ns.GetSince(charKey, id)
     end
   end
   return earliest, latest
+end
+
+-- Coverage: the share (0 to 1) of /played time a stat has been counted for, from Countless's
+-- own time logged in since the stat started (sinceTime) over the /played total. For all
+-- characters (charKey nil), summed over the characters that have both. nil if unknown.
+function ns.GetCoverage(charKey, id)
+  local counted, played = 0, 0
+  local function Add(char)
+    local start = type(char.sinceTime) == "table" and char.sinceTime[id]
+    local total = type(char.game) == "table" and char.game.sessionTime
+    if start and type(total) == "number" and total > 0 then
+      local own = type(char.stats) == "table" and char.stats.sessionTime or 0
+      counted = counted + math.max(0, own - start)
+      played = played + total
+    end
+  end
+  if charKey then
+    local char = CountlessDB.chars[charKey]
+    if char then
+      Add(char)
+    end
+  else
+    for _, char in pairs(CountlessDB.chars) do
+      Add(char)
+    end
+  end
+  if played <= 0 then
+    return nil
+  end
+  return math.min(1, counted / played)
+end
+
+-- Coverage as text: "50%", "<1%" for a little, "100%".
+function ns.FormatCoverage(share)
+  local percent = math.floor(share * 100 + 0.5)
+  if percent == 0 and share > 0 then
+    return "<1%"
+  end
+  return percent .. "%"
 end
 
 -- Number of names in a "keyed" value (e.g. how many different zones).
