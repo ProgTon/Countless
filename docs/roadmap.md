@@ -136,11 +136,12 @@ Frequent events (return early, allocate nothing) or chat messages that need a gl
 check.
 
 - Movement time (owner, 2026-12-18): time moving, split into on foot (running), mounted,
-  flying (`IsFlying`) and swimming (`IsSwimming`), from `PLAYER_STARTED_MOVING` /
+  and swimming (`IsSwimming`), from `PLAYER_STARTED_MOVING` /
   `PLAYER_STOPPED_MOVING` (106,085 each in the probe). Each handler reads the clock once and
   checks a few flags: within the "very frequent" limit. The state is read at start and stop, so
-  taking off or diving mid-run is approximate. Time standing still = time logged in − time
-  moving (derived, no events). Flight paths stay in batch C. 🎮 whether the events fire on
+  diving mid-run is approximate. Time standing still = time logged in − time
+  moving (derived, no events). Time on flight paths is its own stat, in batch C (owner, 2026-12-21: time and distance on
+  flight paths are wanted; Forever has no flying mounts). 🎮 whether the events fire on
   flight paths and transports (they must not count as moving).
 - Frequent, no check: subzones discovered, items used, messages said/yelled (count only;
   whispers sent and guild messages moved to batch B), items crafted (own only), spells cast, targets selected.
@@ -168,7 +169,8 @@ timer. Each sample's distance goes to the total and to one way of travelling (ow
   changing while the player isn't moving (no `PLAYER_STARTED_MOVING` since the last stop). 🎮
   Possibly one row per kind later, if they can be told apart (zone or route).
 - **Vehicles:** `UnitInVehicle("player")`.
-- **Mounted:** `IsMounted()`, split into flying (`IsFlying()`) and on the ground.
+- **Mounted:** `IsMounted()` (ground mounts only: Forever has no flying mounts, owner
+  2026-12-21).
 - **Swimming:** `IsSwimming()`.
 - **On foot:** everything else. Steps (estimated): this distance divided by a stride length
   (there's no step event).
