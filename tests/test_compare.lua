@@ -3,7 +3,7 @@
 --   lua5.1 tests/test_compare.lua
 local wow = dofile("../wow-addon-kit/testing/wowstub.lua")
 local t = wow.runner()
-local game = dofile("tests/support/game.lua")
+dofile("tests/support/game.lua")
 
 -- Fake statistics: the same table for you (GetStatistic) and for the other player.
 local stats = {
@@ -249,6 +249,19 @@ t.test("no answer: time out with a chat line", function()
   t.eq(ns.CompareWaiting(), false, "gave up")
   t.eq(lastChat():find("No answer from Dolf Redmane") ~= nil, true, "message")
   t.eq(comparing, nil, "released")
+end)
+
+t.test("asking again: the first request's time-out doesn't end the second", function()
+  ns.ClearCompared()
+  ns.CompareWith("target")
+  local firstTimeout = table.remove(C_Timer.pending)
+  ns.CompareWith("target") -- the same player again
+  firstTimeout()
+  t.eq(ns.CompareWaiting(), true, "still waiting for the second")
+  wow.fire("INSPECT_ACHIEVEMENT_READY", target.guid)
+  t.eq(ns.compared and ns.compared.name, "Dolf Redmane", "answered")
+  C_Timer.RunPending()
+  ns.ClearCompared()
 end)
 
 t.test("stop comparing goes back to your character", function()

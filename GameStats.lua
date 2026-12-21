@@ -188,11 +188,12 @@ function ns.CompareWith(unit)
     return false
   end
   local _, class = UnitClass(unit)
-  pending = { guid = guid, name = name, class = ns.IsReadable(class) and class or nil }
+  local request = { guid = guid, name = name, class = ns.IsReadable(class) and class or nil }
+  pending = request
   compareFrame:RegisterEvent("INSPECT_ACHIEVEMENT_READY")
   SetAchievementComparisonUnit(unit)
   C_Timer.After(COMPARE_TIMEOUT, function()
-    if pending and pending.guid == guid then
+    if pending == request then -- not a newer request for the same player
       StopWaiting()
       ns.Print("No answer from " .. name .. ": try again.")
     end

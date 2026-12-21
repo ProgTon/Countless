@@ -252,7 +252,7 @@ The owner's must-haves, collected from the decisions above:
 - All open checks in `docs/in-game-checks.md` answered.
 - Anything that polls (Circles run now, batch F later): measure the cost in game.
 - Other players' statistics, the game's statistics part (2026-12-21): built (PR
-  `feat/compare-players`), needs checks 71–74. In game: the event fires with the target's GUID and
+  #31), needs checks 75–78. In game: the event fires with the target's GUID and
   `GetComparisonStatistic` returns the game's text (8 deaths, 6g 13s 78c on another player), with
   no range limit (owner, 2026-12-21). Not saved across `/reload` (privacy; the owner can say if
   he wants a short capped list of past comparisons).

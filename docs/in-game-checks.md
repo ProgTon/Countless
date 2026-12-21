@@ -163,7 +163,7 @@ Result:
 ## Feature test
 
 Numbered feature checks. 1–38 started on build 71427, later ones on 71542. Results go here,
-also for checks first listed in a PR description (71–74 come from the compare-players PR; 62–68 come from PRs #15, #21, #22, #23,
+also for checks first listed in a PR description (75–78 come from PR #31; 62–68 come from PRs #15, #21, #22, #23,
 merged 2026-12-21). `/probe` (kit KitProbe) lists the open ones.
 
 | # | Check | Result |
@@ -225,10 +225,10 @@ merged 2026-12-21). `/probe` (kit KitProbe) lists the open ones.
 | 68 | Coverage (PR #23 step 3): All characters view: a percentage between the characters' own | open |
 | 69 | Jumps (PR #28 steps 1 and 2): jump 10 times standing on the ground: Travel → Movement → Jumps +10. Press jump in the air, while swimming and during a flight path: no change | open |
 | 70 | Jumps (PR #28 step 3): hold the jump key while running: note how many Jumps it adds | open |
-| 71 | Compare (PR compare-players step 1): target another player, `/cl compare`: the window opens on "Compared: <Name>"; Deaths, Quests, Gold acquired and kills show their numbers, hover shows "You: ..." | open |
-| 72 | Compare (step 2): a creature, yourself, or in combat: a chat line says why, nothing changes. Also "Compare with target" in the character menu appears only with a player targeted | open |
-| 73 | Compare (step 3): open the game's Achievement window and compare there, after Countless compared: it still works | open |
-| 74 | Compare (step 4): `/reload`: the compared entry is gone, and `Countless.lua` in SavedVariables has no trace of the other player | open |
+| 75 | Compare (PR #31 step 1): target another player, `/cl compare`: the window opens on "Compared: <Name>"; Deaths, Quests, Gold acquired and kills show their numbers, hover shows "You: ..." | open |
+| 76 | Compare (step 2): a creature, yourself, or in combat: a chat line says why, nothing changes. Also "Compare with target" in the character menu appears only with a player targeted | open |
+| 77 | Compare (step 3): open the game's Achievement window and compare there, after Countless compared: it still works | open |
+| 78 | Compare (step 4): `/reload`: the compared entry is gone, and `Countless.lua` in SavedVariables has no trace of the other player | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat
