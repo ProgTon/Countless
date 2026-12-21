@@ -198,7 +198,7 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 
 | Metric | How | API | Cost | Notes |
 |---|---|---|---|---|
-| ★ `/roll` results, rolls of 77, highest/lowest | `CHAT_MSG_SYSTEM`, own name, `RANDOM_ROLL_RESULT` pattern | ✅ 🎮 | Moderate | Messages can be secret: skip those. 🎮 the global string. Also count other players' rolls you see? |
+| ★ `/roll` results: every number per range, 1s and 100s, loot rolls (roadmap, 2026-12-17) | `CHAT_MSG_SYSTEM`, own name, `RANDOM_ROLL_RESULT` pattern | ✅ 🎮 | Moderate | Messages can be secret: skip those. 🎮 the global string. Also count other players' rolls you see? |
 | ★ Emotes used (per emote) | `CHAT_MSG_TEXT_EMOTE` from the player, or hook `C_ChatInfo.PerformEmote` | ✅ | Rare | `/dance`, `/hug`, ... |
 | Messages said / yelled | `CHAT_MSG_SAY`, `_YELL` (own) | ✅ | Moderate | Count only; never store message text. |
 | Whispers received | `CHAT_MSG_WHISPER`, `CHAT_MSG_BN_WHISPER` | ✅ | Rare | |
@@ -248,7 +248,7 @@ use an undocumented function (🆕), and some need a small in-game check (🎮):
 logins and reloads, level-ups and XP, gold earned/spent/looted and most gold owned, items
 looted by quality, jumps, flights, zones, time in combat, damage/healing/damage taken (damage
 meter), deaths, quests accepted and completed, profession skill-ups, instances entered,
-`/roll` results with rolls of 77, emotes, played and session time.
+`/roll` results (every number, 1s and 100s), emotes, played and session time.
 
 ## Needs in-game verification
 
