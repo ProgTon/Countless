@@ -109,7 +109,7 @@ right-aligned values). ★ = the first batch. Everything else is planned too, in
 
 | Metric | How | API | Cost | Notes |
 |---|---|---|---|---|
-| ★ Jumps | `hooksecurefunc("JumpOrAscendStart")`, skip while swimming or flying | 🆕 🎮 | Moderate | Fires on the key press: skip `IsFalling()` (mid-air) and `IsSwimming()` presses (check 2, 2026-12-19); flying mounts still to check. |
+| ★ Jumps | `hooksecurefunc("JumpOrAscendStart")`, skip while falling, swimming, flying, on a flight path or in a vehicle | ✅ 🎮 | Moderate | Built. Fires on the key press: skip `IsFalling()` (mid-air) and `IsSwimming()` presses (check 2, 2026-12-19); a ground press on a flying mount counts unless `IsFlying()` (check 69). Holding the key: check 70. |
 | ★ Flights taken | `TakeTaxiNode`, counted once `UnitOnTaxi` turns true (buying can fail) | 🆕 / ✅ | Rare | The hook fires for every flight, also an addon's own call (check 8, 2026-12-19). |
 | Time on flights | take-off to `PLAYER_CONTROL_GAINED` | ✅ | Rare | |
 | ★ Zones visited / zone changes | `ZONE_CHANGED_NEW_AREA` + `GetZoneText` | ✅ | Moderate | Unique zones: a small set per character. |

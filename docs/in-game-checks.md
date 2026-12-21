@@ -223,6 +223,8 @@ merged 2026-12-21). `/probe` (kit KitProbe) lists the open ones.
 | 66 | Contrast (PR #22 step 6): the empty tiles' "+" and hint, the "Countless in numbers" heading, and the "(Normal)", realm/level and "(Alt)" notes in expanded rows are readable | open |
 | 67 | Coverage (PR #23 step 2): `/reload` and hover Logins again: the percentage is the same or slightly higher, never a jump | open |
 | 68 | Coverage (PR #23 step 3): All characters view: a percentage between the characters' own | open |
+| 69 | Jumps (PR `feat/jumps` step 1): jump 10 times standing on the ground: Travel → Movement → Jumps +10. Press jump in the air, while swimming and during a flight path: no change | open |
+| 70 | Jumps (step 2): on a flying mount, jump on the ground and then press in the air (note what each counts); hold the jump key while running: note how many Jumps it adds | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat
@@ -239,6 +241,12 @@ For checks 53–57, watch the two numbers with:
 
 ```
 /dump C.circlesRun, C.circlesInARow
+```
+
+For checks 69 and 70, watch the number with:
+
+```
+/dump C.jumps
 ```
 
 Check 44 prints every opening message and whether it names you:

@@ -19,6 +19,8 @@ All notable changes to **Countless** are documented in this file.
   (right-click any stat to add it, right-click a tile to remove it, click a tile to open its
   category), and how many unique stats Countless counts, how many it counts itself and how many
   come from the game.
+- Jumps: counts every jump from the ground (Travel → Movement). Presses in the air, in water,
+  while flying or on a flight path, and in a vehicle don't count.
 - Circles run: counts how many times you run in a circle, and the most circles in a row
   (Travel → Movement). Turning on the spot and strafing don't count. Outdoors only: the game
   hides position and facing inside dungeons.

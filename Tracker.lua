@@ -522,6 +522,26 @@ if RollOnLoot then
   hooksecurefunc("RollOnLoot", OnRollOnLoot)
 end
 
+-- Jumps: JumpOrAscendStart fires on every press of the jump key (check 2, 2026-12-19). A press
+-- counts only as a jump from the ground: not in the air (IsFalling), in water, flying, on a
+-- flight path or in a vehicle, where the key means something else. Holding the key counts once
+-- per press the game reports. No allocation.
+local function OnJump()
+  if
+    IsFalling()
+    or IsSwimming()
+    or IsFlying()
+    or UnitOnTaxi("player")
+    or UnitInVehicle("player")
+  then
+    return
+  end
+  ns.Add("jumps")
+end
+if JumpOrAscendStart then
+  hooksecurefunc("JumpOrAscendStart", OnJump)
+end
+
 -- Items destroyed: the game's delete dialog (opened by dropping an item outside the bags) ends in
 -- DeleteCursorItem. DELETE_ITEM_CONFIRM fires when the dialog opens, even if the player
 -- cancels, so it isn't counted.

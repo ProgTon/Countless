@@ -96,6 +96,7 @@ between samples or a new map ID starts over and ends the streak. Stats: `circles
 | `PLAYER_EQUIPMENT_CHANGED`, `LEARNED_SPELL_IN_SKILL_LINE`, `BARBER_SHOP_OPEN`, `HEARTHSTONE_BOUND`, `SCREENSHOT_SUCCEEDED`, `PLAYER_CAMPING` | `Tracker.lua` | Character counters, one per event. |
 | `LOOT_OPENED`, `CHAT_MSG_OPENING`, `CHAT_MSG_CURRENCY` | `Tracker.lua` | Loot windows, things opened, currency rewards (messages counted, not read). |
 | `hooksecurefunc("RollOnLoot")` | `Tracker.lua` | Need, greed, disenchant and pass (rollType 1, 2, 3, 0). |
+| `hooksecurefunc("JumpOrAscendStart")` + `IsFalling`, `IsSwimming`, `IsFlying`, `UnitOnTaxi`, `UnitInVehicle` | `Tracker.lua` | Jumps: a key press counts only from the ground (not in the air, in water, flying, on a flight path or in a vehicle). Holding the key counts what the game reports per press (check 70). |
 | `hooksecurefunc("DeleteCursorItem")` | `Tracker.lua` | Items destroyed (the delete itself, not the confirm dialog). |
 | `PLAYER_MOUNT_DISPLAY_CHANGED` + `IsMounted`, `UnitOnTaxi` | `Tracker.lua` | Mounts summoned (not mounted → mounted, not on a flight path). |
 | `LOSS_OF_CONTROL_ADDED` (unit `"player"`) | `Tracker.lua` | Times crowd-controlled. |

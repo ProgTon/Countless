@@ -20,6 +20,10 @@ local game = {
   dead = false, -- dead or a ghost
   mounted = false,
   onTaxi = false,
+  falling = false,
+  swimming = false,
+  flying = false,
+  inVehicle = false,
   ghost = false,
   honorKills = 0,
   -- UnitPosition and GetPlayerFacing; nil like inside an instance
@@ -37,6 +41,19 @@ end
 function UnitOnTaxi()
   return game.onTaxi
 end
+function IsFalling()
+  return game.falling
+end
+function IsSwimming()
+  return game.swimming
+end
+function IsFlying()
+  return game.flying
+end
+function UnitInVehicle()
+  return game.inVehicle
+end
+function JumpOrAscendStart() end
 function UnitIsGhost()
   return game.ghost
 end

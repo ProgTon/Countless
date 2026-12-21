@@ -71,6 +71,7 @@ ns.METRICS = {
   G("hearthstones", "Travel", "Getting around", "Times hearthed", "sum", nil, 353),
   G("magePortals", "Travel", "Getting around", "Mage portals taken", "sum", nil, 350),
   M("mountsSummoned", "Travel", "Getting around", "Mounts summoned", "sum"),
+  M("jumps", "Travel", "Movement", "Jumps", "sum"),
   M("circlesRun", "Travel", "Movement", "Circles run", "sum"),
   M("circlesInARow", "Travel", "Movement", "Most circles in a row", "max"),
 
