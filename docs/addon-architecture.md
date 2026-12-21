@@ -32,8 +32,9 @@ uploaded by hand. Change the icon by editing the script and rerunning it, not by
 
 - `CountlessDB` (account): `schemaVersion`, `settings.debugMode`, `settings.minimap` (LibDBIcon),
   `settings.window` (window position: `point`, `relativePoint`, `x`, `y`), `settings.hideEmpty`
-  (the window hides stats with no value),
-  `chars[player GUID] = { guid, name, realm, ruleset, class, level, stats, since }`. `name` is the
+  (the window hides stats with no value), `settings.summary` (the summary page's stat IDs),
+  `chars[player GUID] = { guid, name, realm, ruleset, class, level, stats, game, since,
+  sinceTime, history }` (`history`: the login history, one entry per day, see "Events and hooks"). `name` is the
   first name and surname ("First Last": on Forever, `UnitName("player")` returns the surname
   where Retail returns a realm), `realm` is `GetRealmName()`. Keyed by `UnitGUID("player")`,
   not by name: older versions used `"First-Realm"`, so characters with the same first name
@@ -95,7 +96,8 @@ secret) forget the circle being run and end the chain until the next `PLAYER_STA
 so inside an instance it costs one read per start. A circle: the facing has turned a net 360° on samples
 where the character moved at least 0.5 yards, it stayed within 30 yards of where the circle
 started, is back within 10 yards of that spot, and took at most 30 seconds. A gap of over 2 s
-between samples or a new map ID starts over and ends the streak. Stats: `circlesRun` (sum) and
+between samples or a new map ID starts over and ends the streak (on Forever the map ID is always
+0, check 7, so in practice the gap does it: a loading screen takes longer than 2 s). Stats: `circlesRun` (sum) and
 `circlesInARow` (max). Batch F (distance, steps) is meant to use the same samples.
 | `PLAYER_ENTERING_WORLD` (neither flag) | `Tracker.lua` | Loading screens. |
 | `PLAYER_EQUIPMENT_CHANGED`, `LEARNED_SPELL_IN_SKILL_LINE`, `BARBER_SHOP_OPEN`, `HEARTHSTONE_BOUND`, `SCREENSHOT_SUCCEEDED`, `PLAYER_CAMPING` | `Tracker.lua` | Character counters, one per event. |
