@@ -226,7 +226,8 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 - Crits, dodges, misses, killing blows and kills per creature: the combat log is closed and the
   damage meter only has totals.
 - Anything from unit health or power (always secret).
-- Other players' private data.
+- Other players' private data. (Their game statistics and, with Countless on both sides, shared
+  counters are possible: roadmap, "Other players' statistics".)
 
 ## Storage and performance rules for every metric
 

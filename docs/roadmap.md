@@ -39,6 +39,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-17 | **Review fixes** (owner, after a two-pass review): corpse runs back into an instance are their own stat ("Corpse runs back in"), not an instance entered; the zone you log in to starts at 1 visit; the character menu has a maximum height and scrolls; the category list scrolls instead of reaching the checkbox. To test in game first: whether "Things opened" counts other players' openings (if so, only the player's own count; herbs and ore may count), whether gear changes and groups joined go up on login or `/reload`, and how a stun plus a silence count. |
 | 2026-12-18 | **Circles run** (owner's request, plan approved): counts running in circles, and the most circles in a row (a record). One circle = a net 360° turn of the facing, on samples where the character moved, within 30 yards of where the circle started, back within 10 yards of that spot, in 30 seconds or less. Turning on the spot and strafing don't count. Samples `UnitPosition` and `GetPlayerFacing` 4 times a second, only between `PLAYER_STARTED_MOVING` and `_STOPPED_MOVING`, not on a flight path. Built ahead of batch F; batch F's distance and steps reuse the same samples. Travel → Movement. Works outdoors (checks 53–56 OK, 2026-12-19); in dungeons still open (check 7). |
 | 2026-12-15 | **Icon: an open ledger with a bar chart and a quill**, painted like the game's icons (`tools/icon/draw_icon.py`). Needs in game: the TGA loads, and the AddOns list shows `## IconTexture`. CurseForge image to upload: `docs/images/icon-curseforge.png`. |
+| 2026-12-21 | **Other players' statistics** (owner): the first release shows the game's statistics of an inspected player next to yours. Sharing Countless's own counters between Countless users comes in a later release. Plan: "Other players' statistics" under Next. |
 
 ## Open questions
 
@@ -218,6 +219,24 @@ Next, using that data:
 - **Before install:** the game's achievement dates could give a rough timeline of when each
   level was reached (🎮 `GetAchievementInfo` completion dates on Forever).
 
+### Other players' statistics (owner, 2026-12-21)
+
+The owner wants this in the first release: look at another player's stats. Two kinds, two ways:
+
+- **The game's statistics of any player** (first release, decided 2026-12-21): inspect a player
+  near you, then `SetAchievementComparisonUnit(unit)`, wait for `INSPECT_ACHIEVEMENT_READY`
+  (✅ in the Forever reference) and read `GetComparisonStatistic(id)` for the same statistics
+  `GameStats.lua` reads. Works on anyone, with or without Countless. Shown side by side with
+  yours, in the window or a target/inspect menu entry. 🎮 `SetAchievementComparisonUnit` and
+  `GetComparisonStatistic` are in the client's globals but undocumented: check in game that
+  they return values (not secrets), how close you must be, and when to call
+  `ClearAchievementComparisonUnit`. Forever IRS already shows this, so on its own it doesn't set
+  Countless apart.
+- **Countless's own counters of another Countless player** (later release, decided 2026-12-21): both players need
+  Countless; ask and answer over addon messages (`C_ChatInfo.SendAddonMessage`,
+  `CHAT_MSG_ADDON`, both ✅), whisper channel, a small summary on request only, never
+  broadcast. Needs a setting to refuse sharing. This is what no other addon can show.
+
 ### Before the first release
 
 The owner's must-haves, collected from the decisions above:
@@ -229,6 +248,8 @@ The owner's must-haves, collected from the decisions above:
 - Summary page step 1 (2026-12-18; step 2 is a later release): done, contrast to check (66).
 - All open checks in `docs/in-game-checks.md` answered.
 - Anything that polls (Circles run now, batch F later): measure the cost in game.
+- Other players' statistics, the game's statistics part (2026-12-21): see above, needs in-game
+  checks first.
 - Upload the CurseForge icon (`docs/images/icon-curseforge.png`).
 
 ### Not planned yet
