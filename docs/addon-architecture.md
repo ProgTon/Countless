@@ -12,8 +12,9 @@ Counts everything your character does, from jumps to /roll results.
 | `UI.lua` | Formatting (`ns.FormatCoins`, `ns.FormatNumber`, `ns.FormatDuration`, `ns.FormatDate`, `ns.ClassColored`) and frame helpers (`ns.CreateButton`, ...). |
 | `Core.lua` | Event frame, `ADDON_LOADED`, `/countless` command. |
 | `Circles.lua` | Circles run (`ns.CircleSample`, `ns.ResetCircle`, thresholds in `ns.CIRCLE`): spots a full circle from position and facing samples. Pure logic, no WoW API; fed by `Tracker.lua`. |
+| `Rolls.lua` | `/roll` results: the roll message's pattern built from the client's `RANDOM_ROLL_RESULT` (`ns.RollPattern`, every language, positional `%1$s` forms too), the player's own rolls saved per range (`ns.AddRoll`, `ns.OnSystemMessage`), and reading them for the window (`ns.GetRolls` merges all characters, `ns.RangeSummary`, `ns.OtherRanges`). Limits in `ns.ROLLS`. |
 | `Tracker.lua` | Counting: one event frame, one handler per game event. Also the movement samples (`SampleMovement`). |
-| `Window.lua` | The stats window (`ns.ToggleWindow`), styled like the game's Achievements > Statistics window: character picker and Remove button on top, a Summary page first, laid out unlike the other pages (the tagline, 8 large tiles in two columns for the stats the player picks by right-clicking a stat row, saved in `CountlessDB.settings.summary`, and, under the heading "Countless in numbers", three boxes counting the stats: unique stats counted, counted by Countless, from the game; `ns.SummaryIDs`, `ns.ToggleSummary`, `ns.MetricCounts`; a tile opens its stat's category on click, right-click removes it; searching shows the usual rows), categories on the left, scrolling rows of stats on the right, tooltips with top names and "Counted since". A search box above the categories and a "Hide stats with no value" checkbox below them (see "Search and empty stats"). Clicking a stat row expands it into one row per character (in every view, the viewed character highlighted). Built on first open. |
+| `Window.lua` | The stats window (`ns.ToggleWindow`), styled like the game's Achievements > Statistics window: character picker and Remove button on top, a Summary page first, laid out unlike the other pages (the tagline, 8 large tiles in two columns for the stats the player picks by right-clicking a stat row, saved in `CountlessDB.settings.summary`, and, under the heading "Countless in numbers", three boxes counting the stats: unique stats counted, counted by Countless, from the game; `ns.SummaryIDs`, `ns.ToggleSummary`, `ns.MetricCounts`; a tile opens its stat's category on click, right-click removes it; searching shows the usual rows), categories on the left, scrolling rows of stats on the right, tooltips with top names and "Counted since". A search box above the categories and a "Hide stats with no value" checkbox below them (see "Search and empty stats"). Clicking a stat row expands it into one row per character (in every view, the viewed character highlighted); a metric with `details` (the /roll Results and Other ranges rows) opens to its own rows instead (numbers 1-100, one row per range with a tooltip), for the character in view or all characters merged. 720 × 510, so all 13 category buttons fit. Built on first open. |
 | `Broker.lua` | Minimap button and LibDataBroker data source (Titan Panel). Needs `libs/`. |
 
 All addon state lives in the shared namespace `ns` (the second value of `...`).
@@ -44,7 +45,11 @@ uploaded by hand. Change the icon by editing the script and rerunning it, not by
   `Enum.GameRule.PvPRuleset` / `RPRuleset`) and is shown in parentheses after every character
   name: realms don't separate rulesets on Forever. Every character's stats
   live here so the window can show any character or all of them. `stats[id]` is a number, or
-  `{ [name] = count }` for "keyed" metrics (zones, instances). `game[id]`: the game's own statistic for the metric (same shapes), read by `GameStats.lua`; `game.sessionTime` is the /played total (`Tracker.lua`); `game.levelUps` is level − 1 (`ns.SetLevel` in `Database.lua`: every Forever character starts at level 1, no boosts), set at login for every saved character with a level and on level-up. `since[id]` is when the
+  `{ [name] = count }` for "keyed" metrics (zones, instances). `stats.rolls` holds the /roll
+  results, one table per range keyed `"min-max"`: up to 1,000 numbers wide, `{ n, last, [number] =
+  count }`; wider, `{ n, last, sum, high, low, top, bottom }`. At most 50 ranges per character: a
+  new one drops the least-used other range (fewest rolls, then oldest); `"1-100"` is never dropped.
+  The Rolls metrics (`compute` in `Metrics.lua`) are worked out from it when shown, never stored. `game[id]`: the game's own statistic for the metric (same shapes), read by `GameStats.lua`; `game.sessionTime` is the /played total (`Tracker.lua`); `game.levelUps` is level − 1 (`ns.SetLevel` in `Database.lua`: every Forever character starts at level 1, no boosts), set at login for every saved character with a level and on level-up. `since[id]` is when the
   character started counting that metric (`time()`), set at login for every metric without one,
   so a metric added in a later version shows how far back its count goes (`ns.GetSince`). `sinceTime[id]` is Countless's own time logged in (`stats.sessionTime`) at that moment; the tooltip shows the stat's **coverage**, the time counted since then over the /played total ("50% of played time", `ns.GetCoverage`; all characters: summed over those with both). Stats that started with time logged in get 0; ones added later, before `sinceTime` existed, show no coverage.
 - `CountlessCharDB` (character): `schemaVersion`, and tracking state that is never shown:
@@ -97,6 +102,7 @@ between samples or a new map ID starts over and ends the streak. Stats: `circles
 | `LOOT_OPENED`, `CHAT_MSG_OPENING`, `CHAT_MSG_CURRENCY` | `Tracker.lua` | Loot windows, things opened, currency rewards (messages counted, not read). |
 | `hooksecurefunc("RollOnLoot")` | `Tracker.lua` | Need, greed, disenchant and pass (rollType 1, 2, 3, 0). |
 | `hooksecurefunc("JumpOrAscendStart")` + `IsFalling`, `IsSwimming`, `IsFlying`, `UnitOnTaxi`, `UnitInVehicle` | `Tracker.lua` | Jumps: a key press counts only from the ground (not in the air, in water, on a flight path or in a vehicle; `IsFlying` is a guard only, Forever has no flying mounts). Holding the key counts what the game reports per press (check 70). |
+| `CHAT_MSG_SYSTEM` + `RANDOM_ROLL_RESULT`, `UnitName` | `Tracker.lua` → `Rolls.lua` | The player's own `/roll` results (first name, "First Surname" or "First-Realm"); secret messages skipped. One pattern match per system message, no allocation unless it's a roll. |
 | `hooksecurefunc("DeleteCursorItem")` | `Tracker.lua` | Items destroyed (the delete itself, not the confirm dialog). |
 | `PLAYER_MOUNT_DISPLAY_CHANGED` + `IsMounted`, `UnitOnTaxi` | `Tracker.lua` | Mounts summoned (not mounted → mounted, not on a flight path). |
 | `LOSS_OF_CONTROL_ADDED` (unit `"player"`) | `Tracker.lua` | Times crowd-controlled. |
@@ -203,6 +209,9 @@ current. Each redraw first adds the session time so far (`ns.FlushSession`). Not
 - XP that crosses more than one level in one update is undercounted.
 - Circles run counts nothing where the game hides position or facing (inside instances; not yet
   checked in game whether Forever hides them anywhere else: check 7).
+- `/roll` results the game hides from addons (secret messages, e.g. possibly in combat or in a
+  dungeon: checks 71–74) aren't counted. Loot rolls (need/greed numbers and wins) aren't counted
+  yet (a later PR).
 - Zone and instance names are in the client's language; switching language starts new entries.
 - Boss kills are found by their English statistic names ("<Boss> kills (<Instance>)"); other
   client languages get no boss list.

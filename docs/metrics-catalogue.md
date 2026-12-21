@@ -198,7 +198,7 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 
 | Metric | How | API | Cost | Notes |
 |---|---|---|---|---|
-| ★ `/roll` results: every number per range, 1s and 100s, loot rolls (roadmap, 2026-12-17) | `CHAT_MSG_SYSTEM`, own name, `RANDOM_ROLL_RESULT` pattern | ✅ 🎮 | Moderate | Messages can be secret: skip those. 🎮 the global string. Also count other players' rolls you see? |
+| ★ `/roll` results: every number per range, 1s and 100s, loot rolls (roadmap, 2026-12-17) | `CHAT_MSG_SYSTEM`, own name, `RANDOM_ROLL_RESULT` pattern | ✅ 🎮 | Moderate | Manual rolls built (`Rolls.lua`, Rolls category); secret messages skipped. Checks 71–74. Loot roll numbers and wins: later. Only your own rolls. |
 | ★ Emotes used (per emote) | `CHAT_MSG_TEXT_EMOTE` from the player, or hook `C_ChatInfo.PerformEmote` | ✅ | Rare | `/dance`, `/hug`, ... |
 | Messages said / yelled | `CHAT_MSG_SAY`, `_YELL` (own) | ✅ | Moderate | Count only; never store message text. |
 | Whispers received | `CHAT_MSG_WHISPER`, `CHAT_MSG_BN_WHISPER` | ✅ | Rare | |

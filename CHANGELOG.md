@@ -19,6 +19,10 @@ All notable changes to **Countless** are documented in this file.
   (right-click any stat to add it, right-click a tile to remove it, click a tile to open its
   category), and how many unique stats Countless counts, how many it counts itself and how many
   come from the game.
+- Rolls: a new category for your `/roll` results. Rolls of 1-100: how many, the average, 1s,
+  100s and 77s, and how often each number came up (click "Different numbers rolled"). Other
+  ranges (`/roll 1000`, `/roll 5-5`, ...) get a row each with their average, highest and lowest.
+  Works in every client language. Only your own rolls; loot rolls come later.
 - Jumps: counts every jump from the ground (Travel → Movement). Presses in the air, in water,
   while flying or on a flight path, and in a vehicle don't count.
 - Circles run: counts how many times you run in a circle, and the most circles in a row

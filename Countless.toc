@@ -18,6 +18,7 @@ GameStats.lua
 UI.lua
 Core.lua
 Circles.lua
+Rolls.lua
 Tracker.lua
 Window.lua
 Broker.lua
