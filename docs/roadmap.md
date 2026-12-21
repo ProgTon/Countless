@@ -37,7 +37,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-16 | **Track everything Countless can track cheaply, even when other addons already track it** (owner: "we should track everything, even if other addons also track it"). Every metric in `docs/metrics-catalogue.md` is planned, not just the ★ batch, in batches A–F (order approved by the owner the same day); distance travelled included (Azeroth Odometer is no reason to skip it). Performance still comes first: a metric that can only be counted on very frequent events or by polling waits until a cheap way is found. |
 | 2026-12-17 | **Search and "Hide stats with no value" in the window, before the first release.** Search matches stat, section and category names across all categories. The toggle hides only `--` (no value yet), never 0: "Deaths: 0 is still interesting" (owner). A stat Countless hasn't started counting on a character shows `--`, not 0. Toggle off by default, saved. |
 | 2026-12-17 | **Review fixes** (owner, after a two-pass review): corpse runs back into an instance are their own stat ("Corpse runs back in"), not an instance entered; the zone you log in to starts at 1 visit; the character menu has a maximum height and scrolls; the category list scrolls instead of reaching the checkbox. To test in game first: whether "Things opened" counts other players' openings (if so, only the player's own count; herbs and ore may count), whether gear changes and groups joined go up on login or `/reload`, and how a stun plus a silence count. |
-| 2026-12-18 | **Circles run** (owner's request, plan approved): counts running in circles, and the most circles in a row (a record). One circle = a net 360° turn of the facing, on samples where the character moved, within 30 yards of where the circle started, back within 10 yards of that spot, in 30 seconds or less. Turning on the spot and strafing don't count. Samples `UnitPosition` and `GetPlayerFacing` 4 times a second, only between `PLAYER_STARTED_MOVING` and `_STOPPED_MOVING`, not on a flight path. Built ahead of batch F; batch F's distance and steps reuse the same samples. Travel → Movement. Needs check 7: the ForeverAPI probe got `nil` for both with the "Map" restriction on, possibly inside an instance. |
+| 2026-12-18 | **Circles run** (owner's request, plan approved): counts running in circles, and the most circles in a row (a record). One circle = a net 360° turn of the facing, on samples where the character moved, within 30 yards of where the circle started, back within 10 yards of that spot, in 30 seconds or less. Turning on the spot and strafing don't count. Samples `UnitPosition` and `GetPlayerFacing` 4 times a second, only between `PLAYER_STARTED_MOVING` and `_STOPPED_MOVING`, not on a flight path. Built ahead of batch F; batch F's distance and steps reuse the same samples. Travel → Movement. Works outdoors (checks 53–56 OK, 2026-12-19); in dungeons still open (check 7). |
 | 2026-12-15 | **Icon: an open ledger with a bar chart and a quill**, painted like the game's icons (`tools/icon/draw_icon.py`). Needs in game: the TGA loads, and the AddOns list shows `## IconTexture`. CurseForge image to upload: `docs/images/icon-curseforge.png`. |
 
 ## Open questions
@@ -52,47 +52,39 @@ ive rolled 77. The more metrics, the better."
    from before Countless was installed (`docs/game-statistics.md`). Decided: shown in the
    window, see decisions (2026-12-15).
 6. **Own counts for ★ Gold looted and Flight paths taken?** Both show only the game's lifetime
-   statistic now (`GameStats.lua`, IDs 333 and 349); no batch counts them in Countless itself
-   (the catalogue's way: checks 3 and 8). Enough as they are, or add to batch A?
+   statistic now (`GameStats.lua`, IDs 333 and 349); no batch counts them in Countless itself.
+   Flights could be counted now (check 8 answered 2026-12-19); gold looted waits on check 3.
+   Enough as they are, or add to batch A?
 
 ## Next
 
-1. In game: the checks under "Needs in-game verification" in `docs/metrics-catalogue.md`
-   (2–9 are still open: jumps, message formats, hearthstone, damage meter, position, flights,
-   emotes) and the open feature checks in `docs/in-game-checks.md`. They are run with the kit's
-   dev-only KitProbe addon (`/probe`, kit PR #25); its list doesn't have checks 3, 8 and PR #23's
-   yet. Results go back into `docs/in-game-checks.md`.
-2. Check the game's statistics in Countless (below).
-3. The rest of the catalogue, in the batches below, in this order (approved by the owner,
+1. In game: the open checks in `docs/in-game-checks.md`, run with the kit's dev-only KitProbe
+   addon (`/probe`). Answered 2026-12-19: 2 (jumps, except flying mounts), 5 (hearthstone),
+   6 (damage meter, outdoors), 7 (position, outdoors), 8 (flights). Still open: 3 and 4 (message
+   formats, which block items looted, gold looted and `/roll`) and 9 (emotes).
+2. The rest of the catalogue, in the batches below, in this order (approved by the owner,
    2026-12-16). 🎮 = needs an in-game check before it's built.
 
-### Batch A: rest of the ★ batch (waits on checks)
+### Batch A: rest of the ★ batch
 
-Jumps 🎮 (check 2), items looted by quality 🎮 (check 3; asked for by the owner 2026-12-19,
-next once tonight's KitProbe run has `CHAT_MSG_LOOT` samples), profession skill-ups, damage done,
-healing and absorbs, damage taken and avoidable damage taken 🎮 (check 6), `/roll` results as
-decided 2026-12-17 (every number per range, 1s and 100s, loot rolls and wins) 🎮 (checks 3, 4),
-emotes per emote.
+Ready to build (checks answered 2026-12-19): jumps (check 2: skip presses while falling or
+swimming; flying mounts still to check), damage done, healing and absorbs, damage taken and
+avoidable damage taken (check 6, outdoors; dungeons to check).
 
-### Batch B: rare-event counters (built, needs in-game testing)
+Still waiting: profession skill-ups (check 3, the skill-up message), items looted by quality
+(check 3; asked for by the owner 2026-12-19), `/roll` results as decided 2026-12-17 (every
+number per range, 1s and 100s, loot rolls and wins; checks 3, 4), emotes per emote (check 9).
 
-One event each, rare, plain counters. Built on `feat/rare-event-counters`, except currency
-gained (counted as currency reward messages) and groups left (not counted: leaving isn't
-interesting on its own). Unverified in game:
+### Batch B: rare-event counters (done, merged 2026-12-21)
 
-- `PLAYER_EQUIPMENT_CHANGED` fires once per slot changed, not for every slot at login.
-- `CHAT_MSG_OPENING` is only the player's own opening (not other players').
-- `PLAYER_MOUNT_DISPLAY_CHANGED`: taking a flight path isn't counted as a mount
-  (`UnitOnTaxi` already true when it fires).
-- `PLAYER_ALIVE` fires on releasing the spirit with `UnitIsGhost("player")` already true.
-- `RollOnLoot` rollType values 0 pass, 1 need, 2 greed, 3 disenchant; a bind-on-pickup roll
-  cancelled at the confirmation still counts.
-- Need, greed and disenchant are also counted in batch A's Rolls category (decisions,
-  2026-12-17); passes are only counted here.
-- `PLAYER_CAMPING` counts a `/camp` that is cancelled; the window shows the game's "Times
-  camped" anyway.
-- `GetPVPLifetimeStats()` returns honorable kills out of combat (not secret).
-- The left column fits the 11 categories.
+One event each, rare, plain counters (PR #15), except currency gained (counted as currency
+reward messages) and groups left (not counted: leaving isn't interesting on its own). Need,
+greed and disenchant are also counted in batch A's Rolls category (decisions, 2026-12-17);
+passes are only counted here. In game, OK: the 11 categories fit, gear changes not counted at
+login (check 45), spirit releases, honorable kills, whispers, trades, items destroyed. Open:
+things opened by others (44), groups joined on `/reload` (46), crowd control (47), guild
+messages (59), mounts vs flight paths (62), loot rolls (63). `PLAYER_CAMPING` counts a
+cancelled `/camp`; the window shows the game's "Times camped" anyway.
 
 - Character: loading screens, gear changes, spells learned, barber shop visits, hearthstone
   bound, screenshots.
@@ -153,9 +145,9 @@ check.
   whispers sent and guild messages moved to batch B), items crafted (own only), spells cast, targets selected.
 - 🎮 checks needed: reputation changes (faction message format), kills that gave XP (XP
   message format), duels won (winner text), quests abandoned, times sat down,
-  fish/herbs/ore gathered, hearthstone uses (spell ID, check 5). Quests abandoned and
-  hearthstone uses already show the game's lifetime number; Countless's own count goes in the
-  tooltip.
+  fish/herbs/ore gathered. Hearthstone uses need no check any more (spell 8690, check 5,
+  2026-12-19). Quests abandoned and hearthstone uses already show the game's lifetime number;
+  Countless's own count goes in the tooltip.
 - 🎮 Boat, zeppelin and tram trips (owner, 2026-12-18), one row each, plus the routes taken
   most. Between continents: a loading screen (`PLAYER_ENTERING_WORLD`, neither flag) that starts
   in a known dock or zeppelin tower subzone (`GetSubZoneText`, e.g. Menethil Harbor, Grom'gol)
@@ -180,11 +172,12 @@ timer. Each sample's distance goes to the total and to one way of travelling (ow
 - **On foot:** everything else. Steps (estimated): this distance divided by a stride length
   (there's no step event).
 
-A jump between maps (another continent, a loading screen, a portal) is never distance: only
-samples on the same map ID count, and a sample that moves further than the fastest speed allows
-is dropped. 🎮 check 7 (map restrictions, nil in instances: the ForeverAPI probe got `nil`
-outdoors too, with map restrictions active). Last, because it's the only metric that polls:
-measure the cost in game before release.
+A jump between maps (another continent, a loading screen, a portal) is never distance. The
+map ID from `UnitPosition` is always 0 on Forever (check 7, 2026-12-19), so a loading screen
+(`PLAYER_ENTERING_WORLD`) or a zone change resets the last sample instead, and a sample that moves
+further than the fastest speed allows is dropped. Position works outdoors and on flight paths
+(check 7); in dungeons still to check. Last, because it's the only metric that polls: measure
+the cost in game before release.
 
 ### Summary page (owner, 2026-12-18)
 
@@ -200,12 +193,13 @@ A "Summary" entry at the top of the category list, selected when the window open
   divided by Stat B" ("Jumps per yard travelled"), computed when shown, never stored as
   counts. Saved as definitions in `CountlessDB.settings`.
 
-Step 1 is built (PR #22, needs in-game testing): tiles, right-click a stat to add it,
-right-click a tile to remove it, click a tile to open its category.
+Step 1 is done (PR #22, merged 2026-12-21): tiles, right-click a stat to add it, right-click a
+tile to remove it, click a tile to open its category. In game OK, except the contrast fix (66).
 
 ### Coverage, login history and when you play (owner, 2026-12-19)
 
-Built in PR #23 (needs in-game testing):
+Done (PR #23, merged 2026-12-21). In game OK, except coverage after `/reload` and for all
+characters (67, 68):
 
 - **Coverage** in every stat's tooltip (see decisions).
 - **When you play** (Time → When you play): seconds played per day, hour of the day and
@@ -228,11 +222,12 @@ Next, using that data:
 
 The owner's must-haves, collected from the decisions above:
 
-- Search box and "Hide stats with no value" (2026-12-17): built, PR #18, needs in-game testing.
-- The Achievements > Statistics look (2026-12-16): done, looks right in game.
+- ~~Search box and "Hide stats with no value" (2026-12-17)~~: done (checks 39–43 OK).
+- ~~The Achievements > Statistics look (2026-12-16)~~: done, looks right in game.
 - Client-language notes in the README, CurseForge description and stat tooltips (2026-12-18):
-  PR #21.
-- Summary page step 1 (2026-12-18; step 2 is a later release): built, PR #22.
+  merged (PR #21); tooltips to check (64, 65). The CurseForge description still to write.
+- Summary page step 1 (2026-12-18; step 2 is a later release): done, contrast to check (66).
+- All open checks in `docs/in-game-checks.md` answered.
 - Anything that polls (Circles run now, batch F later): measure the cost in game.
 - Upload the CurseForge icon (`docs/images/icon-curseforge.png`).
 
@@ -241,60 +236,9 @@ The owner's must-haves, collected from the decisions above:
 - Nothing right now. (Time swimming moved to batch E's movement time, 2026-12-18: a clock read
   per movement event is cheap enough.)
 
-## Time logged in from /played (done, needs in-game testing)
+## Built and tested
 
-`Tracker.lua`. Unverified in game:
-
-- The total in the window matches `/played` and keeps counting while the window is open, and
-  after a `/reload`.
-- ~~Asking quietly~~: unregistering `TIME_PLAYED_MSG` on the chat frames and registering it
-  again left a typed `/played` printing nothing (owner, 2026-12-16). Dropped; the line prints
-  once per login.
-
-## Game statistics in Countless (done, needs in-game testing)
-
-`GameStats.lua`. Unverified in game:
-
-- ~~The exact money text from `GetStatistic`~~: coin icons (`|TInterface\MoneyFrame\UI-GoldIcon…|t`),
-  which the parser reads, a left-out coin included (build 71427).
-- The statistics have values 5 seconds after login (they're read again at logout and when the
-  window opens either way).
-
-## First step of the ★ batch (done, needs in-game testing)
-
-Counted now (`Tracker.lua`): logins, reloads, level-ups, XP, gold earned/spent, most gold owned,
-zone changes, zones visited, fights, time in combat, deaths, quests accepted/completed,
-instances entered, time logged in, longest session. Unverified in game:
-
-- ~~`PLAYER_XP_UPDATE` after a level-up~~: XP carries over right (check 27, 2026-12-16).
-- ~~`PLAYER_DEAD` fires once per death~~: no, a login as an unreleased corpse sends it again;
-  fixed with a saved "dead" flag (PR #14, check 28 passed 2026-12-16).
-- ~~`GetZoneText` and `GetInstanceInfo` names~~: filled in (checks 20 and 23, 2026-12-16).
-- All of this step's checks (17–28) passed.
-
-## Window search and empty-stats toggle (done, needs in-game testing)
-
-`Window.lua`. Unverified in game:
-
-- `SearchBoxTemplate` exists on Forever (the reference lists its functions, not the template):
-  magnifier, "Search" hint and clear button show; the clear button empties the results.
-  Without it, the plain box with a grey "Search" hint.
-- Typing in the box doesn't trigger key bindings; Enter and Escape leave the box (Escape
-  doesn't close the window while typing); a second Escape closes the window.
-- Layout: the search box above the categories, all 11 categories (and Summary) still fit, and
-  the checkbox and its label are readable on the parchment at the bottom left.
-
-## Stats window (done, needs in-game testing)
-
-`Window.lua`, opened by `/cl` or the minimap button. Unverified in game:
-
-- ~~Escape closes it~~ (checks 4–12, 2026-12-15).
-- The `UIPanelCloseButton` and `UIPanelScrollFrameTemplate` templates exist; without them it
-  falls back to an "X" button and mouse-wheel scrolling.
-- Coin icons (`C_CurrencyInfo.GetCoinTextureString`), class colours, the font objects
-  (`GameFontNormalLarge`, `GameFontNormal`, `GameFontHighlightSmall`), and the layout overall.
-- ~~The Statistics look~~: the window looks right in game (owner, 2026-12-16).
-- Per-character rows: expand and collapse on click; scrolling still reaches the last row
-  when expanded.
-- The reference marks widget methods such as `Show`, `SetSize` and `EnableMouse` "protected".
-  That can only mean on secure frames (every addon calls `Show`); the window's frames aren't.
+Everything above that is marked done is merged to `main`. What was checked in game, and what is
+still open, is only in `docs/in-game-checks.md` (one home, kit rule). Still open there for older
+features: the /played line on login (35, 50), corpse runs (48), deaths after a resurrection
+(49), the login zone (51), and Circles run mounted, on a flight path and in a dungeon (57).
