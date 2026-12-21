@@ -255,8 +255,8 @@ normal rulesets).
 - The **Hardcore** category is in the category list but greyed out and can't be opened. Its
   tooltip: "Coming with Hardcore on February 4" and a few of the planned stats.
 - A **teaser** in the window (a line on the summary page, under the title) counting down:
-  "Hardcore arrives in N days. Countless will be counting your close calls." From 30 days
-  before launch (2027-01-05). Uses `GetServerTime()` against the launch time, 2027-02-04
+  "Hardcore arrives in N days. Countless will be counting your close calls." Shown from the
+  first release on (planned by about 2027-01-04). Uses `GetServerTime()` against the launch time, 2027-02-04
   23:00 UTC; Hardcore rolls out region by region, so after that time the line says "Hardcore
   is here" until the player has a Hardcore character or a week has passed, then goes away.
 - After launch the category opens on Hardcore characters. On other characters it stays greyed
@@ -312,8 +312,8 @@ The owner's must-haves, collected from the decisions above:
   `GetComparisonStatistic` returns the game's text (8 deaths, 6g 13s 78c on another player), with
   no range limit (owner, 2026-12-21). Not saved across `/reload` (privacy; the owner can say if
   he wants a short capped list of past comparisons).
-- Hardcore teaser and disabled Hardcore category (2026-12-21), if the first release ships
-  before 2027-02-04: see "Hardcore".
+- Hardcore teaser and disabled Hardcore category (2026-12-21): see "Hardcore". The owner plans
+  the first release within two weeks (by about 2027-01-04), so before Hardcore.
 - Create the CurseForge project and connect its webhook to this repo (`docs/release-workflow.md`,
   "First release").
 - Upload the CurseForge icon (`docs/images/icon-curseforge.png`).
