@@ -256,6 +256,9 @@ The owner's must-haves, collected from the decisions above:
 
 ### Not planned yet
 
+- Jumps at the water's surface (owner, 2026-12-21: later). Jump presses while swimming aren't
+  counted, since in water the key swims up. Revisit: find a way to tell a press at the surface
+  from swimming up (`IsSubmerged()`, ✅ in the Forever reference, may be false at the surface; 🎮).
 - Nothing right now. (Time swimming moved to batch E's movement time, 2026-12-18: a clock read
   per movement event is cheap enough.)
 
