@@ -61,7 +61,7 @@ ive rolled 77. The more metrics, the better."
 ## Next
 
 1. In game: the open checks in `docs/in-game-checks.md`, run with the kit's dev-only KitProbe
-   addon (`/probe`). Answered 2026-12-19: 2 (jumps, except flying mounts), 5 (hearthstone),
+   addon (`/probe`). Answered 2026-12-19: 2 (jumps), 5 (hearthstone),
    6 (damage meter, outdoors), 7 (position, outdoors), 8 (flights). Still open: 3 and 4 (message
    formats, which block items looted, gold looted and `/roll`) and 9 (emotes).
 2. The rest of the catalogue, in the batches below, in this order (approved by the owner,
@@ -69,8 +69,7 @@ ive rolled 77. The more metrics, the better."
 
 ### Batch A: rest of the ★ batch
 
-Built: jumps (check 2: skip presses while falling or swimming; flying mounts and holding the key
-still to check, 69 and 70). Ready to build (checks answered 2026-12-19): damage done, healing
+Built: jumps (check 2: skip presses while falling or swimming; holding the key still to check, 70). Ready to build (checks answered 2026-12-19): damage done, healing
 and absorbs, damage taken and avoidable damage taken (check 6, outdoors; dungeons to check).
 
 Still waiting: profession skill-ups (check 3, the skill-up message), items looted by quality

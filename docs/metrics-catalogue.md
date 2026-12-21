@@ -109,7 +109,7 @@ right-aligned values). ★ = the first batch. Everything else is planned too, in
 
 | Metric | How | API | Cost | Notes |
 |---|---|---|---|---|
-| ★ Jumps | `hooksecurefunc("JumpOrAscendStart")`, skip while falling, swimming, flying, on a flight path or in a vehicle | ✅ 🎮 | Moderate | Built. Fires on the key press: skip `IsFalling()` (mid-air) and `IsSwimming()` presses (check 2, 2026-12-19); a ground press on a flying mount counts unless `IsFlying()` (check 69). Holding the key: check 70. |
+| ★ Jumps | `hooksecurefunc("JumpOrAscendStart")`, skip while falling, swimming, flying, on a flight path or in a vehicle | ✅ 🎮 | Moderate | Built. Fires on the key press: skip `IsFalling()` (mid-air) and `IsSwimming()` presses (check 2, 2026-12-19); `IsFlying()` is only a safety guard (no flying mounts on Forever). Holding the key: check 70. |
 | ★ Flights taken | `TakeTaxiNode`, counted once `UnitOnTaxi` turns true (buying can fail) | 🆕 / ✅ | Rare | The hook fires for every flight, also an addon's own call (check 8, 2026-12-19). |
 | Time on flights | take-off to `PLAYER_CONTROL_GAINED` | ✅ | Rare | |
 | ★ Zones visited / zone changes | `ZONE_CHANGED_NEW_AREA` + `GetZoneText` | ✅ | Moderate | Unique zones: a small set per character. |
@@ -257,7 +257,7 @@ Commands to run for each: `docs/in-game-checks.md`.
 
 1. ~~Blizzard's statistics: is the Statistics tab populated?~~ Partly: 52 of 197 on one character (`docs/game-statistics.md`).
 2. ~~`hooksecurefunc("JumpOrAscendStart")`: how to skip swimming and mid-air presses~~:
-   `IsFalling()` and `IsSwimming()` tell them apart (2026-12-19). Still open: flying mounts.
+   `IsFalling()` and `IsSwimming()` tell them apart (2026-12-19). No flying mounts on Forever (owner, 2026-12-21).
 3. Global strings: `RANDOM_ROLL_RESULT`, and the loot, money, XP and faction message formats.
 4. When `CHAT_MSG_SYSTEM` messages are secret (combat? instances?).
 5. ~~Spell IDs on Forever~~: the hearthstone is 8690, not secret (2026-12-19).
