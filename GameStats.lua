@@ -57,8 +57,34 @@ function ns.ParseStatistic(text, isMoney)
   return digits and tonumber((digits:gsub("[^%d]", "")))
 end
 
--- Reads every statistic once and stores the ones Countless shows. A statistic without a value
--- never erases one read before (the server may not have sent the statistics yet at login).
+-- Reads every statistic once through getStat (GetStatistic for this character,
+-- GetComparisonStatistic for an inspected player) into the table game. A statistic without a
+-- value never erases one read before (the server may not have sent the statistics yet at login).
+local function ReadStatsInto(game, getStat)
+  for _, category in ipairs(GetStatisticsCategoryList() or {}) do
+    for i = 1, GetCategoryNumAchievements(category) or 0 do
+      local statID, name = GetAchievementInfo(category, i)
+      local metric = statID and BY_STAT[statID]
+      if metric then
+        local v = ns.ParseStatistic(getStat(statID), metric.format == "money")
+        if v then
+          game[metric.id] = v
+        end
+      elseif statID and ns.IsReadable(name) and type(name) == "string" then
+        -- "Edwin VanCleef Kills (Deadmines)": one statistic per boss (English client names).
+        local boss, place = name:match("^(.-) [Kk]ills %((.-)%)$")
+        if boss then
+          local v = ns.ParseStatistic(getStat(statID))
+          if v and v > 0 then
+            game.bossKills = game.bossKills or {}
+            game.bossKills[boss .. " (" .. place .. ")"] = v
+          end
+        end
+      end
+    end
+  end
+end
+
 function ns.ReadGameStats()
   local char = ns.char
   if not (char and GetStatisticsCategoryList and GetStatistic) then
@@ -75,26 +101,110 @@ function ns.ReadGameStats()
       game.honorKills = honorKills
     end
   end
-  for _, category in ipairs(GetStatisticsCategoryList() or {}) do
-    for i = 1, GetCategoryNumAchievements(category) or 0 do
-      local statID, name = GetAchievementInfo(category, i)
-      local metric = statID and BY_STAT[statID]
-      if metric then
-        local v = ns.ParseStatistic(GetStatistic(statID), metric.format == "money")
-        if v then
-          game[metric.id] = v
-        end
-      elseif statID and ns.IsReadable(name) and type(name) == "string" then
-        -- "Edwin VanCleef Kills (Deadmines)": one statistic per boss (English client names).
-        local boss, place = name:match("^(.-) [Kk]ills %((.-)%)$")
-        if boss then
-          local v = ns.ParseStatistic(GetStatistic(statID))
-          if v and v > 0 then
-            game.bossKills = game.bossKills or {}
-            game.bossKills[boss .. " (" .. place .. ")"] = v
-          end
-        end
-      end
-    end
+  ReadStatsInto(game, GetStatistic)
+end
+
+-- Comparing with another player -------------------------------------------------------------
+-- Another player's game statistics, through the game's achievement comparison (the same
+-- calls as Blizzard's Achievement window). Session only, never saved: ns.compared =
+-- { guid, name, class, time, game = { [metric id] = value }, char }. Window.lua shows it as a
+-- temporary entry (key ns.COMPARED_KEY) in the character picker.
+
+ns.COMPARED_KEY = "compared"
+local COMPARE_TIMEOUT = 5 -- seconds to wait for the server
+local pending -- { guid, name, class } while waiting for INSPECT_ACHIEVEMENT_READY
+
+local compareFrame = CreateFrame("Frame")
+
+local function StopWaiting()
+  pending = nil
+  compareFrame:UnregisterEvent("INSPECT_ACHIEVEMENT_READY")
+  if ClearAchievementComparisonUnit then
+    ClearAchievementComparisonUnit()
   end
+end
+
+-- The name as the player picker shows it: "First Last" (see Database.lua).
+local function UnitFullName(unit)
+  local first, surname = UnitName(unit)
+  if type(first) ~= "string" or not ns.IsReadable(first) then
+    return nil
+  end
+  if type(surname) == "string" and surname ~= "" and ns.IsReadable(surname) then
+    return first .. " " .. surname
+  end
+  return first
+end
+
+compareFrame:SetScript("OnEvent", function(_, _, guid)
+  -- Blizzard's Achievement window fires this event for its own comparisons too.
+  if not (pending and guid == pending.guid) then
+    return
+  end
+  local who = pending
+  local game = {}
+  ReadStatsInto(game, GetComparisonStatistic)
+  StopWaiting()
+  ns.compared = {
+    guid = who.guid, name = who.name, class = who.class, time = time(), game = game,
+    char = { name = who.name, class = who.class, game = game, stats = {} }, -- what ns.LookupChar returns
+  }
+  ns.Print("Compared with " .. who.name .. ".")
+  if ns.ShowCompared then
+    ns.ShowCompared()
+  end
+end)
+
+-- Starts a comparison with a unit (a player, not yourself). Prints why when it can't.
+function ns.CompareWith(unit)
+  if not (SetAchievementComparisonUnit and GetComparisonStatistic and unit and UnitExists(unit)) then
+    ns.Print("Target a player first, then /cl compare.")
+    return false
+  end
+  if not UnitIsPlayer(unit) then
+    ns.Print("You can only compare with players.")
+    return false
+  end
+  if UnitIsUnit(unit, "player") then
+    ns.Print("That's you: pick another player.")
+    return false
+  end
+  if InCombatLockdown() then
+    ns.Print("Can't compare in combat.")
+    return false
+  end
+  if CanInspect and not CanInspect(unit) then
+    ns.Print("Can't compare with that player right now.")
+    return false
+  end
+  if AchievementFrameComparison and AchievementFrameComparison:IsShown() then
+    ns.Print("Close the game's achievement comparison first.")
+    return false
+  end
+  local guid, name = UnitGUID(unit), UnitFullName(unit)
+  if not (guid and name and ns.IsReadable(guid)) then
+    ns.Print("Can't read that player.")
+    return false
+  end
+  local _, class = UnitClass(unit)
+  pending = { guid = guid, name = name, class = ns.IsReadable(class) and class or nil }
+  compareFrame:RegisterEvent("INSPECT_ACHIEVEMENT_READY")
+  SetAchievementComparisonUnit(unit)
+  C_Timer.After(COMPARE_TIMEOUT, function()
+    if pending and pending.guid == guid then
+      StopWaiting()
+      ns.Print("No answer from " .. name .. ": try again.")
+    end
+  end)
+  return true
+end
+
+-- True while a comparison is waiting for the server (tests).
+function ns.CompareWaiting()
+  return pending ~= nil
+end
+
+-- Forgets the compared player.
+function ns.ClearCompared()
+  ns.compared = nil
 end
