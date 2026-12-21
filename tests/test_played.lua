@@ -128,9 +128,8 @@ end)
 t.test("the tooltip says the value is from /played", function()
   ns.ToggleWindow()
   local parts = ns.GetWindowParts()
-  for _, b in ipairs(parts.categoryButtons) do
-    b:GetScript("OnClick")(b) -- the last category, Time, stays selected
-  end
+  local time = parts.categoryButtons[#parts.categoryButtons - 1] -- Time, before Rolls
+  time:GetScript("OnClick")(time)
   local line
   for _, l in ipairs(parts.lines) do
     if l:IsShown() and l.metric and l.label:GetText() == "Time logged in" then

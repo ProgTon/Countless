@@ -5,7 +5,7 @@
 -- changes them, except removing a character on request.
 local _, ns = ...
 
-local WIDTH, HEIGHT = 720, 500
+local WIDTH, HEIGHT = 720, 510 -- 510: room for 13 category buttons (Summary + 12)
 local INSET = 24 -- inside the wood border
 local TOP = 66 -- below the title and the character picker
 local LEFT_WIDTH = 190
@@ -113,7 +113,7 @@ function ns.HasValue(charKey, metric, value)
   if value ~= nil then
     return true
   end
-  if metric.gameOnly then
+  if metric.gameOnly or metric.noZero then
     return false
   end
   return ns.GetSince(charKey, metric.id) ~= nil
@@ -134,6 +134,8 @@ function ns.FormatStat(metric, value, holder, noValue)
     text = ns.FormatCoins(value)
   elseif metric.format == "time" then
     text = ns.FormatDuration(value)
+  elseif metric.format == "decimal" then
+    text = string.format("%.1f", value)
   else
     text = ns.FormatNumber(value)
   end
@@ -210,6 +212,20 @@ end
 local function ShowStatTooltip(line)
   local metric = line.metric
   if not metric then
+    return
+  end
+  if line.detail then
+    -- One number or range under an opened /roll row.
+    GameTooltip:SetOwner(line, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(line.detail.label, 1, 1, 1)
+    for _, pair in ipairs(line.detail.tooltip or {}) do
+      GameTooltip:AddDoubleLine(pair[1], pair[2], 1, 0.82, 0, 1, 1, 1)
+    end
+    if line.detail.tooltip then
+      GameTooltip:Show()
+    else
+      GameTooltip:Hide()
+    end
     return
   end
   local key
@@ -297,7 +313,9 @@ local function ShowStatTooltip(line)
     GameTooltip:AddLine("Names are in your game client's language; switching language starts new entries",
       0.6, 0.6, 0.6, true)
   end
-  if line.canExpand then
+  if line.canExpand and metric.details then
+    GameTooltip:AddLine(expanded[metric.id] and "Click to close" or "Click to open", 0, 1, 0)
+  elseif line.canExpand then
     GameTooltip:AddLine(expanded[metric.id] and "Click to hide the characters" or "Click to compare characters",
       0, 1, 0)
   end
@@ -316,7 +334,7 @@ end
 
 local function OnLineClick(line, button)
   if button == "RightButton" then
-    if line.metric and not line.charKey then
+    if line.metric and not line.charKey and not line.detail then
       if ns.ToggleSummary(line.metric.id) then
         ns.RefreshWindow()
       else
@@ -410,7 +428,7 @@ local function PlaceLabel(line, x)
 end
 
 local function SetHeader(line, text)
-  line.metric, line.charKey, line.canExpand, line.viewed = nil, nil, false, nil
+  line.metric, line.charKey, line.canExpand, line.viewed, line.detail = nil, nil, false, nil, nil
   ShowBanner(line, true)
   line.title:SetText(text)
   line.label:SetText("")
@@ -443,7 +461,7 @@ local function SetMessage(line, text)
 end
 
 local function SetStat(line, metric, light, canExpand, value, holder, fromGame, noValue)
-  line.metric, line.charKey, line.canExpand, line.viewed = metric, nil, canExpand, nil
+  line.metric, line.charKey, line.canExpand, line.viewed, line.detail = metric, nil, canExpand, nil, nil
   ShowBanner(line, false)
   line.band:Hide()
   SetStripe(line.stripe, light)
@@ -466,7 +484,7 @@ local function SetStat(line, metric, light, canExpand, value, holder, fromGame, 
 end
 
 local function SetCharacterLine(line, metric, entry)
-  line.metric, line.charKey, line.canExpand = metric, entry.key, false
+  line.metric, line.charKey, line.canExpand, line.detail = metric, entry.key, false, nil
   ShowBanner(line, false)
   line.stripe:Hide()
   line.toggle:Hide()
@@ -481,6 +499,20 @@ local function SetCharacterLine(line, metric, entry)
   line.label:SetText(entry.name)
   line.value:SetText(ns.FormatStat(metric, entry.value, nil, entry.noValue))
   line.gameIcon:SetShown(entry.fromGame == true)
+end
+
+-- One of a /roll row's own rows (a number, a range), indented like a character's row.
+local function SetDetailLine(line, metric, detail)
+  line.metric, line.charKey, line.canExpand, line.viewed, line.detail = metric, nil, false, nil, detail
+  ShowBanner(line, false)
+  line.stripe:Hide()
+  line.toggle:Hide()
+  line.band:SetColorTexture(0, 0, 0, 0.35)
+  line.band:Show()
+  PlaceLabel(line, CHILD_INDENT)
+  line.label:SetText(detail.label)
+  line.value:SetText(detail.value)
+  line.gameIcon:Hide()
 end
 
 -- A value's place in the per-character list: bigger first, no value last.
@@ -621,8 +653,20 @@ local function RefreshStats()
         end
         shownInSection = shownInSection + 1
         n = n + 1
-        SetStat(GetLine(n), metric, shownInSection % 2 == 1, canExpand, value, holder, fromGame, noValue)
-        if canExpand and expanded[metric.id] then
+        local details = metric.details and value ~= nil and value ~= 0 and metric.details(ns.GetRolls(key))
+        if metric.details then
+          SetStat(GetLine(n), metric, shownInSection % 2 == 1, details and true or false, value, holder, fromGame,
+            noValue)
+          if details and expanded[metric.id] then
+            for _, detail in ipairs(details) do
+              n = n + 1
+              SetDetailLine(GetLine(n), metric, detail)
+            end
+          end
+        else
+          SetStat(GetLine(n), metric, shownInSection % 2 == 1, canExpand, value, holder, fromGame, noValue)
+        end
+        if canExpand and expanded[metric.id] and not metric.details then
           for _, entry in ipairs(CharacterEntries(metric)) do
             if not (hideEmpty and entry.noValue) then
               n = n + 1
@@ -643,7 +687,7 @@ local function RefreshStats()
   end
   for i = n + 1, #lines do
     lines[i]:Hide()
-    lines[i].metric, lines[i].charKey, lines[i].canExpand = nil, nil, false
+    lines[i].metric, lines[i].charKey, lines[i].canExpand, lines[i].detail = nil, nil, false, nil
   end
   content:SetHeight(math.max(1, n * ROW_HEIGHT))
 end

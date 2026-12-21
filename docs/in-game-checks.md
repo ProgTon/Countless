@@ -163,7 +163,7 @@ Result:
 ## Feature test
 
 Numbered feature checks. 1–38 started on build 71427, later ones on 71542. Results go here,
-also for checks first listed in a PR description (75–78 come from PR #31; 62–68 come from PRs #15, #21, #22, #23,
+also for checks first listed in a PR description (71–74 come from PR #30, 75–78 from PR #31; 62–68 come from PRs #15, #21, #22, #23,
 merged 2026-12-21). `/probe` (kit KitProbe) lists the open ones.
 
 | # | Check | Result |
@@ -225,6 +225,10 @@ merged 2026-12-21). `/probe` (kit KitProbe) lists the open ones.
 | 68 | Coverage (PR #23 step 3): All characters view: a percentage between the characters' own | open |
 | 69 | Jumps (PR #28 steps 1 and 2): jump 10 times standing on the ground: Travel → Movement → Jumps +10. Press jump in the air, while swimming and during a flight path: no change | open |
 | 70 | Jumps (PR #28 step 3): hold the jump key while running: note how many Jumps it adds | open |
+| 71 | Rolls (PR #30 step 1): `/cl`: the Rolls category is the last button and all categories fit without scrolling. Type `/roll` 3 times out of combat: Rolls +3, All rolls +3. Click "Different numbers rolled": 100 rows, your numbers counted. If nothing counts, `/dump RANDOM_ROLL_RESULT` and send the line | open |
+| 72 | Rolls (step 2): `/roll 1000` and `/roll 5-5`: Other ranges used +2, Rolls (1-100) unchanged. Click it: "/roll 1000" and "/roll 5-5" rows; hover one for average, highest, lowest | open |
+| 73 | Rolls (step 3): `/roll` during a fight: Rolls +1? If not, the game hid the message in combat (note it) | open |
+| 74 | Rolls (step 4): `/roll` inside a dungeon: Rolls +1? If not, the message is hidden there (note it) | open |
 | 75 | Compare (PR #31 step 1): target another player, `/cl compare`: the window opens on "Compared: <Name>"; Deaths, Quests, Gold acquired and kills show their numbers, hover shows "You: ..." | open |
 | 76 | Compare (step 2): a creature, yourself, or in combat: a chat line says why, nothing changes. Also "Compare with target" in the character menu appears only with a player targeted | open |
 | 77 | Compare (step 3): open the game's Achievement window and compare there, after Countless compared: it still works | open |
@@ -245,6 +249,12 @@ For checks 53–57, watch the two numbers with:
 
 ```
 /dump C.circlesRun, C.circlesInARow
+```
+
+For checks 71–74, watch the saved 1-100 rolls with (after the `C=` line):
+
+```
+/dump C.rolls
 ```
 
 For checks 69 and 70, watch the number with:

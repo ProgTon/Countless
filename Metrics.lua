@@ -7,6 +7,7 @@
 --   kind     "sum"   a number; all characters: added up
 --            "max"   a record; all characters: the highest, and whose it is
 --            "keyed" { [name] = count }; all characters: merged, counts added up
+--            "average" worked out (compute), never added up: all characters' rolls are merged first
 --   format   "number", "money" (copper) or "time" (seconds)
 --   game     the game's own statistic for it (an ID for GetStatistic), read by GameStats.lua
 --            into the character's game table. Where the game has a value, the window shows
@@ -14,6 +15,12 @@
 --   gameOnly true if Countless can't count it itself (kills: the combat log is closed).
 --   gameSource  where the game's value comes from, for the tooltip, if not the statistics
 --            (Time logged in: /played, read by Tracker.lua).
+--   compute  function(rolls) for metrics worked out from saved /roll results (Rolls.lua) when
+--            shown: gets one character's rolls, or all characters' merged, returns the value
+--            (nil: none yet). Never stored.
+--   details  function(rolls) for metrics whose row opens to its own rows (numbers, ranges)
+--            instead of one row per character: returns { { label, value, tooltip } }.
+--   noZero   true if no value shows "--", not 0 (an average of nothing).
 --   language "english" if it only works in an English game client (it matches English names);
 --            "names" if it stores names in the client's language (zones). The window's tooltip
 --            says so. Metrics without it work the same in every language.
@@ -134,6 +141,15 @@ ns.METRICS = {
   M("playDays", "Time", "When you play", "Days played", "keyed", "time"),
   M("playHours", "Time", "When you play", "Hours of the day played", "keyed", "time"),
   M("playWeekdays", "Time", "When you play", "Weekdays played", "keyed", "time"),
+
+  M("rolls1to100", "Rolls", "Rolls (1-100)", "Rolls", "sum"), -- not "rolls": that's the saved table
+  M("rollAverage", "Rolls", "Rolls (1-100)", "Average roll", "average", "decimal"),
+  M("rolled1", "Rolls", "Rolls (1-100)", "1s rolled", "sum"),
+  M("rolled100", "Rolls", "Rolls (1-100)", "100s rolled", "sum"),
+  M("rolled77", "Rolls", "Rolls (1-100)", "77s rolled", "sum"),
+  M("rollResults", "Rolls", "Rolls (1-100)", "Different numbers rolled", "sum"),
+  M("rollRanges", "Rolls", "Other ranges", "Other ranges used", "sum"),
+  M("rollsAll", "Rolls", "All rolls", "All rolls", "sum"),
 }
 
 ns.METRIC_BY_ID = {}
@@ -147,6 +163,97 @@ ns.METRIC_BY_ID.deathZones.language = "names" -- zone names in the client's lang
 ns.METRIC_BY_ID.bossKills.language = "english" -- "<Boss> kills (<Instance>)" statistic names
 ns.METRIC_BY_ID.zones.language = "names"
 ns.METRIC_BY_ID.instances.language = "names"
+
+-- /roll metrics, worked out from the saved results (Rolls.lua) when shown.
+local function Lucky(rolls)
+  return rolls and rolls[ns.ROLLS.LUCKY]
+end
+local function LuckyCount(number)
+  return function(rolls)
+    local range = Lucky(rolls)
+    return range and (range[number] or 0)
+  end
+end
+local ROLL_COMPUTE = {
+  rolls1to100 = function(rolls)
+    local range = Lucky(rolls)
+    return range and range.n
+  end,
+  rollAverage = function(rolls)
+    local range = Lucky(rolls)
+    if range and range.n > 0 then
+      return ns.RangeSummary(ns.ROLLS.LUCKY, range).sum / range.n
+    end
+  end,
+  rolled1 = LuckyCount(1),
+  rolled100 = LuckyCount(100),
+  rolled77 = LuckyCount(77),
+  rollResults = function(rolls)
+    local range = Lucky(rolls)
+    if not range then
+      return nil
+    end
+    local n = 0
+    for number = 1, 100 do
+      if range[number] then
+        n = n + 1
+      end
+    end
+    return n
+  end,
+  rollRanges = function(rolls)
+    return rolls and #ns.OtherRanges(rolls)
+  end,
+  rollsAll = function(rolls)
+    if not rolls then
+      return nil
+    end
+    local n = 0
+    for _, range in pairs(rolls) do
+      n = n + range.n
+    end
+    return n
+  end,
+}
+for id, compute in pairs(ROLL_COMPUTE) do
+  ns.METRIC_BY_ID[id].compute = compute
+end
+ns.METRIC_BY_ID.rollAverage.noZero = true
+
+local function Average(sum, n)
+  return string.format("%.1f", sum / n)
+end
+
+-- Results opens to every number of 1-100 and how often it came up.
+ns.METRIC_BY_ID.rollResults.details = function(rolls)
+  local range = Lucky(rolls) or {}
+  local rows = {}
+  for number = 1, 100 do
+    rows[number] = { label = tostring(number), value = ns.FormatNumber(range[number] or 0) }
+  end
+  return rows
+end
+
+-- Other ranges opens to one row per range: rolls, and the rest in its tooltip.
+ns.METRIC_BY_ID.rollRanges.details = function(rolls)
+  local rows = {}
+  for _, r in ipairs(ns.OtherRanges(rolls)) do
+    local s = r.summary
+    local label = r.low == 1 and ("/roll " .. r.high) or ("/roll " .. r.low .. "-" .. r.high)
+    rows[#rows + 1] = {
+      label = label,
+      value = ns.FormatNumber(s.n) .. (s.n == 1 and " roll" or " rolls"),
+      tooltip = {
+        { "Average", Average(s.sum, s.n) },
+        { "Highest", ns.FormatNumber(s.high) },
+        { "Lowest", ns.FormatNumber(s.low) },
+        { "Rolled " .. ns.FormatNumber(r.high) .. " (the top)", ns.FormatNumber(s.top) },
+        { "Rolled " .. ns.FormatNumber(r.low) .. " (the bottom)", ns.FormatNumber(s.bottom) },
+      },
+    }
+  end
+  return rows
+end
 
 -- True in an English game client (enUS, enGB). Unknown (no GetLocale) counts as English.
 function ns.IsEnglishClient()
@@ -219,6 +326,12 @@ end
 
 local function Collect(charKey, id, ownOnly)
   local metric = ns.METRIC_BY_ID[id]
+  if metric.compute then
+    if charKey and not CountlessDB.chars[charKey] then
+      return nil
+    end
+    return metric.compute(ns.GetRolls(charKey)), nil, false
+  end
   if charKey then
     local char = ns.LookupChar(charKey)
     if not char then
