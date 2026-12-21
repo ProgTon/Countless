@@ -112,9 +112,99 @@ t.test("/countless opens and closes the window", function()
   t.eq(wow.chat[#wow.chat]:find("open the stats window") ~= nil, true, "help")
 end)
 
+local function rightClick(line)
+  line:GetScript("OnClick")(line, "RightButton")
+end
+
+local function tile(label)
+  for _, t2 in ipairs(ns.GetWindowParts().summary.tiles) do
+    if t2.metric and t2.label:GetText() == label then
+      return t2
+    end
+  end
+end
+
+t.test("the window opens on the summary: tiles and metric counts", function()
+  ns.ToggleWindow()
+  local parts = ns.GetWindowParts()
+  t.eq(parts.summaryButton.selected:IsShown(), true, "summary lit")
+  t.eq(parts.categoryButtons[1].selected:IsShown(), false, "no category lit")
+  t.eq(parts.summary.frame:IsShown(), true, "summary shown")
+  t.eq(parts.scrollFrame:IsShown(), false, "stat rows hidden")
+  t.eq(parts.summary.tagline:GetText(), "How many times did I...?", "tagline")
+  t.eq(tile("Time logged in") ~= nil, true, "a default pick")
+  t.eq(tile("Mounts summoned").value:GetText(), "0", "picks are shown even without a value")
+  local total, own, fromGame = ns.MetricCounts()
+  t.eq(total, #ns.METRICS, "total")
+  t.eq(own + fromGame >= total, true, "every metric is one or the other (or both)")
+  t.eq(parts.summary.countsTitle:GetText(), "Countless in numbers", "counts have a title")
+  local counts = parts.summary.counts
+  t.eq(counts[1].label:GetText(), "Unique stats counted", "renamed")
+  t.eq(counts[1].value:GetText(), ns.FormatNumber(total), "total shown")
+  t.eq(counts[2].value:GetText(), ns.FormatNumber(own), "own shown")
+  t.eq(counts[3].value:GetText(), ns.FormatNumber(fromGame), "from the game shown")
+  wow.tooltip = {}
+  counts[3]:GetScript("OnEnter")(counts[3])
+  t.eq(tooltipHas("add up to more than the total"), true, "count tooltip")
+  local deaths = tile("Deaths")
+  wow.tooltip = {}
+  deaths:GetScript("OnEnter")(deaths)
+  t.eq(tooltipHas("Right-click to remove from the summary"), true, "tile tooltip")
+  deaths:GetScript("OnClick")(deaths, "LeftButton")
+  t.eq(parts.summary.frame:IsShown(), false, "left-click opens the stat's category")
+  t.eq(row("Deaths") ~= nil, true, "Deaths category")
+  click(parts.summaryButton)
+  t.eq(parts.summary.frame:IsShown(), true, "back")
+end)
+
+t.test("right-click adds a stat to the summary and removes it", function()
+  local parts = ns.GetWindowParts()
+  click(parts.categoryButtons[1])
+  local line = row("Logins")
+  wow.tooltip = {}
+  line:GetScript("OnEnter")(line)
+  t.eq(tooltipHas("Right-click to show on the summary"), true, "hint")
+  rightClick(line)
+  t.eq(#ns.SummaryIDs(), 8, "full: 8 defaults, not added")
+  t.eq(wow.chat[#wow.chat]:find("at most 8", 1, true) ~= nil, true, "says why")
+  click(parts.summaryButton)
+  local deaths = tile("Deaths")
+  deaths:GetScript("OnClick")(deaths, "RightButton")
+  t.eq(tile("Deaths"), nil, "removed from the summary")
+  t.eq(#CountlessDB.settings.summary, 7, "saved without it")
+  t.eq(parts.summary.tiles[8].metric, nil, "an empty tile")
+  t.eq(parts.summary.tiles[8].label:GetText():find("Right-click any stat", 1, true) ~= nil, true, "how to add")
+  parts.summary.tiles[8]:GetScript("OnClick")(parts.summary.tiles[8], "RightButton") -- empty: nothing
+  t.eq(#CountlessDB.settings.summary, 7, "unchanged")
+  click(parts.categoryButtons[1])
+  rightClick(row("Logins"))
+  click(parts.summaryButton)
+  t.eq(tile("Logins").value:GetText(), "1", "added, last")
+  for _, id in ipairs(ns.SummaryIDs()) do
+    ns.ToggleSummary(id)
+  end
+  t.eq(#ns.SummaryIDs(), 0, "emptied")
+  ns.RefreshWindow()
+  t.eq(parts.summary.tiles[1].label:GetText():find("Right-click any stat", 1, true) ~= nil, true, "first tile says how")
+  CountlessDB.settings.summary = { "noSuchStat", "logins" }
+  ns.RefreshWindow()
+  t.eq(tile("Logins") ~= nil, true, "unknown IDs skipped")
+  ns.ToggleSummary("deaths")
+  t.eq(CountlessDB.settings.summary[1], "logins", "unknown IDs dropped on change")
+  CountlessDB.settings.summary = nil
+  parts.searchBox:SetText("gold")
+  parts.searchBox:GetScript("OnTextChanged")(parts.searchBox)
+  t.eq(parts.summary.frame:IsShown(), false, "searching shows rows")
+  ns.ClearSearch()
+  ns.RefreshWindow()
+  t.eq(parts.summary.frame:IsShown(), true, "summary again after the search")
+  ns.ToggleWindow()
+end)
+
 t.test("the first category shows this character's stats", function()
   ns.ToggleWindow()
   local parts = ns.GetWindowParts()
+  click(parts.categoryButtons[1])
   t.eq(#parts.categoryButtons, 11, "categories")
   t.eq(header("Sessions") ~= nil, true, "section header")
   t.eq(row("Logins").toggle:IsShown(), false, "one character: nothing to expand")
@@ -194,7 +284,7 @@ t.test("all characters: summed, records with their holder", function()
   line:GetScript("OnEnter")(line)
   t.eq(tooltipHas("started later"), true, "some characters started later")
   click(parts.categoryButtons[2])
-  t.eq(value("Most gold owned"), "99g 99s 99c |cff888888(Alt)|r", "record holder")
+  t.eq(value("Most gold owned"), "99g 99s 99c |cffd8d0c0(Alt)|r", "record holder")
   t.eq(parts.removeButton:IsShown(), false, "nothing to remove")
 end)
 
@@ -278,9 +368,9 @@ t.test("namesakes are told apart by ruleset, and by level on the same one", func
     labels[line.charKey] = line.label:GetText()
   end
   local name = ns.ClassColored("Prixzy Ashveil", "MAGE")
-  t.eq(labels[KEY], name .. " |cff888888(Normal)|r |cff888888level 10|r", "this one")
-  t.eq(labels["Player-2-0000000B"], name .. " |cff888888(Normal)|r |cff888888level 30|r", "same ruleset: level")
-  t.eq(labels["Player-3-0000000D"], name .. " |cff888888(PvP)|r", "other ruleset: no level needed")
+  t.eq(labels[KEY], name .. " |cffd8d0c0(Normal)|r |cffd8d0c0level 10|r", "this one")
+  t.eq(labels["Player-2-0000000B"], name .. " |cffd8d0c0(Normal)|r |cffd8d0c0level 30|r", "same ruleset: level")
+  t.eq(labels["Player-3-0000000D"], name .. " |cffd8d0c0(PvP)|r", "other ruleset: no level needed")
   t.eq(labels["Alt-Forever"], ns.ClassColored("Alt", "WARRIOR"), "others unchanged")
   click(parts.picker)
   t.eq(table.concat(menuList(), ", ", 1, 6),
