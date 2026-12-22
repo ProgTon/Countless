@@ -38,7 +38,7 @@ uploaded by hand. Change the icon by editing the script and rerunning it, not by
   `settings.window` (window position: `point`, `relativePoint`, `x`, `y`), `settings.hideEmpty`
   (the window hides stats with no value), `settings.summary` (the summary page's stat IDs),
   `chars[player GUID] = { guid, name, realm, ruleset, class, level, stats, game, since,
-  sinceTime, history }` (`history`: the login history, one entry per day, see "Events and hooks"). `name` is the
+  sinceTime, history, deathLog }` (`history`: the login history, one entry per day, see "Events and hooks"; `deathLog`: the last 20 deaths, `Deaths.lua`). `name` is the
   first name and surname ("First Last": on Forever, `UnitName("player")` returns the surname
   where Retail returns a realm), `realm` is `GetRealmName()`. Keyed by `UnitGUID("player")`,
   not by name: older versions used `"First-Realm"`, so characters with the same first name

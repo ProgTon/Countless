@@ -240,7 +240,7 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 
 - Counters and small keyed tables (`rolls[77] = n`, `emotes.dance = n`), never unbounded logs of
   events. The only lists are capped: one login-history entry per day (`char.history`) and the
-  planned last 20 deaths.
+  last 20 deaths (`char.deathLog`).
 - Stats live in the **account-wide** `CountlessDB`, one entry per character (keyed by GUID).
   Per-character SavedVariables (`CountlessCharDB`) are only loaded for the character that's
   logged in, so they can't feed an all-characters view; keep them for state that only matters

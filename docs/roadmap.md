@@ -51,7 +51,7 @@ ive rolled 77. The more metrics, the better."
 2. ~~Account-wide or per character?~~ Both, see decisions (2026-12-15).
 3. **How are stats shown?** The window is built. Also the minimap/Titan tooltip or chat?
 4. ~~Distance travelled: track it too, or leave it to Azeroth Odometer?~~ Track it, see decisions
-   (2026-12-16). Needs in-game check 7 (`UnitPosition`) first.
+   (2026-12-16). `UnitPosition` works outdoors (check 7, 2026-12-19); dungeons still to check.
 5. **Blizzard's own statistics:** answered in game (build 71427): 52 of 197 have values on one
    character, including kills and killing blows that addons can't count, and lifetime numbers
    from before Countless was installed (`docs/game-statistics.md`). Decided: shown in the
@@ -66,7 +66,7 @@ ive rolled 77. The more metrics, the better."
 1. In game: the open checks in `docs/in-game-checks.md`, run with the kit's dev-only KitProbe
    addon (`/probe`). Answered 2026-12-19: 2 (jumps), 5 (hearthstone),
    6 (damage meter, outdoors), 7 (position, outdoors), 8 (flights). Still open: 3 and 4 (message
-   formats, which block items looted, gold looted and `/roll`) and 9 (emotes).
+   formats, which block items looted and gold looted) and 9 (emotes).
 2. The rest of the catalogue, in the batches below, in this order (approved by the owner,
    2026-12-16). 🎮 = needs an in-game check before it's built.
 
@@ -125,7 +125,7 @@ Start/stop timers and money diffs around rare events.
   `MAIL_SEND_SUCCESS` (✅), dropped on `MAIL_FAILED`. 🎮 how the recipient name looks with
   Forever surnames, and that the hook sees every send. Recipients: a keyed table, capped.
 - Death details (owner, 2026-12-18), after batch B (**level, subzone and the last-20 log built
-  in PR #41 (C3), merged 2026-12-22; checks 91-93 open; the cause is not built**): level, zone and subzone at each death
+  in PR #41 (C3), merged 2026-12-22; checks 91 and 92 open; the cause is not built**): level, zone and subzone at each death
   (deaths by level, by subzone), and the cause: counts by what killed you. 🎮 cause: try
   `C_DeathRecap.GetRecapEvents` (✅, fields undocumented) and the damage meter's `Deaths`
   type; values may be secret. Plus **the last 20 deaths** (when, level, zone/subzone, cause):
@@ -203,12 +203,11 @@ A "Summary" entry at the top of the category list, selected when the window open
   counts. Saved as definitions in `CountlessDB.settings`.
 
 Step 1 is done (PR #22, merged 2026-12-21): tiles, right-click a stat to add it, right-click a
-tile to remove it, click a tile to open its category. In game OK, except the contrast fix (66).
+tile to remove it, click a tile to open its category. In game OK.
 
 ### Coverage, login history and when you play (owner, 2026-12-19)
 
-Done (PR #23, merged 2026-12-21). In game OK, except coverage after `/reload` and for all
-characters (67, 68):
+Done (PR #23, merged 2026-12-21). In game OK:
 
 - **Coverage** in every stat's tooltip (see decisions).
 - **When you play** (Time → When you play): seconds played per day, hour of the day and
@@ -221,24 +220,22 @@ Next, using that data:
 
 - **A view of when you play:** a calendar of days played (which characters on which day) and
   an hours × weekday heatmap. Its own page, like the summary.
-- **Time per level** (batch C) from the history and level-up dates, also for levels reached
-  before a stat existed.
+- **Time per level for levels before the stat existed**, from the history and level-up dates.
+  (Time per level itself is built, PR #39: batch C.)
 - **Which version added a stat** and how much each update has counted.
 - **Before install:** the game's achievement dates could give a rough timeline of when each
   level was reached (🎮 `GetAchievementInfo` completion dates on Forever).
 
-### Other players' statistics (owner, 2026-12-21)
+### Other players' statistics (owner, 2026-12-21; first part built in PR #31)
 
 The owner wants this in the first release: look at another player's stats. Two kinds, two ways:
 
-- **The game's statistics of any player** (first release, decided 2026-12-21): inspect a player
-  near you, then `SetAchievementComparisonUnit(unit)`, wait for `INSPECT_ACHIEVEMENT_READY`
+- **The game's statistics of any player** (first release, decided 2026-12-21; **built, PR #31
+  merged 2026-12-21; checks 75–77 open**): target a player, then `SetAchievementComparisonUnit(unit)`, wait for `INSPECT_ACHIEVEMENT_READY`
   (✅ in the Forever reference) and read `GetComparisonStatistic(id)` for the same statistics
   `GameStats.lua` reads. Works on anyone, with or without Countless. Shown side by side with
-  yours, in the window or a target/inspect menu entry. 🎮 `SetAchievementComparisonUnit` and
-  `GetComparisonStatistic` are in the client's globals but undocumented: check in game that
-  they return values (not secrets), how close you must be, and when to call
-  `ClearAchievementComparisonUnit`. Forever IRS already shows this, so on its own it doesn't set
+  yours in the window (`/cl compare`). Both functions are undocumented but return readable
+  values, with no range limit seen (in game, 2026-12-21). Forever IRS already shows this, so on its own it doesn't set
   Countless apart.
 - **Countless's own counters of another Countless player** (later release, decided 2026-12-21): both players need
   Countless; ask and answer over addon messages (`C_ChatInfo.SendAddonMessage`,
@@ -293,7 +290,7 @@ with 5, 10 or 20 %. The owner's health ideas need a way around that, all 🎮:
 | Duels to the Death fought / won | `DUEL_REQUESTED` + the result message | 🎮 new feature, text unknown until live |
 | Time PvP-flagged | `UnitIsPVP("player")` on `UNIT_FACTION` | ✅ |
 | Time alive (this life), levels gained without dying | /played and levels of the character; on Hardcore a death is the end | ✅ |
-| **Hall of the fallen**: every dead Hardcore character, with level, zone, cause, time played, date | the planned death details (batch C) and last-20 deaths; Countless keeps dead characters' records | ✅ / 🎮 cause |
+| **Hall of the fallen**: every dead Hardcore character, with level, zone, cause, time played, date | the death details and last-20 deaths (batch C, built except the cause); Countless keeps dead characters' records | ✅ / 🎮 cause |
 
 Checks once Hardcore is live (or on its PTR): the health workarounds, death recap fields after
 a fall, drowning and fatigue, the Hardcore death and Duel to the Death messages, and whether
@@ -324,19 +321,19 @@ The owner's must-haves, collected from the decisions above:
 - ~~Search box and "Hide stats with no value" (2026-12-17)~~: done (checks 39–43 OK).
 - ~~The Achievements > Statistics look (2026-12-16)~~: done, looks right in game.
 - Client-language notes in the README, CurseForge description and stat tooltips (2026-12-18):
-  merged (PR #21); tooltips to check (64, 65). The CurseForge description has them too
+  merged (PR #21); one tooltip to check (64). The CurseForge description has them too
   (written 2026-12-22).
-- Summary page step 1 (2026-12-18; step 2 is a later release): done, contrast to check (66).
+- Summary page step 1 (2026-12-18; step 2 is a later release): done, checked in game.
 - Jumps and `/roll` results (2026-12-21): both merged (PRs #28, #30); `/roll` checks 71–74 open.
 - All open checks in `docs/in-game-checks.md` answered.
 - Anything that polls (Circles run now, batch F later): measure the cost in game.
 - Other players' statistics, the game's statistics part (2026-12-21): merged (PR
-  #31), needs checks 75–78. In game: the event fires with the target's GUID and
+  #31), needs checks 75–77. In game: the event fires with the target's GUID and
   `GetComparisonStatistic` returns the game's text (8 deaths, 6g 13s 78c on another player), with
   no range limit (owner, 2026-12-21). Not saved across `/reload` (privacy; the owner can say if
   he wants a short capped list of past comparisons).
 - Hardcore teaser and disabled Hardcore category (2026-12-21): built with the "Coming next"
-  page (PR #38, merged 2026-12-22); checks 79–82 open. The owner plans the first release
+  page (PR #38, merged 2026-12-22); checks 79 and 81 open. The owner plans the first release
   within two weeks (by about 2027-01-04), so before Hardcore.
 - "Coming next" page with planned stats and where to send feedback (2026-12-22): merged (same PR).
   It links to GitHub issues and the CurseForge page.
@@ -357,5 +354,5 @@ The owner's must-haves, collected from the decisions above:
 
 Everything above that is marked done is merged to `main`. What was checked in game, and what is
 still open, is only in `docs/in-game-checks.md` (one home, kit rule). Still open there for older
-features: the /played line on login (35, 50), corpse runs (48), deaths after a resurrection
-(49), the login zone (51), and Circles run mounted, on a flight path and in a dungeon (57).
+features: the /played line on login (35), corpse runs (48), deaths after a resurrection
+(49), and Circles run mounted, on a flight path and in a dungeon (57).
