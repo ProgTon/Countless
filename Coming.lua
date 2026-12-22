@@ -40,7 +40,6 @@ ns.COMING = {
   {
     title = "Planned",
     items = {
-      "Where your gold comes from and goes",
       "Damage and healing",
       "Items looted",
       "Emotes",

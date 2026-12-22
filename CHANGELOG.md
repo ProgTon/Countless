@@ -6,6 +6,10 @@ All notable changes to **Countless** are documented in this file.
 
 ### Added
 
+- Where your gold goes and comes from (Wealth): gold spent on repairs, at vendors, on training
+  and at the auction house; gold from auction sales and from mail; gold given and received in
+  trades. Each change of money counts for at most one of them, so they never add up to more
+  than Gold earned and Gold spent. Counted from now on.
 - Time stats (Time category): time per level, time dead, AFK, resting, in instances, mounted
   and on flight paths. Click "Time per level" to see each level, and hover a level to compare
   your characters on it. Counted from now on; levels before Countless was installed are missing

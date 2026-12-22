@@ -241,6 +241,10 @@ merged 2026-12-21). `/probe` (kit KitProbe) lists the open ones.
 | 84 | Time stats (step 2): die, wait 30 s, resurrect: Time dead rises by about 30 s and stops rising | open |
 | 85 | Time stats (step 3): `/afk`, wait 30 s, `/afk` again: Time AFK +30 s (if it stays 0, the game hides the flag: note it). Stand in a city for 30 s: Time resting rises, and stops when you leave | open |
 | 86 | Time stats (step 4): ride a mount 30 s: Time mounted +30 s. Take a flight: Time on flight paths rises, Time mounted doesn't. Spend 1 min in a dungeon: Time in instances +60 s | open |
+| 87 | Gold stats (PR #40 step 1): Damage your gear, open a vendor, Repair All: Gold spent on repairs rises by the repair cost. Buy one item: Gold spent at vendors rises, repairs doesn't. Sell one: neither rises | open |
+| 88 | Gold stats (step 2): train a spell: Gold spent on training. Post an auction (deposit) and place a bid: Gold spent at the auction house | open |
+| 89 | Gold stats (step 3): take the money from an auction-sale mail: Gold from auction sales; from a mail a player sent: Gold from mail. Then loot some gold: Gold from mail doesn't rise. If sales show under mail, `/dump GetInboxInvoiceInfo(1)` with a sale mail selected and send the output | open |
+| 90 | Gold stats (step 4): trade 1 copper to a player (and receive 1 back): Gold given / received in trades +1. Cancel a trade: nothing | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat
