@@ -215,6 +215,75 @@ t.test("spell rows: biggest first, names from the game, an unknown spell by ID",
   t.eq(ns.METRIC_BY_ID.spellDamage.nameFormat("133"), "Fireball", "tooltip name")
 end)
 
+t.test("two sessions secret when read are both counted later (no lost fights)", function()
+  sessions = {}
+  wow.fire("PLAYER_ENTERING_WORLD", true, false)
+  local before = stat("damageDone")
+  sessions[1] = { [0] = 100, secret = true }
+  sessions[2] = { [0] = 50, secret = true }
+  fightEnds()
+  t.eq(stat("damageDone"), before, "nothing readable yet")
+  sessions[1].secret, sessions[2].secret = nil, nil
+  sessions[3] = { [0] = 7 }
+  fightEnds()
+  t.eq(stat("damageDone"), before + 157, "all three")
+  fightEnds()
+  t.eq(stat("damageDone"), before + 157, "and only once")
+end)
+
+t.test("a finished session isn't read again, and the saved meter stays small", function()
+  local before = stat("damageDone")
+  sessions[1][0] = 999999 -- would count if it were read again
+  fightEnds()
+  t.eq(stat("damageDone"), before, "done sessions are skipped")
+  t.eq(CountlessCharDB.meter.sessions[1].done, true, "marked done")
+  t.eq(CountlessCharDB.meter.sessions[1].spells, nil, "no spell table kept")
+  sessions[1][0] = 100
+end)
+
+t.test("sessions the meter dropped are forgotten", function()
+  sessions[1], sessions[2] = nil, nil
+  fightEnds()
+  t.eq(CountlessCharDB.meter.sessions[1], nil, "gone")
+  t.eq(CountlessCharDB.meter.sessions[3] ~= nil, true, "the rest stays")
+end)
+
+t.test("meter unavailable at login: the first real fight still counts", function()
+  sessions = {}
+  available = false
+  wow.fire("PLAYER_ENTERING_WORLD", true, false)
+  available = true
+  local before = stat("damageDone")
+  sessions[1] = { [0] = 80 }
+  fightEnds()
+  t.eq(stat("damageDone"), before + 80, "counted")
+end)
+
+t.test("login in combat lockdown: existing sessions stay old, the first new fight counts", function()
+  sessions = { [4] = { [0] = 5000 } }
+  inCombat = true
+  wow.fire("PLAYER_ENTERING_WORLD", true, false)
+  local before = stat("damageDone")
+  inCombat = false
+  fightEnds()
+  t.eq(stat("damageDone"), before, "the old session isn't counted")
+  sessions[5] = { [0] = 30 }
+  fightEnds()
+  t.eq(stat("damageDone"), before + 30, "the new one is")
+end)
+
+t.test("a session secret at login stays old once it becomes readable", function()
+  sessions = { [4] = { [0] = 5000, secret = true } }
+  wow.fire("PLAYER_ENTERING_WORLD", true, false)
+  local before = stat("damageDone")
+  sessions[4].secret = nil
+  fightEnds()
+  t.eq(stat("damageDone"), before, "not counted in full")
+  sessions[5] = { [0] = 12 }
+  fightEnds()
+  t.eq(stat("damageDone"), before + 12, "the new session counts")
+end)
+
 t.test("DAMAGE_METER_COMBAT_SESSION_UPDATED is never registered", function()
   local f = io.open("Tracker.lua"):read("*a")
   t.eq(f:find("function handlers.DAMAGE_METER_COMBAT_SESSION_UPDATED", 1, true), nil, "no handler")

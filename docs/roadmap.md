@@ -74,7 +74,7 @@ ive rolled 77. The more metrics, the better."
 ### Batch A: rest of the ★ batch
 
 Built: manual `/roll` results (PR #30, checks 71–74 open). Built: jumps (check 2: skip presses while falling or swimming; holding the key still to check, 70). Built: damage done, healing and absorbs, damage taken and avoidable damage taken, plus batch D's
-interrupts, dispels, overkill and damage by spell (PR "Damage stats", `Damage.lua`; check 6 outdoors
+interrupts, dispels, overkill and damage by spell (PR #45, `Damage.lua`; check 6 outdoors
 answered, dungeons are check 95).
 
 Still waiting: profession skill-ups (check 3, the skill-up message), items looted by quality

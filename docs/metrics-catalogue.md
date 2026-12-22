@@ -148,8 +148,8 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 | Metric | How | API | Cost | Notes |
 |---|---|---|---|---|
 | ★ Damage done (total, per fight, biggest fight) | damage meter, `DamageDone` | ✅ 🎮 | Rare | Built. "Most damage in one fight" is the biggest session total. Pets: 🎮 (included or not). |
-| ★ Healing done, absorbs | `HealingDone`, `Absorbs` | ✅ 🎮 | Rare | |
-| ★ Damage taken, avoidable damage taken | `DamageTaken`, `AvoidableDamageTaken` | ✅ 🎮 | Rare | "Avoidable": standing in fire. |
+| ★ Healing done, absorbs | `HealingDone`, `Absorbs` | ✅ 🎮 | Rare | Built. |
+| ★ Damage taken, avoidable damage taken | `DamageTaken`, `AvoidableDamageTaken` | ✅ 🎮 | Rare | Built. "Avoidable": standing in fire. |
 | Interrupts, dispels | `Interrupts`, `Dispels` | ✅ 🎮 | Rare | Built. |
 | Top spell (by damage) | `combatSpells` of the player's source | ✅ 🎮 | Rare | Built as "Damage by spell": the 100 biggest, by spell ID, opens to one row per spell. |
 | Overkill damage | `overkillAmount` per spell | ✅ 🎮 | Rare | Built (sum over the spells). |

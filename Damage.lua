@@ -9,9 +9,10 @@
 -- for that session ID. If an amount is lower than what was counted the meter was reset and the
 -- ID reused: all of it is new.
 --
--- Remembered in CountlessCharDB.meter = { id = newest session ID counted, counted = { ... } },
--- so a /reload doesn't count the same session again. A reset (DAMAGE_METER_RESET) and a fresh
--- login forget it; at a fresh login the sessions that already exist are marked as counted.
+-- Remembered in CountlessCharDB.meter (see ns.ReadDamageMeter) for every session the meter still
+-- lists, so a /reload doesn't count a session again and a session that was secret when read is
+-- counted later. A reset (DAMAGE_METER_RESET) and a fresh login forget it; at a fresh login the
+-- sessions that already exist are marked as counted.
 -- DAMAGE_METER_COMBAT_SESSION_UPDATED is never registered (273,246 times in the probe).
 local _, ns = ...
 
@@ -109,8 +110,10 @@ local function AddSpellDamage(key, amount)
 end
 
 -- Reads one session into `counted` (what was counted for it) and, unless `baseline`, adds the
--- growth to the character's stats.
+-- growth to the character's stats. Returns true if everything could be read; what couldn't
+-- (secret values) is picked up the next time.
 local function ReadSession(sessionID, counted, baseline)
+  local complete = true
   for _, entry in ipairs(TYPES) do
     local metric = entry[1]
     local now = OwnAmount(sessionID, TypeNumber(entry))
@@ -126,6 +129,8 @@ local function ReadSession(sessionID, counted, baseline)
           ns.SetMax("mostDamageFight", now)
         end
       end
+    else
+      complete = false
     end
   end
   -- Per spell and overkill, from the damage done.
@@ -143,6 +148,8 @@ local function ReadSession(sessionID, counted, baseline)
         if not baseline and added > 0 then
           AddSpellDamage(key, added)
         end
+      else
+        complete = false
       end
       if ns.IsReadable(over) and type(over) == "number" then
         overkill = overkill + over
@@ -157,8 +164,13 @@ local function ReadSession(sessionID, counted, baseline)
       if not baseline and added > 0 then
         ns.Add("overkill", added)
       end
+    else
+      complete = false
     end
+  else
+    complete = false
   end
+  return complete
 end
 
 -- Session IDs, oldest first. nil if the list can't be read.
@@ -193,43 +205,70 @@ end
 
 -- Counts what the damage meter gained since the last read. Safe to call any time and as often
 -- as wanted: it adds only growth.
+--
+-- CountlessCharDB.meter = { top = highest session ID seen, sessions = { [id] = counted } }.
+-- Every session the meter still lists is remembered with what was counted for it. A session
+-- that couldn't be read completely (secret values) is read again next time, so no fight is
+-- lost; one that was read completely and isn't the newest any more is done and never read again.
+-- A `baseline` session existed before this login: its amounts are only marked as counted, and
+-- stay so until it could be read completely once.
 function ns.ReadDamageMeter()
   if not (ns.char and CountlessCharDB and C_DamageMeter and C_DamageMeter.GetAvailableCombatSessions) then
     return
   end
-  if InCombatLockdown() then
-    return
-  end
   if C_DamageMeter.IsDamageMeterAvailable and not C_DamageMeter.IsDamageMeterAvailable() then
+    pendingBaseline = false -- no meter at login: nothing exists to mark
     return
   end
   local ids = SessionIDs()
   if not ids then
     return
   end
+  local meter = CountlessCharDB.meter
+  if type(meter) ~= "table" or type(meter.sessions) ~= "table" then
+    meter = { top = 0, sessions = {} }
+    CountlessCharDB.meter = meter
+  end
   local newest = ids[#ids]
+  if newest and newest < (meter.top or 0) then
+    meter = { top = 0, sessions = {} } -- the IDs started over: the meter was reset
+    CountlessCharDB.meter = meter
+  end
+  local sessions = meter.sessions
   if pendingBaseline then
     pendingBaseline = false
-    local counted = {}
-    if newest then
-      ReadSession(newest, counted, true)
+    for _, id in ipairs(ids) do
+      sessions[id] = { baseline = true }
     end
-    CountlessCharDB.meter = { id = newest or 0, counted = counted }
-    return
   end
-  local meter = CountlessCharDB.meter
-  if newest and meter and newest < meter.id then
-    meter = nil -- the IDs started over: the meter was reset
+  if InCombatLockdown() then
+    return -- the amounts are secret: the list was enough to mark old sessions
   end
-  local from = meter and meter.id or -1
+  local seen = {}
   for _, id in ipairs(ids) do
-    if id >= from then
-      local counted = (meter and meter.id == id and meter.counted) or {}
-      ReadSession(id, counted, false)
-      if id == newest then
-        CountlessCharDB.meter = { id = id, counted = counted }
+    seen[id] = true
+    local counted = sessions[id]
+    if not counted then
+      counted = {}
+      sessions[id] = counted
+    end
+    if not counted.done then
+      if ReadSession(id, counted, counted.baseline) then
+        counted.baseline = nil
+        if id ~= newest then
+          -- Finished: keep only that it is (the per-spell amounts take the most room).
+          sessions[id] = { done = true }
+        end
       end
     end
+  end
+  for id in pairs(sessions) do
+    if not seen[id] then
+      sessions[id] = nil -- the meter dropped that session
+    end
+  end
+  if newest and newest > (meter.top or 0) then
+    meter.top = newest
   end
 end
 
