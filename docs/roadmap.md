@@ -332,7 +332,7 @@ The owner's must-haves, collected from the decisions above:
   no range limit (owner, 2026-12-21). Not saved across `/reload` (privacy; the owner can say if
   he wants a short capped list of past comparisons).
 - Hardcore teaser and disabled Hardcore category (2026-12-21): built with the "Coming next"
-  page (PR `feat/coming-next`, 2026-12-22); checks 79–82 open. The owner plans the first release
+  page (PR #38, 2026-12-22); checks 79–82 open. The owner plans the first release
   within two weeks (by about 2027-01-04), so before Hardcore.
 - "Coming next" page with planned stats and where to send feedback (2026-12-22): built (same PR).
   The CurseForge address is still missing: fill it in `ns.FEEDBACK` in `Coming.lua` after the

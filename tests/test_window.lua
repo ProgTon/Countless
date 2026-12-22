@@ -4,6 +4,23 @@ local wow = dofile("../wow-addon-kit/testing/wowstub.lua")
 local t = wow.runner()
 local game = dofile("tests/support/game.lua")
 
+-- The stub ignores SetPoint: keep each frame's and text's anchors, for the layout tests.
+local function recordPoints(object)
+  object.points = {}
+  object.SetPoint = function(self, ...)
+    self.points[#self.points + 1] = { ... }
+  end
+  return object
+end
+local StubCreateFrame = CreateFrame
+function CreateFrame(...)
+  local frame = recordPoints(StubCreateFrame(...))
+  frame.CreateFontString = function(self)
+    return recordPoints(wow.newObject(self))
+  end
+  return frame
+end
+
 local ns = wow.loadAddon("Countless")
 wow.fire("ADDON_LOADED", "Countless")
 wow.fire("PLAYER_LOGIN")
@@ -747,6 +764,23 @@ t.test("Coming next opens, search shows stats, clearing the search returns", fun
   click(parts.summaryButton)
   t.eq(parts.coming.frame:IsShown(), false, "the summary replaces it")
   t.eq(parts.summary.frame:IsShown(), true, "summary shown")
+end)
+
+t.test("Coming next: items share one indent, headings and boxes stay at the margin", function()
+  local coming = ns.GetWindowParts().coming
+  local function left(object) -- from the page's left edge, through the chain of anchors
+    if object == coming.frame then
+      return 0
+    end
+    local _, relative, _, x = unpack(object.points[1])
+    return left(relative) + x
+  end
+  for _, text in ipairs(coming.texts) do
+    t.eq(left(text), text:GetText():sub(1, 2) == "- " and 20 or 12, text:GetText())
+  end
+  for _, box in ipairs(coming.boxes) do
+    t.eq(left(box), 12, box.url)
+  end
 end)
 
 t.test("Coming next: only addresses that exist get a box, and typing can't change them", function()

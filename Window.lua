@@ -997,9 +997,11 @@ local function CreateAddressBox(parent, url, width)
       self:HighlightText()
     end
   end)
-  box:SetScript("OnEditFocusGained", function(self)
+  local function SelectAll(self)
     self:HighlightText()
-  end)
+  end
+  box:SetScript("OnEditFocusGained", SelectAll)
+  box:SetScript("OnMouseUp", SelectAll) -- a click in a box that already has focus only moves the cursor
   local function Leave(self)
     self:ClearFocus()
   end
@@ -1024,19 +1026,22 @@ local function CreateComing()
   coming = { frame = frame, boxes = {}, texts = {} }
   local width = content:GetWidth()
   local last
+  local lastX = 0 -- the last one's indent: each is placed relative to it
 
+  -- x: the indent from the page's left margin.
   local function AddText(fontObject, text, gap, x)
+    x = x or 0
     local fs = frame:CreateFontString(nil, "OVERLAY", fontObject)
     if last then
-      fs:SetPoint("TOPLEFT", last, "BOTTOMLEFT", x or 0, -gap)
+      fs:SetPoint("TOPLEFT", last, "BOTTOMLEFT", x - lastX, -gap)
     else
       fs:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, -8)
     end
-    fs:SetWidth(width - 24 - (x or 0))
+    fs:SetWidth(width - 24 - x)
     fs:SetJustifyH("LEFT")
     fs:SetText(text)
     coming.texts[#coming.texts + 1] = fs
-    last = fs
+    last, lastX = fs, x
     return fs
   end
 
