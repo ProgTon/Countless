@@ -18,7 +18,7 @@ local function at(seconds)
   wow.clock = wow.clock + seconds
 end
 local function level(n)
-  return (ns.char.stats.timePerLevel or {})[tostring(n)] or 0
+  return (ns.char.stats.levelTimes or {})[tostring(n)] or 0
 end
 local function reset()
   for _, key in ipairs({ "dead", "afk", "resting", "inInstance", "mounted", "onTaxi" }) do
@@ -238,9 +238,37 @@ t.test("the game's time on this level raises ours, never lowers it", function()
 end)
 
 t.test("a character saved before this version has no time per level yet", function()
-  ns.char.stats.timePerLevel = nil
+  ns.char.stats.levelTimes = nil
   ns.RaiseLevelTime(11, 300)
   t.eq(level(11), 300, "created by the raise")
+end)
+
+t.test("Time per level: the average of finished levels, one row per level, every character in the tooltip", function()
+  local metric, key = ns.METRIC_BY_ID.timePerLevel, ns.charKey
+  ns.char.level, ns.char.stats.levelTimes = 11, { ["11"] = 500 }
+  t.eq(ns.GetStat(key, "timePerLevel"), 500, "nothing finished: the current level")
+  t.eq(metric.details(nil, key)[1].value, ns.FormatDuration(500) .. " so far", "marked so far")
+  ns.char.stats.levelTimes = { ["9"] = 3600, ["10"] = 1800, ["11"] = 60 }
+  t.eq(ns.GetStat(key, "timePerLevel"), 2700, "finished levels only")
+  local rows = metric.details(nil, key)
+  t.eq(#rows, 3, "three levels")
+  t.eq(rows[1].label .. rows[2].label .. rows[3].label, "Level 9Level 10Level 11", "in level order, not as text")
+  t.eq(rows[1].value, "1h 0m", "level 9")
+  CountlessDB.chars["Player-1-OTHER"] = { name = "Other Alt", level = 9, stats = { levelTimes = {
+    ["8"] = 100, ["9"] = 7200 } } }
+  CountlessDB.chars["Player-1-OLD"] = { name = "Old Timer", level = 60, stats = {} }
+  rows = metric.details(nil, key)
+  t.eq(#rows, 3, "still only this character's levels")
+  t.eq(#rows[1].tooltip, 2, "but both characters at level 9")
+  t.eq(rows[1].tooltip[1][1] .. rows[1].tooltip[1][2], "Other Alt2h 0m so far", "longest first")
+  rows = metric.details(nil, nil)
+  t.eq(#rows, 4, "all characters: 8 to 11")
+  t.eq(rows[2].value, "1h 0m", "an unfinished level isn't averaged with finished ones")
+  t.eq(ns.GetStat("Player-1-OLD", "timePerLevel"), nil, "no levels saved: no value")
+  t.eq(#metric.details(nil, "Player-1-OLD"), 0, "and no rows")
+  CountlessDB.chars["Player-1-OTHER"].level, CountlessDB.chars["Player-1-OTHER"].stats.levelTimes = 10, { ["9"] = 7200 }
+  t.eq(metric.details(nil, nil)[1].value, "1h 30m", "the average of 1 and 2 hours")
+  CountlessDB.chars["Player-1-OTHER"], CountlessDB.chars["Player-1-OLD"] = nil, nil
 end)
 
 t.done()

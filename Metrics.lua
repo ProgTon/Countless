@@ -15,14 +15,14 @@
 --   gameOnly true if Countless can't count it itself (kills: the combat log is closed).
 --   gameSource  where the game's value comes from, for the tooltip, if not the statistics
 --            (Time logged in: /played, read by Tracker.lua).
---   compute  function(rolls) for metrics worked out from saved /roll results (Rolls.lua) when
---            shown: gets one character's rolls, or all characters' merged, returns the value
---            (nil: none yet). Never stored.
---   details  function(rolls) for metrics whose row opens to its own rows (numbers, ranges)
---            instead of one row per character: returns { { label, value, tooltip } }.
+--   compute  function(rolls, charKey) for metrics worked out from saved data when shown (the
+--            /roll results, Rolls.lua; the time per level, Timers.lua): gets one character's rolls,
+--            or all characters' merged, and the character's key (nil: all characters). Returns the
+--            value (nil: none yet). Never stored.
+--   details  function(rolls, charKey) for metrics whose row opens to its own rows (numbers,
+--            ranges, levels) instead of one row per character: returns { { label, value, tooltip } }.
 --   noZero   true if no value shows "--", not 0 (an average of nothing).
 --   note     extra tooltip line (a caveat the player should know).
---   nameFormat  how a "keyed" name is shown, if not as saved (string.format, e.g. "Level %s").
 --   language "english" if it only works in an English game client (it matches English names);
 --            "names" if it stores names in the client's language (zones). The window's tooltip
 --            says so. Metrics without it work the same in every language.
@@ -145,7 +145,7 @@ ns.METRICS = {
   M("playWeekdays", "Time", "When you play", "Weekdays played", "keyed", "time"),
 
   -- Timers (Timers.lua): running states added up in seconds, never polled.
-  M("timePerLevel", "Time", "Time per level", "Levels timed", "keyed", "time"), -- the tooltip has the times
+  M("timePerLevel", "Time", "Time per level", "Time per level", "sum", "time"), -- from stats.levelTimes
   M("timeDead", "Time", "Time spent", "Time dead", "sum", "time"),
   M("timeAFK", "Time", "Time spent", "Time AFK", "sum", "time"),
   M("timeResting", "Time", "Time spent", "Time resting", "sum", "time"),
@@ -170,9 +170,8 @@ for _, m in ipairs(ns.METRICS) do
 end
 ns.METRIC_BY_ID.sessionTime.gameSource = "/played"
 ns.METRIC_BY_ID.honorKills.gameSource = "the game's PvP stats"
-ns.METRIC_BY_ID.timePerLevel.nameFormat = "Level %s"
-ns.METRIC_BY_ID.timePerLevel.note = "Levels before Countless was installed are missing, except the level you "
-  .. "were on when you first logged in."
+ns.METRIC_BY_ID.timePerLevel.note = "The average of the levels you finished; until then, the level you're on. "
+  .. "Levels before Countless was installed are missing, except the level you were on when you first logged in."
 ns.METRIC_BY_ID.timeDead.note = "Dead or a ghost."
 ns.METRIC_BY_ID.timeAFK.note = "Not counted where the game hides your AFK flag."
 ns.METRIC_BY_ID.timeResting.note = "In an inn or a city, where you rest."
@@ -273,6 +272,15 @@ ns.METRIC_BY_ID.rollRanges.details = function(rolls)
   return rows
 end
 
+-- Time per level: the average, opening to one row per level (Timers.lua).
+ns.METRIC_BY_ID.timePerLevel.noZero = true
+ns.METRIC_BY_ID.timePerLevel.compute = function(_, charKey)
+  return ns.AverageLevelTime(charKey)
+end
+ns.METRIC_BY_ID.timePerLevel.details = function(_, charKey)
+  return ns.LevelTimeRows(charKey)
+end
+
 -- True in an English game client (enUS, enGB). Unknown (no GetLocale) counts as English.
 function ns.IsEnglishClient()
   local locale = GetLocale and GetLocale()
@@ -348,7 +356,7 @@ local function Collect(charKey, id, ownOnly)
     if charKey and not CountlessDB.chars[charKey] then
       return nil
     end
-    return metric.compute(ns.GetRolls(charKey)), nil, false
+    return metric.compute(ns.GetRolls(charKey), charKey), nil, false
   end
   if charKey then
     local char = ns.LookupChar(charKey)

@@ -72,7 +72,7 @@ where it adds something.
 | ★ UI reloads | `PLAYER_ENTERING_WORLD` (`isInitialLogin`, `isReloadingUi`) | ✅ | Rare | Args `b,b` seen. |
 | Loading screens | `PLAYER_ENTERING_WORLD` (neither flag) | ✅ | Rare | |
 | ★ Level-ups | `PLAYER_LEVEL_UP` | ✅ | Rare | |
-| Time per level | `PLAYER_LEVEL_UP` + played time | ✅ | Rare | Built (C1): `FlushSession` adds the session's seconds under the current level; flushed before a level-up; `TIME_PLAYED_MSG`'s second value raises the current level. Levels before Countless are missing. |
+| Time per level | `PLAYER_LEVEL_UP` + played time | ✅ | Rare | Built (C1): `FlushSession` adds the session's seconds under the current level; flushed before a level-up; `TIME_PLAYED_MSG`'s second value raises the current level. The row shows the average per finished level and opens to one row per level. Levels before Countless are missing. |
 | ★ XP gained | `PLAYER_XP_UPDATE` + `UnitXP` / `UnitXPMax` (diff, carry over at level-up) | ✅ | Moderate | |
 | Gear changes | `PLAYER_EQUIPMENT_CHANGED` | ✅ | Rare | |
 | Spells learned | `LEARNED_SPELL_IN_SKILL_LINE` | ✅ | Rare | |

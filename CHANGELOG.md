@@ -6,8 +6,9 @@ All notable changes to **Countless** are documented in this file.
 
 ### Added
 
-- Time stats (Time category): time per level (hover "Levels timed"), time dead, AFK, resting, in instances, mounted
-  and on flight paths. Counted from now on; levels before Countless was installed are missing
+- Time stats (Time category): time per level, time dead, AFK, resting, in instances, mounted
+  and on flight paths. Click "Time per level" to see each level, and hover a level to compare
+  your characters on it. Counted from now on; levels before Countless was installed are missing
   from "Time per level" (except the one you're on, which takes the game's own number).
 - Compare with another player: target a player and type `/cl compare`, or pick "Compare with
   target" at the bottom of the window's character menu. The window shows their game statistics

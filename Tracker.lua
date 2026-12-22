@@ -172,7 +172,7 @@ function ns.FlushSession()
   if elapsed > counted then
     ns.Add("sessionTime", elapsed - counted)
     if ns.char.level then
-      ns.AddKeyed("timePerLevel", tostring(ns.char.level), elapsed - counted)
+      ns.AddKeyed("levelTimes", tostring(ns.char.level), elapsed - counted)
     end
     AddPlayTime(session.start + counted, session.start + elapsed)
     session.counted = elapsed
