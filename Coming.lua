@@ -40,6 +40,10 @@ ns.COMING = {
   {
     title = "Planned",
     items = {
+      "Boat, zeppelin and tram trips",
+      "What killed you",
+      "Herbs and ore gathered",
+      "Enemies fought, by name",
     },
   },
   {
