@@ -139,6 +139,30 @@ t.test("/reload: counted drops aren't counted again; only the last 50 are rememb
   t.eq(CountlessCharDB.lootDrops[50], "10-60-500", "the newest is last, keyed encounter-key-start")
 end)
 
+t.test("the same IDs with a new start time are a new kill: counted again", function()
+  drop(20, 1, finished(mine(3, 44, true), { startTime = 1000 }))
+  drop(20, 1, finished(mine(3, 44, false), { startTime = 2000 }))
+  t.eq(loot().greed[44][1], 2, "both kills")
+  t.eq(loot().greed[44][2], 1, "one won")
+  wow.fire("LOOT_HISTORY_UPDATE_DROP", 20, 1)
+  t.eq(loot().greed[44][1], 2, "and neither twice")
+end)
+
+t.test("everyone passed: nothing counted for us, but the drop is remembered", function()
+  local before = #CountlessCharDB.lootDrops
+  drop(21, 1, { startTime = 3000, allPassed = true, rollInfos = { { isSelf = true, state = 5 } } })
+  t.eq(#CountlessCharDB.lootDrops, before + 1 > 50 and 50 or before + 1, "remembered")
+  t.eq(CountlessCharDB.lootDrops[#CountlessCharDB.lootDrops], "21-1-3000", "by its key")
+end)
+
+t.test("our entry without a winner flag counts as rolled, not won", function()
+  local info = finished({ isSelf = true, state = 0, roll = 61 })
+  info.rollInfos[1].isSelf = nil -- someone else's entry without the flag doesn't stop the drop
+  drop(22, 1, info)
+  t.eq(loot().need[61][1], 1, "rolled")
+  t.eq(loot().need[61][2], 0, "not won")
+end)
+
 t.test("no loot history, missing events: no error", function()
   local saved = C_LootHistory
   C_LootHistory = nil

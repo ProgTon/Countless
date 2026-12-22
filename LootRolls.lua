@@ -22,7 +22,7 @@ ns.LOOT_ROLLS = {
 local KIND_OF_STATE = { [0] = "need", [1] = "need", [2] = "other", [3] = "greed" }
 ns.LOOT_ROLL_KINDS = { "need", "greed", "other" }
 
-local seenNow = {} -- "encounterID-lootListKey" of drops counted or skipped in this session
+local seenNow = {} -- "encounterID-lootListKey-startTime" of drops counted or skipped in this session
 
 -- Forgets what this session has already looked at (tests; the saved list still decides).
 function ns.ForgetLootRollCache()
@@ -81,6 +81,11 @@ function ns.AddLootRoll(kind, roll, won)
   end
 end
 
+-- True for a value the game hides (nil is not hidden).
+local function Secret(v)
+  return v ~= nil and not ns.IsReadable(v)
+end
+
 local function Number(v)
   return ns.IsReadable(v) and type(v) == "number" and v or nil
 end
@@ -96,18 +101,15 @@ function ns.OnLootHistoryDrop(encounterID, lootListKey)
     return
   end
   local quick = encounterID .. "-" .. lootListKey
-  if seenNow[quick] then
-    return
-  end
   local ok, info = pcall(C_LootHistory.GetSortedInfoForDrop, encounterID, lootListKey)
   if not ok or type(info) ~= "table" then
     return
   end
   local winner, allPassed = info.winner, info.allPassed
-  if not (ns.IsReadable(winner) and ns.IsReadable(allPassed)) then
+  if Secret(winner) or Secret(allPassed) then
     return
   end
-  if winner == nil and allPassed ~= true then
+  if not winner and allPassed ~= true then
     return -- still being rolled for, or tied
   end
   local startTime = Number(info.startTime)
@@ -115,15 +117,19 @@ function ns.OnLootHistoryDrop(encounterID, lootListKey)
   if not (startTime and ns.IsReadable(rollInfos) and type(rollInfos) == "table") then
     return
   end
+  -- The same IDs come again for the next kill of the same boss: the start time tells them apart.
   local key = quick .. "-" .. startTime
+  if seenNow[key] then
+    return
+  end
   if Remembered(key) then
-    seenNow[quick] = true
+    seenNow[key] = true
     return
   end
   local own
   for _, entry in ipairs(rollInfos) do
     local isSelf = entry.isSelf
-    if not ns.IsReadable(isSelf) then
+    if Secret(isSelf) then
       return -- can't tell which entry is the player's yet
     end
     if isSelf then
@@ -131,21 +137,18 @@ function ns.OnLootHistoryDrop(encounterID, lootListKey)
       break
     end
   end
-  local kind = own and ns.IsReadable(own.state) and KIND_OF_STATE[own.state]
-  if own and not ns.IsReadable(own.state) then
-    return
+  if own and (Secret(own.state) or Secret(own.roll) or Secret(own.isWinner)) then
+    return -- try again on the next event
   end
+  local kind = own and KIND_OF_STATE[own.state]
   if kind then
-    local roll, isWinner = Number(own.roll), own.isWinner
-    if not (roll and ns.IsReadable(isWinner)) then
-      return -- try again on the next event
-    end
-    if roll >= 1 and roll <= 100 and roll == math.floor(roll) then
-      ns.AddLootRoll(kind, roll, isWinner == true)
+    local roll = Number(own.roll)
+    if roll and roll >= 1 and roll <= 100 and roll == math.floor(roll) then
+      ns.AddLootRoll(kind, roll, own.isWinner == true) -- no winner flag: lost
     end
   end
   Remember(key)
-  seenNow[quick] = true
+  seenNow[key] = true
 end
 
 -- Reading, for the window --------------------------------------------------------
