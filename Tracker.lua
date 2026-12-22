@@ -445,10 +445,10 @@ function handlers.TRADE_SHOW()
 end
 
 -- The money both sides put in the trade window, kept in the trade's own table: by the time the
--- complete message comes the window is empty. Once both have accepted the amounts can't change,
--- so the last reading is kept.
+-- complete message comes the window is empty. What both sides last accepted is kept apart, so
+-- emptying the window doesn't change it, while a trade that fails and is changed gets a new one.
 local function ReadTradeMoney()
-  if trade and trade.open and not trade.frozen then
+  if trade and trade.open then
     local give, get = ns.TradeAmounts()
     if give then
       trade.give, trade.get = give, get
@@ -460,7 +460,7 @@ handlers.TRADE_MONEY_CHANGED = ReadTradeMoney
 function handlers.TRADE_ACCEPT_UPDATE(player, target)
   ReadTradeMoney()
   if trade and (player == 1 or player == true) and (target == 1 or target == true) then
-    trade.frozen = true
+    trade.agreed = { give = trade.give or 0, get = trade.get or 0 }
   end
 end
 
@@ -469,11 +469,12 @@ function handlers.UI_INFO_MESSAGE(_, message)
       and message == ERR_TRADE_COMPLETE then
     trade.decided, trade.completed = true, true
     ns.Add("tradesCompleted")
-    if trade.give and trade.give > 0 then
-      ns.Add("goldTradedAway", trade.give)
+    local moved = trade.agreed or trade
+    if moved.give and moved.give > 0 then
+      ns.Add("goldTradedAway", moved.give)
     end
-    if trade.get and trade.get > 0 then
-      ns.Add("goldFromTrades", trade.get)
+    if moved.get and moved.get > 0 then
+      ns.Add("goldFromTrades", moved.get)
     end
   end
 end

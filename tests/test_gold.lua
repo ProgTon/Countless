@@ -261,6 +261,20 @@ t.test("trades: the window's amounts, only when the trade completes", function()
   t.eq(r2.goldAtVendors, nil, "no vendor")
 end)
 
+t.test("a trade that fails after both accepted counts what was accepted last", function()
+  local b = snapshot()
+  wow.fire("TRADE_SHOW")
+  tradeGive, tradeGet = 3000, 0
+  wow.fire("TRADE_ACCEPT_UPDATE", 1, 1)
+  wow.fire("TRADE_ACCEPT_UPDATE", 0, 0) -- bags full, say: the window stays open
+  tradeGive = 700
+  wow.fire("TRADE_MONEY_CHANGED")
+  wow.fire("TRADE_ACCEPT_UPDATE", 1, 1)
+  tradeGive = 0
+  wow.fire("TRADE_CLOSED")
+  wow.fire("UI_INFO_MESSAGE", 1, ERR_TRADE_COMPLETE)
+  t.eq(rose(b).goldTradedAway, 700, "the second amount")
+end)
 t.test("a cancelled trade adds nothing", function()
   local b = snapshot()
   wow.fire("TRADE_SHOW")
