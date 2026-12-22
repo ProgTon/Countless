@@ -805,7 +805,7 @@ end)
 
 t.test("Coming next: only addresses that exist get a box, and typing can't change them", function()
   local parts = ns.GetWindowParts()
-  t.eq(#parts.coming.boxes, 1, "GitHub only")
+  t.eq(#parts.coming.boxes, 2, "GitHub and CurseForge")
   local box = parts.coming.boxes[1]
   t.eq(box:GetText(), "https://github.com/ProgTon/Countless/issues", "the address")
   typeInto(box, "https://github.com/ProgTon/Countless/issuesX")

@@ -44,7 +44,7 @@ An agent may prepare steps 1–5 and suggest the version; the owner does 6–8.
 
 ## First release
 
-1. Create the CurseForge project and connect its webhook to this GitHub repo. Then put the
-   project's address in `ns.FEEDBACK` in `Coming.lua` (its CurseForge entry has no `url` until
-   then, so the "Coming next" page shows only GitHub).
+1. Connect the CurseForge project's webhook to this GitHub repo. The project was created
+   2026-12-22: https://www.curseforge.com/wow/addons/countless (also in `ns.FEEDBACK` in
+   `Coming.lua`).
 2. Follow the release steps above for `v0.1.0`.
