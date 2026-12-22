@@ -21,6 +21,7 @@
 --   details  function(rolls) for metrics whose row opens to its own rows (numbers, ranges)
 --            instead of one row per character: returns { { label, value, tooltip } }.
 --   noZero   true if no value shows "--", not 0 (an average of nothing).
+--   note     extra tooltip line (a caveat the player should know).
 --   language "english" if it only works in an English game client (it matches English names);
 --            "names" if it stores names in the client's language (zones). The window's tooltip
 --            says so. Metrics without it work the same in every language.
@@ -58,10 +59,18 @@ ns.METRICS = {
   G("goldLooted", "Wealth", "Income", "Gold looted", "sum", "money", 333),
   G("goldFromQuests", "Wealth", "Income", "Gold from quest rewards", "sum", "money", 326),
   G("goldFromVendors", "Wealth", "Income", "Gold from vendors", "sum", "money", 921),
+  M("goldFromAuctions", "Wealth", "Income", "Gold from auction sales", "sum", "money"),
+  M("goldFromMail", "Wealth", "Income", "Gold from mail", "sum", "money"),
   G("goldOnTravel", "Wealth", "Spending", "Gold spent on travel", "sum", "money", 1146),
   G("goldOnPostage", "Wealth", "Spending", "Gold spent on postage", "sum", "money", 1148),
+  M("goldOnRepairs", "Wealth", "Spending", "Gold spent on repairs", "sum", "money"),
+  M("goldAtVendors", "Wealth", "Spending", "Gold spent at vendors", "sum", "money"),
+  M("goldOnTraining", "Wealth", "Spending", "Gold spent on training", "sum", "money"),
+  M("goldAtAuction", "Wealth", "Spending", "Gold spent at the auction house", "sum", "money"),
   G("auctionPurchases", "Wealth", "Auction house", "Auction purchases", "sum", nil, 330),
   G("biggestBid", "Wealth", "Auction house", "Most expensive bid", "max", "money", 331),
+  M("goldTradedAway", "Wealth", "Trading", "Gold given in trades", "sum", "money"),
+  M("goldFromTrades", "Wealth", "Trading", "Gold received in trades", "sum", "money"),
 
   M("lootWindows", "Loot", "Loot", "Loot windows opened", "sum"),
   M("containersOpened", "Loot", "Loot", "Things opened", "sum"),
@@ -158,6 +167,17 @@ for _, m in ipairs(ns.METRICS) do
   ns.METRIC_BY_ID[m.id] = m
 end
 ns.METRIC_BY_ID.sessionTime.gameSource = "/played"
+-- Where gold goes (Money.lua): one cause per change of money, so these never add up to more than
+-- Gold earned and Gold spent.
+ns.METRIC_BY_ID.goldOnRepairs.note = "Repair all, and one item at a time at a vendor. Repairs paid by a guild "
+  .. "aren't counted."
+ns.METRIC_BY_ID.goldAtVendors.note = "Anything else you pay while a vendor's window is open."
+ns.METRIC_BY_ID.goldOnTraining.note = "Paid while a trainer's window is open."
+ns.METRIC_BY_ID.goldAtAuction.note = "Bids, buyouts and deposits."
+ns.METRIC_BY_ID.goldFromAuctions.note = "Money taken from a sale's mail; the mail's invoice must be readable."
+ns.METRIC_BY_ID.goldFromMail.note = "Money taken from other mail, such as gold sent by a player or a refund."
+ns.METRIC_BY_ID.goldTradedAway.note = "Counted for completed trades only, from the amounts in the trade window."
+ns.METRIC_BY_ID.goldFromTrades.note = "Counted for completed trades only, from the amounts in the trade window."
 ns.METRIC_BY_ID.honorKills.gameSource = "the game's PvP stats"
 ns.METRIC_BY_ID.deathZones.language = "names" -- zone names in the client's language
 ns.METRIC_BY_ID.bossKills.language = "english" -- "<Boss> kills (<Instance>)" statistic names

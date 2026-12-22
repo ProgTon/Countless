@@ -26,6 +26,9 @@ local function TrackMoney()
     elseif diff < 0 then
       ns.Add("moneySpent", -diff)
     end
+    if diff ~= 0 then
+      ns.MoneyChanged(diff, GetTime()) -- gives it to a cause (Money.lua), once
+    end
   end
   lastMoney = money
   ns.SetMax("mostMoney", money)
@@ -201,7 +204,8 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
   end
   mounted = IsMounted()
   -- Money and XP start from nothing at login and /reload (fresh Lua state); after other
-  -- loading screens this catches up on anything PLAYER_MONEY didn't report.
+  -- loading screens this catches up on anything PLAYER_MONEY didn't report, with no cause.
+  ns.ClearMoneyContexts()
   TrackMoney()
   if not lastXP then
     ResetXP()
@@ -406,6 +410,29 @@ function handlers.PARTY_INVITE_REQUEST()
   ns.Add("partyInvites")
 end
 
+-- Windows that give a change of money its cause (Money.lua). Each closes twice at times: closing
+-- only sets a flag, so that's harmless.
+local function MoneyWindow(context, isOpen)
+  return function()
+    ns.MoneyContext(context, isOpen, GetTime())
+  end
+end
+handlers.MERCHANT_SHOW = MoneyWindow("merchant", true)
+handlers.MERCHANT_CLOSED = MoneyWindow("merchant", false)
+handlers.TRAINER_SHOW = MoneyWindow("trainer", true)
+handlers.TRAINER_CLOSED = MoneyWindow("trainer", false)
+handlers.AUCTION_HOUSE_SHOW = MoneyWindow("auction", true)
+handlers.AUCTION_HOUSE_CLOSED = MoneyWindow("auction", false)
+handlers.MAIL_SHOW = MoneyWindow("mail", true)
+handlers.MAIL_CLOSED = MoneyWindow("mail", false)
+
+function handlers.QUEST_TURNED_IN(_, _, money)
+  ns.Add("questsCompleted")
+  if ns.IsReadable(money) then
+    ns.MarkQuestMoney(money, GetTime())
+  end
+end
+
 -- Each trade gets its own table, so a late message or timer can't count for the next one.
 -- Completed: the game's "Trade complete." info message (ERR_TRADE_COMPLETE, in the client's
 -- language). Cancelled: the window closed and no such message came within a second, so the
@@ -417,11 +444,37 @@ function handlers.TRADE_SHOW()
   trade = { open = true }
 end
 
+-- The money both sides put in the trade window, kept in the trade's own table: by the time the
+-- complete message comes the window is empty. Once both have accepted the amounts can't change,
+-- so the last reading is kept.
+local function ReadTradeMoney()
+  if trade and trade.open and not trade.frozen then
+    local give, get = ns.TradeAmounts()
+    if give then
+      trade.give, trade.get = give, get
+    end
+  end
+end
+handlers.TRADE_MONEY_CHANGED = ReadTradeMoney
+
+function handlers.TRADE_ACCEPT_UPDATE(player, target)
+  ReadTradeMoney()
+  if trade and (player == 1 or player == true) and (target == 1 or target == true) then
+    trade.frozen = true
+  end
+end
+
 function handlers.UI_INFO_MESSAGE(_, message)
   if trade and not trade.decided and ns.IsReadable(message) and ERR_TRADE_COMPLETE
       and message == ERR_TRADE_COMPLETE then
     trade.decided, trade.completed = true, true
     ns.Add("tradesCompleted")
+    if trade.give and trade.give > 0 then
+      ns.Add("goldTradedAway", trade.give)
+    end
+    if trade.get and trade.get > 0 then
+      ns.Add("goldFromTrades", trade.get)
+    end
   end
 end
 
@@ -519,12 +572,34 @@ function handlers.QUEST_ACCEPTED()
   ns.Add("questsAccepted")
 end
 
-function handlers.QUEST_TURNED_IN()
-  ns.Add("questsCompleted")
-end
-
 if RollOnLoot then
   hooksecurefunc("RollOnLoot", OnRollOnLoot)
+end
+
+-- Repair all: the next loss of money is the repair. With true the guild pays: nothing to mark.
+if RepairAllItems then
+  hooksecurefunc("RepairAllItems", function(guildBankRepair)
+    if not guildBankRepair then
+      ns.MarkRepair(GetTime())
+    end
+  end)
+end
+
+-- Taking money from a mail: if the mail is an auction sale's invoice, the next gain is the
+-- sale. Anything else (an unreadable invoice too) stays "Gold from mail".
+local function OnTakeMail(index)
+  if GetInboxInvoiceInfo then
+    local invoiceType = GetInboxInvoiceInfo(index)
+    if ns.IsReadable(invoiceType) and invoiceType == "seller" then
+      ns.MarkAuctionSale(GetTime())
+    end
+  end
+end
+if TakeInboxMoney then
+  hooksecurefunc("TakeInboxMoney", OnTakeMail)
+end
+if AutoLootMailItem then
+  hooksecurefunc("AutoLootMailItem", OnTakeMail)
 end
 
 -- Jumps: JumpOrAscendStart fires on every press of the jump key (check 2, 2026-12-19). A press

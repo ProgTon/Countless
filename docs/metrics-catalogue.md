@@ -88,12 +88,13 @@ where it adds something.
 | ★ Gold earned / spent (total) | `PLAYER_MONEY` + `GetMoney` diff | ✅ | Moderate | The base for everything below. |
 | ★ Most gold ever owned | `GetMoney` on `PLAYER_MONEY` | ✅ | Moderate | |
 | ★ Gold looted | `CHAT_MSG_MONEY`, or money diff while a loot window is open | ✅ | Moderate | 🎮 message format. |
-| Gold from / spent at vendors | money diff between `MERCHANT_SHOW` and `MERCHANT_CLOSED` | ✅ | Rare | |
-| Gold spent on repairs | hook `RepairAllItems`, `GetRepairAllCost` before | 🆕 | Rare | Single-item repairs need another hook. |
+| Gold spent at vendors | any loss that isn't a repair while a merchant window is open (or closed less than 1 s ago) | ✅ | Rare | Built (C2, `Money.lua`). |
+| Gold spent on repairs | `hooksecurefunc("RepairAllItems")` (not when the guild pays) marks the next loss for 2 s; `InRepairMode()` with a merchant open | 🆕 | Rare | Built (C2). 🎮 the hook fires and the guild argument. |
+| Gold spent on training / at the auction house | a loss with a trainer / the auction house open | ✅ | Rare | Built (C2). Auction: bids, buyouts and deposits. |
 | Gold spent on flights | money diff after `TakeTaxiNode` | 🆕 | Rare | Taxi window open (`TAXIMAP_OPENED`). |
 | Gold from quests | money diff on `QUEST_TURNED_IN` | ✅ | Rare | |
-| Gold from mail / auction house | money diff while `MAIL_SHOW` / `AUCTION_HOUSE_SHOW` | ✅ | Rare | Auction details need more APIs; later. |
-| Gold traded | `PLAYER_TRADE_MONEY`, `TRADE_SHOW`/`TRADE_CLOSED` | ✅ | Rare | |
+| Gold from auction sales / from mail | a gain after `TakeInboxMoney` / `AutoLootMailItem` on a mail whose `GetInboxInvoiceInfo` is `"seller"` / any other gain with the mailbox open | 🆕 | Rare | Built (C2). 🎮 the invoice's return values on Forever. A quest reward (`QUEST_TURNED_IN` money) is never mail. |
+| Gold given / received in trades | `GetPlayerTradeMoney()` / `GetTargetTradeMoney()` read on `TRADE_MONEY_CHANGED` and `TRADE_ACCEPT_UPDATE` (frozen once both accepted), added when the trade completes | 🆕 | Rare | Built (C2). Never from the money difference. |
 | Average gold per day | derived | | | |
 
 ### Loot and items

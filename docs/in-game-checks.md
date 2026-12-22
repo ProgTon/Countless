@@ -233,6 +233,10 @@ merged 2026-12-21). `/probe` (kit KitProbe) lists the open ones.
 | 76 | Compare (step 2): a creature, yourself, or in combat: a chat line says why, nothing changes. Also "Compare with target" in the character menu appears only with a player targeted | open |
 | 77 | Compare (step 3): open the game's Achievement window and compare there, after Countless compared: it still works | open |
 | 78 | Compare (step 4): `/reload`: the compared entry is gone, and `Countless.lua` in SavedVariables has no trace of the other player | open |
+| 87 | Gold stats (PR #P2 step 1): Damage your gear, open a vendor, Repair All: Gold spent on repairs rises by the repair cost. Buy one item: Gold spent at vendors rises, repairs doesn't. Sell one: neither rises | open |
+| 88 | Gold stats (step 2): train a spell: Gold spent on training. Post an auction (deposit) and place a bid: Gold spent at the auction house | open |
+| 89 | Gold stats (step 3): take the money from an auction-sale mail: Gold from auction sales; from a mail a player sent: Gold from mail. If sales show under mail, `/dump GetInboxInvoiceInfo(1)` with a sale mail selected and send the output | open |
+| 90 | Gold stats (step 4): trade 1 copper to a player (and receive 1 back): Gold given / received in trades +1. Cancel a trade: nothing | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat

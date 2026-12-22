@@ -112,8 +112,10 @@ Start/stop timers and money diffs around rare events.
 - Time: per level, on flights, dead, AFK, resting, in instances, mounted (from
   `PLAYER_MOUNT_DISPLAY_CHANGED`, not movement events: all time on a mount, standing or moving;
   batch E's "moving while mounted" is the moving part only).
-- Wealth: gold from/spent at vendors, on repairs (🆕 hook), on flights (🆕), from quests, from
-  mail and the auction house, traded; average gold per day.
+- Wealth (**built in PR #P2 (C2), 2026-12-22; checks 87-90 open**): gold spent on repairs, at
+  vendors, on training and at the auction house, gold from auction sales and from mail, gold
+  given and received in trades. Not built: gold on flights (the game counts "Gold spent on
+  travel"), from quests (the game counts it), average gold per day (derived).
 - Deaths: times durability was lost.
 - Postage (owner, 2026-12-18; the game only keeps "Gold spent on postage"): mails sent, per
   recipient as "Character A > Character B" (own characters marked), gold sent, COD mails, items

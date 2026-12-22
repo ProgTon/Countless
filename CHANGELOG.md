@@ -6,6 +6,11 @@ All notable changes to **Countless** are documented in this file.
 
 ### Added
 
+- Where your gold goes and comes from (Wealth): gold spent on repairs, at vendors, on training
+  and at the auction house; gold from auction sales and from mail; gold given and received in
+  trades. Each change of money counts for at most one of them, so they never add up to more
+  than Gold earned and Gold spent. Counted from now on.
+
 - Compare with another player: target a player and type `/cl compare`, or pick "Compare with
   target" at the bottom of the window's character menu. The window shows their game statistics
   (deaths, quests, kills, gold, flights and the rest the game keeps) as "Compared: <name>", with
