@@ -60,7 +60,7 @@ end)
 
 t.test("ten quick taps in a row, each shorter than a sample, all count", function()
   reset()
-  local before, chains = stat("distanceOnFoot"), 0
+  local before = stat("distanceOnFoot")
   for _ = 1, 10 do
     startMoving()
     game.posX = game.posX + 1.4
@@ -70,8 +70,6 @@ t.test("ten quick taps in a row, each shorter than a sample, all count", functio
   end
   t.eq(near(stat("distanceOnFoot") - before, 14), true, "14 yards, not 1.4")
   t.eq(#C_Timer.pending, 1, "still one chain, never a second")
-  chains = #C_Timer.pending
-  t.eq(chains, 1, "one")
 end)
 
 t.test("a tap shorter than a sample still counts, through the last sample", function()
