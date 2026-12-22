@@ -16,13 +16,14 @@
 --   gameSource  where the game's value comes from, for the tooltip, if not the statistics
 --            (Time logged in: /played, read by Tracker.lua).
 --   compute  function(rolls, charKey) for metrics worked out from saved data when shown (the
---            /roll results, Rolls.lua; the time per level, Timers.lua): gets one character's rolls,
---            or all characters' merged, and the character's key (nil: all characters). Returns the
+--            /roll results, Rolls.lua; time per level, Timers.lua; last deaths, Deaths.lua): gets one
+--            character's rolls, or all characters' merged, and the character's key (nil: all characters). Returns the
 --            value (nil: none yet). Never stored.
 --   details  function(rolls, charKey) for metrics whose row opens to its own rows (numbers,
---            ranges, levels) instead of one row per character: returns { { label, value, tooltip } }.
+--            ranges, levels, deaths) instead of one row per character: returns { { label, value, tooltip } }.
 --   noZero   true if no value shows "--", not 0 (an average of nothing).
 --   note     extra tooltip line (a caveat the player should know).
+--   nameFormat  how a "keyed" name is shown, if not as saved (string.format, e.g. "Level %s").
 --   language "english" if it only works in an English game client (it matches English names);
 --            "names" if it stores names in the client's language (zones). The window's tooltip
 --            says so. Metrics without it work the same in every language.
@@ -109,6 +110,10 @@ ns.METRICS = {
   M("deaths", "Deaths", "Deaths", "Deaths", "sum", nil, 60),
   M("instanceDeaths", "Deaths", "Deaths", "Deaths in instances", "sum"),
   M("deathZones", "Deaths", "Deaths", "Zones died in", "keyed"),
+  -- Deaths.lua. "Last deaths" is worked out from the saved log when shown (compute, details).
+  M("deathLevels", "Deaths", "Deaths", "Levels died at", "keyed"),
+  M("deathSubzones", "Deaths", "Deaths", "Places died in", "keyed"),
+  M("deathLog", "Deaths", "Deaths", "Last deaths", "sum"),
   M("spiritReleases", "Deaths", "Coming back", "Spirit releases", "sum"),
   M("resurrectOffers", "Deaths", "Coming back", "Resurrections offered", "sum"),
 
@@ -196,6 +201,8 @@ ns.METRIC_BY_ID.timeAFK.note = "Not counted where the game hides your AFK flag."
 ns.METRIC_BY_ID.timeResting.note = "In an inn or a city, where you rest."
 ns.METRIC_BY_ID.timeMounted.note = "On a mount, not counting flight paths."
 ns.METRIC_BY_ID.deathZones.language = "names" -- zone names in the client's language
+ns.METRIC_BY_ID.deathSubzones.language = "names"
+ns.METRIC_BY_ID.deathLevels.nameFormat = "Level %s"
 ns.METRIC_BY_ID.bossKills.language = "english" -- "<Boss> kills (<Instance>)" statistic names
 ns.METRIC_BY_ID.zones.language = "names"
 ns.METRIC_BY_ID.instances.language = "names"
@@ -287,6 +294,20 @@ ns.METRIC_BY_ID.rollRanges.details = function(rolls)
         { "Rolled " .. ns.FormatNumber(r.low) .. " (the bottom)", ns.FormatNumber(s.bottom) },
       },
     }
+  end
+  return rows
+end
+
+-- Last deaths: the count of the saved deaths (at most 20), opening to one row each, newest first.
+-- The compared player has none (Collect returns nothing for it).
+ns.METRIC_BY_ID.deathLog.compute = function(_, charKey)
+  local n = #ns.GetDeathLog(charKey)
+  return n > 0 and n or nil
+end
+ns.METRIC_BY_ID.deathLog.details = function(_, charKey)
+  local rows = {}
+  for i, death in ipairs(ns.GetDeathLog(charKey)) do
+    rows[i] = { label = ns.DescribeDeath(death, charKey == nil), value = ns.FormatDate(death.time) }
   end
   return rows
 end

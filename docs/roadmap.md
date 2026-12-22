@@ -110,10 +110,10 @@ cancelled `/camp`; the window shows the game's "Times camped" anyway.
 
 Start/stop timers and money diffs around rare events.
 
-- Time (**built in PR #39 (C1), 2026-12-22; checks 83-86 open**): per level, on flights, dead, AFK, resting, in instances, mounted (from
+- Time (**built, PR #39 (C1) merged 2026-12-22; checks 83-86 open**): per level, on flights, dead, AFK, resting, in instances, mounted (from
   `PLAYER_MOUNT_DISPLAY_CHANGED`, not movement events: all time on a mount, standing or moving;
   batch E's "moving while mounted" is the moving part only).
-- Wealth (**built in PR #40 (C2), 2026-12-22; checks 87-90 open**): gold spent on repairs, at
+- Wealth (**built, PR #40 (C2) merged 2026-12-22; checks 87-90 open**): gold spent on repairs, at
   vendors, on training and at the auction house, gold from auction sales and from mail, gold
   given and received in trades. Not built: gold on flights (the game counts "Gold spent on
   travel"), from quests (the game counts it), average gold per day (derived).
@@ -124,7 +124,8 @@ Start/stop timers and money diffs around rare events.
   `GetSendMailMoney`/`GetSendMailCOD`/`GetSendMailPrice` before sending; counted on
   `MAIL_SEND_SUCCESS` (✅), dropped on `MAIL_FAILED`. 🎮 how the recipient name looks with
   Forever surnames, and that the hook sees every send. Recipients: a keyed table, capped.
-- Death details (owner, 2026-12-18), after batch B: level, zone and subzone at each death
+- Death details (owner, 2026-12-18), after batch B (**level, subzone and the last-20 log built
+  in PR #41 (C3), merged 2026-12-22; checks 91-93 open; the cause is not built**): level, zone and subzone at each death
   (deaths by level, by subzone), and the cause: counts by what killed you. 🎮 cause: try
   `C_DeathRecap.GetRecapEvents` (✅, fields undocumented) and the damage meter's `Deaths`
   type; values may be secret. Plus **the last 20 deaths** (when, level, zone/subzone, cause):
@@ -334,9 +335,9 @@ The owner's must-haves, collected from the decisions above:
   no range limit (owner, 2026-12-21). Not saved across `/reload` (privacy; the owner can say if
   he wants a short capped list of past comparisons).
 - Hardcore teaser and disabled Hardcore category (2026-12-21): built with the "Coming next"
-  page (PR #38, 2026-12-22); checks 79–82 open. The owner plans the first release
+  page (PR #38, merged 2026-12-22); checks 79–82 open. The owner plans the first release
   within two weeks (by about 2027-01-04), so before Hardcore.
-- "Coming next" page with planned stats and where to send feedback (2026-12-22): built (same PR).
+- "Coming next" page with planned stats and where to send feedback (2026-12-22): merged (same PR).
   The CurseForge address is still missing: fill it in `ns.FEEDBACK` in `Coming.lua` after the
   project exists.
 - Create the CurseForge project and connect its webhook to this repo (`docs/release-workflow.md`,

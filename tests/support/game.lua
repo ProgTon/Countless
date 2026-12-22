@@ -14,6 +14,7 @@ local game = {
   xpMax = 1000,
   money = 5000,
   zone = "Elwynn Forest",
+  subzone = "", -- GetSubZoneText
   inInstance = false,
   instanceName = "",
   instanceID = 0,
@@ -128,6 +129,9 @@ function GetMoney()
 end
 function GetZoneText()
   return game.zone
+end
+function GetSubZoneText()
+  return game.subzone
 end
 function IsInInstance()
   if game.inInstance then

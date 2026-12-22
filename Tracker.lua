@@ -368,6 +368,20 @@ function handlers.PLAYER_DEAD()
   if ns.IsReadable(zone) and zone ~= "" then
     ns.AddKeyed("deathZones", zone)
   end
+  -- Level and place, and the log of the last deaths (Deaths.lua).
+  local level = UnitLevel("player")
+  if not (ns.IsReadable(level) and type(level) == "number") then
+    level = ns.char.level
+  end
+  local subzone = GetSubZoneText()
+  local place = ns.DeathPlace(zone, subzone)
+  if level then
+    ns.AddKeyed("deathLevels", tostring(level))
+  end
+  if place then
+    ns.AddKeyed("deathSubzones", place)
+  end
+  ns.RecordDeath(time(), level, zone, subzone, IsInInstance())
 end
 
 -- Fires when the spirit is released, and when a resurrection is taken before releasing (then

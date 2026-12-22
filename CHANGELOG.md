@@ -6,6 +6,10 @@ All notable changes to **Countless** are documented in this file.
 
 ### Added
 
+- Death details (Deaths): the levels and places you died in, and "Last deaths", your last 20
+  deaths with level, place and date (click the row to open it; with all characters selected
+  it merges them, newest first, with the name). Counted from now on. Places are in your client's
+  language.
 - Where your gold goes and comes from (Wealth): gold spent on repairs, at vendors, on training
   and at the auction house; gold from auction sales and from mail; gold given and received in
   trades. Each change of money counts for at most one of them, so they never add up to more

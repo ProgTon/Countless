@@ -245,6 +245,9 @@ merged 2026-12-21). `/probe` (kit KitProbe) lists the open ones.
 | 88 | Gold stats (step 2): train a spell: Gold spent on training. Post an auction (deposit) and place a bid: Gold spent at the auction house | open |
 | 89 | Gold stats (step 3): take the money from an auction-sale mail: Gold from auction sales; from a mail a player sent: Gold from mail. Then loot some gold: Gold from mail doesn't rise. If sales show under mail, `/dump GetInboxInvoiceInfo(1)` with a sale mail selected and send the output | open |
 | 90 | Gold stats (step 4): trade 1 copper to a player (and receive 1 back): Gold given / received in trades +1. Cancel a trade: nothing | open |
+| 91 | Death details (PR #41 step 1): die once: Deaths > Levels died at and Places died in each gain an entry (hover for "Level N" and "Subzone, Zone") | open |
+| 92 | Death details (step 2): click Last deaths: a row with your level, subzone and zone, and today's date. Die in a dungeon too: it shows there | open |
+| 93 | Death details (step 3): with "All characters" selected, Last deaths shows the deaths of every character, newest first, with the character's name | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat

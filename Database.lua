@@ -23,6 +23,8 @@
 --       at the first login that day (Tracker.lua RecordLogin): time(), Countless's own time
 --       logged in then, the /played total then (filled in when it arrives), level, addon
 --       version. Lets later features place any date in played time (time per level, coverage).
+--     deathLog = { { time, level, zone, subzone, instance }, ... }: the last 20 deaths, oldest
+--       first (Deaths.lua). A `cause` field is reserved for later (what killed the character).
 --     sinceTime = { [metric id] = Countless's own time logged in (stats.sessionTime) when the
 --       character started counting it }, for "coverage": the share of the character's /played
 --       time the stat has been counted for (ns.GetCoverage). Metrics that started with
