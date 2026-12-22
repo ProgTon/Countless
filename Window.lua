@@ -313,6 +313,9 @@ local function ShowStatTooltip(line)
     GameTooltip:AddLine("Names are in your game client's language; switching language starts new entries",
       0.6, 0.6, 0.6, true)
   end
+  if metric.note then
+    GameTooltip:AddLine(metric.note, 0.6, 0.6, 0.6, true)
+  end
   if line.canExpand and metric.details then
     GameTooltip:AddLine(expanded[metric.id] and "Click to close" or "Click to open", 0, 1, 0)
   elseif line.canExpand then

@@ -233,6 +233,10 @@ merged 2026-12-21). `/probe` (kit KitProbe) lists the open ones.
 | 76 | Compare (step 2): a creature, yourself, or in combat: a chat line says why, nothing changes. Also "Compare with target" in the character menu appears only with a player targeted | open |
 | 77 | Compare (step 3): open the game's Achievement window and compare there, after Countless compared: it still works | open |
 | 78 | Compare (step 4): `/reload`: the compared entry is gone, and `Countless.lua` in SavedVariables has no trace of the other player | open |
+| 83 | Time stats (PR `feat/time-stats` step 1): `/played`, then `/cl` > Time > Time per level (hover): this level's time matches "Time played this level" | open |
+| 84 | Time stats (step 2): die, wait 30 s, resurrect: Time dead rises by about 30 s and stops rising | open |
+| 85 | Time stats (step 3): `/afk`, wait 30 s, `/afk` again: Time AFK +30 s (if it stays 0, the game hides the flag: note it). Stand in a city for 30 s: Time resting rises, and stops when you leave | open |
+| 86 | Time stats (step 4): ride a mount 30 s: Time mounted +30 s. Take a flight: Time on flight paths rises, Time mounted doesn't. Spend 1 min in a dungeon: Time in instances +60 s | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat
