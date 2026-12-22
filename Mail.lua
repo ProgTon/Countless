@@ -50,8 +50,14 @@ local function ReadForm()
   }
 end
 
+-- Postage doesn't count: the game may charge it for an empty form.
 local function Filled(form)
-  return form.money > 0 or form.cod > 0 or form.price > 0 or form.items > 0
+  return form.money > 0 or form.cod > 0 or form.items > 0
+end
+
+-- MAIL_SHOW: a form remembered earlier must not leak into the next mail.
+function ns.ForgetMailForm()
+  draft = nil
 end
 
 -- MAIL_SEND_INFO_UPDATE: the form changed. Remembered in case it's already emptied when SendMail's
@@ -77,6 +83,17 @@ local function Count(mail)
   if mail.recipient then
     local char = ns.char
     local key = (char and char.name or "?") .. " > " .. mail.recipient
+    -- Typed by hand: "friend" and "Friend" are one row (the first spelling is kept).
+    local saved = char and char.stats.mailRecipients
+    if saved and saved[key] == nil then
+      local lower = key:lower()
+      for existing in pairs(saved) do
+        if existing:lower() == lower then
+          key = existing
+          break
+        end
+      end
+    end
     ns.AddCapped("mailRecipients", key, ns.MAIL.MAX_RECIPIENTS)
   end
   if mail.money > 0 then
@@ -95,7 +112,9 @@ function ns.OnSendMail(recipient, now)
   Purge(now)
   local form = ReadForm()
   if not Filled(form) and draft then
+    local price = form.price
     form = draft
+    form.price = math.max(form.price, price)
   end
   draft = nil
   if type(recipient) == "string" and ns.IsReadable(recipient) then
@@ -147,7 +166,9 @@ end
 -- doesn't give a loss like that to anything else.
 function ns.MailMoneyLoss(spent, now)
   Purge(now)
-  for i, mail in ipairs(pending) do
+  -- The newest first: a mistyped name that failed without MAIL_FAILED is older than the one sent after it.
+  for i = #pending, 1, -1 do
+    local mail = pending[i]
     if not mail.lossSeen and mail.expected > 0 and mail.expected == spent then
       mail.lossSeen = true
       Count(mail)
@@ -171,9 +192,11 @@ function ns.MailRecipientName(key)
   if not to then
     return key
   end
-  local name = to:match("^([^%-]+)")
+  local name = to:match("^([^%-]+)"):lower()
+  to = to:lower()
   for _, char in pairs(CountlessDB and CountlessDB.chars or {}) do
-    if type(char) == "table" and (char.name == to or char.name == name) then
+    local own = type(char) == "table" and type(char.name) == "string" and char.name:lower()
+    if own and (own == to or own == name) then
       return key .. " (yours)"
     end
   end

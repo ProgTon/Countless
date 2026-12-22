@@ -163,6 +163,50 @@ t.test("recipients: 'You > Name' per mail, capped at 200 different, secret names
   t.eq(n, 200, "without a name nothing is added")
 end)
 
+t.test("a mistyped name that never fails: the loss goes to the newest mail with that amount", function()
+  local before = stat("mailsSent")
+  send("Frend", { money = 60 })
+  send("Friend", { money = 60 })
+  pay(-90)
+  t.eq(stat("mailsSent"), before + 1, "one")
+  t.eq(recipients()[ns.char.name .. " > Frend"], nil, "the mistyped name isn't credited")
+  at(10)
+end)
+
+t.test("postage for an empty form doesn't hide the remembered form; MAIL_SHOW forgets it", function()
+  local items = stat("mailItems")
+  form = { money = 0, cod = 0, price = 30, items = 2 }
+  wow.fire("MAIL_SEND_INFO_UPDATE")
+  form = { money = 0, cod = 0, price = 30, items = 0 } -- emptied, postage still shown
+  wow.callHooks("SendMail", "Late2", "s", "b")
+  wow.fire("MAIL_SEND_SUCCESS")
+  t.eq(stat("mailItems"), items + 2, "the remembered items")
+  form = { money = 0, cod = 0, price = 30, items = 1 }
+  wow.fire("MAIL_SEND_INFO_UPDATE")
+  wow.fire("MAIL_SHOW")
+  form = { money = 0, cod = 0, price = 30, items = 0 }
+  wow.callHooks("SendMail", "TextOnly", "s", "b")
+  wow.fire("MAIL_SEND_SUCCESS")
+  t.eq(stat("mailItems"), items + 2, "an old form doesn't leak into a text mail")
+  at(10)
+end)
+
+t.test("recipients typed in another case are one row", function()
+  send("friend", {})
+  wow.fire("MAIL_SEND_SUCCESS")
+  send("FRIEND", {})
+  wow.fire("MAIL_SEND_SUCCESS")
+  local n = 0
+  for key in pairs(recipients()) do
+    if key:lower() == (ns.char.name .. " > friend"):lower() then n = n + 1 end
+  end
+  t.eq(n, 1, "one row")
+  CountlessDB.chars["Player-9-0000000F"] = { name = "Alt Name", realm = "R", stats = {}, since = {}, sinceTime = {} }
+  t.eq(ns.MailRecipientName("Me > alt name"), "Me > alt name (yours)", "own, any case")
+  CountlessDB.chars["Player-9-0000000F"] = nil
+  at(10)
+end)
+
 t.test("own characters are marked when shown", function()
   CountlessDB.chars["Player-9-0000000F"] = { name = "Alt Name", realm = "R", stats = {}, since = {}, sinceTime = {} }
   t.eq(ns.MailRecipientName("Me > Alt Name"), "Me > Alt Name (yours)", "own")
@@ -222,7 +266,18 @@ t.test("empty slots, items without durability and hidden values are ignored", fu
   gear[1] = { id = 101, durability = 2 }
   look()
   t.eq(stat("itemsBroken"), 1, "unchanged")
-  t.eq(stat("durabilityLost"), 66, "unchanged")
+  t.eq(stat("durabilityLost"), 68, "the loss behind the hidden value is counted afterwards")
+end)
+
+t.test("a login or gear change schedules a look, so a missed event doesn't lose the first loss", function()
+  ns.ForgetDurability()
+  gear = { [3] = { id = 400, durability = 30 } }
+  wow.fire("PLAYER_ENTERING_WORLD", false, true) -- reload: the first look only remembers
+  C_Timer.RunPending()
+  gear[3].durability = 25
+  wow.fire("PLAYER_EQUIPMENT_CHANGED", 3, false)
+  C_Timer.RunPending()
+  t.eq(stat("durabilityLost"), 73, "counted without UPDATE_INVENTORY_DURABILITY")
 end)
 
 t.done()

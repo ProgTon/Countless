@@ -19,8 +19,9 @@ function ns.DurabilityLook()
     local okId, id = pcall(GetInventoryItemID, "player", slot)
     local okDur, current = pcall(GetInventoryItemDurability, slot)
     local before = last[slot]
-    if okId and okDur and type(id) == "number" and type(current) == "number" and ns.IsReadable(id)
-      and ns.IsReadable(current) then
+    if not (ns.IsReadable(id) and ns.IsReadable(current)) then
+      -- hidden: keep what was remembered, so a loss behind it is still counted later
+    elseif okId and okDur and type(id) == "number" and type(current) == "number" then
       if before and before.id == id and current < before.durability then
         ns.Add("durabilityLost", before.durability - current)
         if current <= 0 then
