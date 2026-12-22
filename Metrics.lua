@@ -16,11 +16,11 @@
 --   gameSource  where the game's value comes from, for the tooltip, if not the statistics
 --            (Time logged in: /played, read by Tracker.lua).
 --   compute  function(rolls, charKey) for metrics worked out from saved data when shown (the
---            /roll results, Rolls.lua; the last deaths, Deaths.lua): gets one character's rolls,
---            or all characters' merged, and the character's key (nil: all characters). Returns the
+--            /roll results, Rolls.lua; time per level, Timers.lua; last deaths, Deaths.lua): gets one
+--            character's rolls, or all characters' merged, and the character's key (nil: all characters). Returns the
 --            value (nil: none yet). Never stored.
 --   details  function(rolls, charKey) for metrics whose row opens to its own rows (numbers,
---            ranges, deaths) instead of one row per character: returns { { label, value, tooltip } }.
+--            ranges, levels, deaths) instead of one row per character: returns { { label, value, tooltip } }.
 --   noZero   true if no value shows "--", not 0 (an average of nothing).
 --   note     extra tooltip line (a caveat the player should know).
 --   nameFormat  how a "keyed" name is shown, if not as saved (string.format, e.g. "Level %s").
@@ -61,10 +61,18 @@ ns.METRICS = {
   G("goldLooted", "Wealth", "Income", "Gold looted", "sum", "money", 333),
   G("goldFromQuests", "Wealth", "Income", "Gold from quest rewards", "sum", "money", 326),
   G("goldFromVendors", "Wealth", "Income", "Gold from vendors", "sum", "money", 921),
+  M("goldFromAuctions", "Wealth", "Income", "Gold from auction sales", "sum", "money"),
+  M("goldFromMail", "Wealth", "Income", "Gold from mail", "sum", "money"),
   G("goldOnTravel", "Wealth", "Spending", "Gold spent on travel", "sum", "money", 1146),
   G("goldOnPostage", "Wealth", "Spending", "Gold spent on postage", "sum", "money", 1148),
+  M("goldOnRepairs", "Wealth", "Spending", "Gold spent on repairs", "sum", "money"),
+  M("goldAtVendors", "Wealth", "Spending", "Gold spent at vendors", "sum", "money"),
+  M("goldOnTraining", "Wealth", "Spending", "Gold spent on training", "sum", "money"),
+  M("goldAtAuction", "Wealth", "Spending", "Gold spent at the auction house", "sum", "money"),
   G("auctionPurchases", "Wealth", "Auction house", "Auction purchases", "sum", nil, 330),
   G("biggestBid", "Wealth", "Auction house", "Most expensive bid", "max", "money", 331),
+  M("goldTradedAway", "Wealth", "Trading", "Gold given in trades", "sum", "money"),
+  M("goldFromTrades", "Wealth", "Trading", "Gold received in trades", "sum", "money"),
 
   M("lootWindows", "Loot", "Loot", "Loot windows opened", "sum"),
   M("containersOpened", "Loot", "Loot", "Things opened", "sum"),
@@ -149,6 +157,15 @@ ns.METRICS = {
   M("playHours", "Time", "When you play", "Hours of the day played", "keyed", "time"),
   M("playWeekdays", "Time", "When you play", "Weekdays played", "keyed", "time"),
 
+  -- Timers (Timers.lua): running states added up in seconds, never polled.
+  M("timePerLevel", "Time", "Time per level", "Time per level", "sum", "time"), -- from stats.levelTimes
+  M("timeDead", "Time", "Time spent", "Time dead", "sum", "time"),
+  M("timeAFK", "Time", "Time spent", "Time AFK", "sum", "time"),
+  M("timeResting", "Time", "Time spent", "Time resting", "sum", "time"),
+  M("timeInInstances", "Time", "Time spent", "Time in instances", "sum", "time"),
+  M("timeMounted", "Time", "Time spent", "Time mounted", "sum", "time"),
+  M("timeOnFlights", "Time", "Time spent", "Time on flight paths", "sum", "time"),
+
   M("rolls1to100", "Rolls", "Rolls (1-100)", "Rolls", "sum"), -- not "rolls": that's the saved table
   M("rollAverage", "Rolls", "Rolls (1-100)", "Average roll", "average", "decimal"),
   M("rolled1", "Rolls", "Rolls (1-100)", "1s rolled", "sum"),
@@ -165,7 +182,24 @@ for _, m in ipairs(ns.METRICS) do
   ns.METRIC_BY_ID[m.id] = m
 end
 ns.METRIC_BY_ID.sessionTime.gameSource = "/played"
+-- Where gold goes (Money.lua): one cause per change of money, so these never add up to more than
+-- Gold earned and Gold spent.
+ns.METRIC_BY_ID.goldOnRepairs.note = "Repair all, and one item at a time at a vendor. Repairs paid by a guild "
+  .. "aren't counted."
+ns.METRIC_BY_ID.goldAtVendors.note = "Anything else you pay while a vendor's window is open."
+ns.METRIC_BY_ID.goldOnTraining.note = "Paid while a trainer's window is open."
+ns.METRIC_BY_ID.goldAtAuction.note = "Bids, buyouts and deposits."
+ns.METRIC_BY_ID.goldFromAuctions.note = "Money taken from a sale's mail; the mail's invoice must be readable."
+ns.METRIC_BY_ID.goldFromMail.note = "Money taken from other mail, such as gold sent by a player or a refund."
+ns.METRIC_BY_ID.goldTradedAway.note = "Counted for completed trades only, from the amounts in the trade window."
+ns.METRIC_BY_ID.goldFromTrades.note = "Counted for completed trades only, from the amounts in the trade window."
 ns.METRIC_BY_ID.honorKills.gameSource = "the game's PvP stats"
+ns.METRIC_BY_ID.timePerLevel.note = "The average of the levels you finished; until then, the level you're on. "
+  .. "Levels before Countless was installed are missing, except the level you were on when you first logged in."
+ns.METRIC_BY_ID.timeDead.note = "Dead or a ghost."
+ns.METRIC_BY_ID.timeAFK.note = "Not counted where the game hides your AFK flag."
+ns.METRIC_BY_ID.timeResting.note = "In an inn or a city, where you rest."
+ns.METRIC_BY_ID.timeMounted.note = "On a mount, not counting flight paths."
 ns.METRIC_BY_ID.deathZones.language = "names" -- zone names in the client's language
 ns.METRIC_BY_ID.deathSubzones.language = "names"
 ns.METRIC_BY_ID.deathLevels.nameFormat = "Level %s"
@@ -276,6 +310,15 @@ ns.METRIC_BY_ID.deathLog.details = function(_, charKey)
     rows[i] = { label = ns.DescribeDeath(death, charKey == nil), value = ns.FormatDate(death.time) }
   end
   return rows
+end
+
+-- Time per level: the average, opening to one row per level (Timers.lua).
+ns.METRIC_BY_ID.timePerLevel.noZero = true
+ns.METRIC_BY_ID.timePerLevel.compute = function(_, charKey)
+  return ns.AverageLevelTime(charKey)
+end
+ns.METRIC_BY_ID.timePerLevel.details = function(_, charKey)
+  return ns.LevelTimeRows(charKey)
 end
 
 -- True in an English game client (enUS, enGB). Unknown (no GetLocale) counts as English.

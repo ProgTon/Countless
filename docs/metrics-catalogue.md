@@ -72,7 +72,7 @@ where it adds something.
 | ★ UI reloads | `PLAYER_ENTERING_WORLD` (`isInitialLogin`, `isReloadingUi`) | ✅ | Rare | Args `b,b` seen. |
 | Loading screens | `PLAYER_ENTERING_WORLD` (neither flag) | ✅ | Rare | |
 | ★ Level-ups | `PLAYER_LEVEL_UP` | ✅ | Rare | |
-| Time per level | `PLAYER_LEVEL_UP` + played time | ✅ | Rare | Needs played time (Time). |
+| Time per level | `PLAYER_LEVEL_UP` + played time | ✅ | Rare | Built (C1): `FlushSession` adds the session's seconds under the current level; flushed before a level-up; `TIME_PLAYED_MSG`'s second value raises the current level. The row shows the average per finished level and opens to one row per level. Levels before Countless are missing. |
 | ★ XP gained | `PLAYER_XP_UPDATE` + `UnitXP` / `UnitXPMax` (diff, carry over at level-up) | ✅ | Moderate | |
 | Gear changes | `PLAYER_EQUIPMENT_CHANGED` | ✅ | Rare | |
 | Spells learned | `LEARNED_SPELL_IN_SKILL_LINE` | ✅ | Rare | |
@@ -88,12 +88,13 @@ where it adds something.
 | ★ Gold earned / spent (total) | `PLAYER_MONEY` + `GetMoney` diff | ✅ | Moderate | The base for everything below. |
 | ★ Most gold ever owned | `GetMoney` on `PLAYER_MONEY` | ✅ | Moderate | |
 | ★ Gold looted | `CHAT_MSG_MONEY`, or money diff while a loot window is open | ✅ | Moderate | 🎮 message format. |
-| Gold from / spent at vendors | money diff between `MERCHANT_SHOW` and `MERCHANT_CLOSED` | ✅ | Rare | |
-| Gold spent on repairs | hook `RepairAllItems`, `GetRepairAllCost` before | 🆕 | Rare | Single-item repairs need another hook. |
+| Gold spent at vendors | any loss that isn't a repair while a merchant window is open (or closed less than 1 s ago) | ✅ | Rare | Built (C2, `Money.lua`). |
+| Gold spent on repairs | `hooksecurefunc("RepairAllItems")` (not when the guild pays) marks the next loss for 2 s; `InRepairMode()` with a merchant open | 🆕 | Rare | Built (C2). 🎮 the hook fires and the guild argument. |
+| Gold spent on training / at the auction house | a loss with a trainer / the auction house open | ✅ | Rare | Built (C2). Auction: bids, buyouts and deposits. |
 | Gold spent on flights | money diff after `TakeTaxiNode` | 🆕 | Rare | Taxi window open (`TAXIMAP_OPENED`). |
 | Gold from quests | money diff on `QUEST_TURNED_IN` | ✅ | Rare | |
-| Gold from mail / auction house | money diff while `MAIL_SHOW` / `AUCTION_HOUSE_SHOW` | ✅ | Rare | Auction details need more APIs; later. |
-| Gold traded | `PLAYER_TRADE_MONEY`, `TRADE_SHOW`/`TRADE_CLOSED` | ✅ | Rare | |
+| Gold from auction sales / from mail | a gain after `TakeInboxMoney` / `AutoLootMailItem` on a mail whose `GetInboxInvoiceInfo` is `"seller"` / any other mail; each gain is matched to the mail's amount (`GetInboxHeaderInfo`), never to an open mailbox (`MAIL_CLOSED` was never seen firing) | 🆕 | Rare | Built (C2). 🎮 the invoice's return values on Forever. A quest reward (`QUEST_TURNED_IN` money) is never mail. |
+| Gold given / received in trades | `GetPlayerTradeMoney()` / `GetTargetTradeMoney()` read on `TRADE_MONEY_CHANGED` and `TRADE_ACCEPT_UPDATE` , added when the trade completes: what both last accepted | 🆕 | Rare | Built (C2). Never from the money difference. |
 | Average gold per day | derived | | | |
 
 ### Loot and items
@@ -114,7 +115,7 @@ where it adds something.
 |---|---|---|---|---|
 | ★ Jumps | `hooksecurefunc("JumpOrAscendStart")`, skip while falling, swimming, flying, on a flight path or in a vehicle | ✅ 🎮 | Moderate | Built. Fires on the key press: skip `IsFalling()` (mid-air) and `IsSwimming()` presses (check 2, 2026-12-19); `IsFlying()` is only a safety guard (no flying mounts on Forever). Holding the key: check 70. |
 | ★ Flights taken | `TakeTaxiNode`, counted once `UnitOnTaxi` turns true (buying can fail) | 🆕 / ✅ | Rare | The hook fires for every flight, also an addon's own call (check 8, 2026-12-19). |
-| Time on flights | take-off to `PLAYER_CONTROL_GAINED` | ✅ | Rare | |
+| Time on flights | take-off to `PLAYER_CONTROL_GAINED` | ✅ | Rare | Built (C1): `UnitOnTaxi` is read 0.5 s after control is lost and regained (it lags, findings 2026-12-16). |
 | ★ Zones visited / zone changes | `ZONE_CHANGED_NEW_AREA` + `GetZoneText` | ✅ | Moderate | Unique zones: a small set per character. |
 | Subzones discovered | `ZONE_CHANGED` + `GetSubZoneText` | ✅ | Moderate | Set can grow to a few hundred names. |
 | Mounts summoned | `PLAYER_MOUNT_DISPLAY_CHANGED` + `IsMounted` | ✅ | Rare | |
@@ -171,7 +172,7 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 | Deaths per zone / in instances | `PLAYER_DEAD` + `GetZoneText` / `IsInInstance` | ✅ | Rare | |
 | Deaths per level / per subzone, last 20 deaths | `PLAYER_DEAD` + `UnitLevel`, `GetSubZoneText` | ✅ | Rare | Built (C3, `Deaths.lua`). The log keeps time, level, zone, subzone and whether in an instance; the cause isn't known yet. |
 | Spirit releases / resurrections | `PLAYER_UNGHOST`, `PLAYER_ALIVE`, `RESURRECT_REQUEST` | ✅ | Rare | |
-| Time spent dead | `PLAYER_DEAD` → `PLAYER_ALIVE` / `PLAYER_UNGHOST` | ✅ | Rare | |
+| Time spent dead | `PLAYER_DEAD` → `PLAYER_ALIVE` / `PLAYER_UNGHOST` | ✅ | Rare | Built (C1). |
 | Times you lost durability | `UPDATE_INVENTORY_DURABILITY` | ✅ | Moderate | |
 
 ### Quests
@@ -220,9 +221,10 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 |---|---|---|---|---|
 | ★ Played time | `RequestTimePlayed` → `TIME_PLAYED_MSG` | ✅ | Rare | Done: "Time logged in" shows /played. Prints the /played line once per login: muting the chat frames for the answer broke a typed /played. |
 | ★ Session length, longest session | `PLAYER_LOGIN` → `PLAYER_LOGOUT` (`time()`) | ✅ | Rare | |
-| Time AFK | `PLAYER_FLAGS_CHANGED` + `UnitIsAFK` | ✅ | Moderate | |
-| Time resting / in cities | `PLAYER_UPDATE_RESTING` + `IsResting` | ✅ | Rare | |
-| Time in instances | `PLAYER_ENTERING_WORLD` + `IsInInstance` | ✅ | Rare | |
+| Time AFK | `PLAYER_FLAGS_CHANGED` + `UnitIsAFK` | ✅ | Moderate | Built (C1). A secret flag stops the timer. |
+| Time resting / in cities | `PLAYER_UPDATE_RESTING` + `IsResting` | ✅ | Rare | Built (C1). |
+| Time in instances | `PLAYER_ENTERING_WORLD` + `IsInInstance` | ✅ | Rare | Built (C1). |
+| Time mounted | `PLAYER_MOUNT_DISPLAY_CHANGED` + `IsMounted`, not `UnitOnTaxi` | ✅ | Rare | Built (C1). |
 | Logouts via `/camp` | `PLAYER_CAMPING` | ✅ | Rare | |
 
 ## Not possible on Forever (as far as we know)

@@ -43,6 +43,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-21 | **Other players' statistics** (owner): the first release shows the game's statistics of an inspected player next to yours. Sharing Countless's own counters between Countless users comes in a later release. Plan: "Other players' statistics" under Next. |
 | 2026-12-21 | **Hardcore category** (owner): stats for Forever's Hardcore ruleset (live 2027-02-04), shown only on Hardcore characters. Health percentages are secret on Forever, so the owner's "below 5/10/20 % health" stats need an in-game workaround. Plan: "Hardcore" under Next. |
 | 2026-12-21 | **Hardcore teaser** (owner): before Hardcore goes live, the window shows the Hardcore category greyed out and a countdown teaser. Plan: "Hardcore" under Next. |
+| 2026-12-22 | **"Coming next" page** (owner): the window shows what's planned and how players can request stats or leave feedback (CurseForge comments, GitHub issues). First release. Plan: "Coming next" under Next. |
 
 ## Open questions
 
@@ -109,11 +110,13 @@ cancelled `/camp`; the window shows the game's "Times camped" anyway.
 
 Start/stop timers and money diffs around rare events.
 
-- Time: per level, on flights, dead, AFK, resting, in instances, mounted (from
+- Time (**built, PR #39 (C1) merged 2026-12-22; checks 83-86 open**): per level, on flights, dead, AFK, resting, in instances, mounted (from
   `PLAYER_MOUNT_DISPLAY_CHANGED`, not movement events: all time on a mount, standing or moving;
   batch E's "moving while mounted" is the moving part only).
-- Wealth: gold from/spent at vendors, on repairs (🆕 hook), on flights (🆕), from quests, from
-  mail and the auction house, traded; average gold per day.
+- Wealth (**built, PR #40 (C2) merged 2026-12-22; checks 87-90 open**): gold spent on repairs, at
+  vendors, on training and at the auction house, gold from auction sales and from mail, gold
+  given and received in trades. Not built: gold on flights (the game counts "Gold spent on
+  travel"), from quests (the game counts it), average gold per day (derived).
 - Deaths: times durability was lost.
 - Postage (owner, 2026-12-18; the game only keeps "Gold spent on postage"): mails sent, per
   recipient as "Character A > Character B" (own characters marked), gold sent, COD mails, items
@@ -122,7 +125,7 @@ Start/stop timers and money diffs around rare events.
   `MAIL_SEND_SUCCESS` (✅), dropped on `MAIL_FAILED`. 🎮 how the recipient name looks with
   Forever surnames, and that the hook sees every send. Recipients: a keyed table, capped.
 - Death details (owner, 2026-12-18), after batch B (**level, subzone and the last-20 log built
-  in PR #41 (C3), 2026-12-22; checks 91-93 open; the cause is not built**): level, zone and subzone at each death
+  in PR #41 (C3), merged 2026-12-22; checks 91-93 open; the cause is not built**): level, zone and subzone at each death
   (deaths by level, by subzone), and the cause: counts by what killed you. 🎮 cause: try
   `C_DeathRecap.GetRecapEvents` (✅, fields undocumented) and the damage meter's `Deaths`
   type; values may be secret. Plus **the last 20 deaths** (when, level, zone/subzone, cause):
@@ -250,13 +253,13 @@ category with stats that matter when one death ends the character. Aim: ready fo
 Shown for Hardcore characters (`C_GameRules.IsHardcoreActive()`, ✅; false on all four
 normal rulesets).
 
-**Before launch: a teaser and a disabled category** (owner, 2026-12-21). Ships before
+**Before launch: a teaser and a disabled category** (owner, 2026-12-21; built in PR #38). Ships before
 2027-02-04 so players see it coming:
 
 - The **Hardcore** category is in the category list but greyed out and can't be opened. Its
   tooltip: "Coming with Hardcore on February 4" and a few of the planned stats.
 - A **teaser** in the window (a line on the summary page, under the title) counting down:
-  "Hardcore arrives in N days. Countless will be counting your close calls." Shown from the
+  "Hardcore arrives in N days. Countless will be counting your close calls." (N counts UTC dates) Shown from the
   first release on (planned by about 2027-01-04). Uses `GetServerTime()` against the launch time, 2027-02-04
   23:00 UTC; Hardcore rolls out region by region, so after that time the line says "Hardcore
   is here" until the player has a Hardcore character or a week has passed, then goes away.
@@ -296,6 +299,24 @@ Checks once Hardcore is live (or on its PTR): the health workarounds, death reca
 a fall, drowning and fatigue, the Hardcore death and Duel to the Death messages, and whether
 Countless sees `IsHardcoreActive()` true on a Hardcore realm.
 
+### "Coming next" page and feedback (owner, 2026-12-22; built in PR #38)
+
+A page in the window, like the summary page (its own entry at the bottom of the category list,
+"Coming next"), that shows players what's planned and how to ask for more. First release.
+
+- **Planned stats:** a short, player-facing list in plain words, grouped like the roadmap's
+  batches ("Coming soon: gold spent on repairs, time per level, distance by mount, flight path
+  and swimming...", "With Hardcore: close calls, deaths from falling, Hall of the fallen").
+  Kept in one small Lua table (`Coming.lua`), never dates or promises. This roadmap stays the
+  home of the plan; the release checklist (`docs/release-workflow.md`) gets a step to refresh
+  the table and drop what the release built.
+- **Feedback text:** "Missing a stat? Found a bug? Tell us." with the CurseForge project page
+  (comments) and the GitHub issues page. WoW can't open links, so each address sits in a
+  read-only box that selects its text on click, ready to copy (Ctrl+C).
+- The greyed-out Hardcore category's tooltip points here too.
+- Ideas for later (not planned): a GitHub issue template "Stat request", and a line in
+  `/countless help` pointing to the page.
+
 ### Before the first release
 
 The owner's must-haves, collected from the decisions above:
@@ -313,8 +334,12 @@ The owner's must-haves, collected from the decisions above:
   `GetComparisonStatistic` returns the game's text (8 deaths, 6g 13s 78c on another player), with
   no range limit (owner, 2026-12-21). Not saved across `/reload` (privacy; the owner can say if
   he wants a short capped list of past comparisons).
-- Hardcore teaser and disabled Hardcore category (2026-12-21): see "Hardcore". The owner plans
-  the first release within two weeks (by about 2027-01-04), so before Hardcore.
+- Hardcore teaser and disabled Hardcore category (2026-12-21): built with the "Coming next"
+  page (PR #38, merged 2026-12-22); checks 79–82 open. The owner plans the first release
+  within two weeks (by about 2027-01-04), so before Hardcore.
+- "Coming next" page with planned stats and where to send feedback (2026-12-22): merged (same PR).
+  The CurseForge address is still missing: fill it in `ns.FEEDBACK` in `Coming.lua` after the
+  project exists.
 - Create the CurseForge project and connect its webhook to this repo (`docs/release-workflow.md`,
   "First release").
 - Upload the CurseForge icon (`docs/images/icon-curseforge.png`).

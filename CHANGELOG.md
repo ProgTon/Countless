@@ -10,6 +10,20 @@ All notable changes to **Countless** are documented in this file.
   deaths with level, place and date (click the row to open it; with all characters selected
   it merges them, newest first, with the name). Counted from now on. Places are in your client's
   language.
+- Where your gold goes and comes from (Wealth): gold spent on repairs, at vendors, on training
+  and at the auction house; gold from auction sales and from mail; gold given and received in
+  trades. Each change of money counts for at most one of them, so they never add up to more
+  than Gold earned and Gold spent. Counted from now on.
+- Time stats (Time category): time per level, time dead, AFK, resting, in instances, mounted
+  and on flight paths. Click "Time per level" to see each level, and hover a level to compare
+  your characters on it. Counted from now on; levels before Countless was installed are missing
+  from "Time per level" (except the one you're on, which takes the game's own number).
+- A "Coming next" page at the bottom of the category list: the stats planned next, and where to
+  send a stat request or a bug report. Addresses sit in boxes you can click and copy with
+  Ctrl+C.
+- A greyed-out **Hardcore** category with a tooltip about what's coming, and a countdown line on
+  the Summary page until Hardcore starts on February 4. The window is a little taller to fit
+  both.
 - Compare with another player: target a player and type `/cl compare`, or pick "Compare with
   target" at the bottom of the window's character menu. The window shows their game statistics
   (deaths, quests, kills, gold, flights and the rest the game keeps) as "Compared: <name>", with

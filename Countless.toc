@@ -20,6 +20,9 @@ Core.lua
 Circles.lua
 Rolls.lua
 Deaths.lua
+Money.lua
+Timers.lua
+Coming.lua
 Tracker.lua
 Window.lua
 Broker.lua

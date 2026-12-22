@@ -26,6 +26,9 @@ local function TrackMoney()
     elseif diff < 0 then
       ns.Add("moneySpent", -diff)
     end
+    if diff ~= 0 then
+      ns.MoneyChanged(diff, GetTime()) -- gives it to a cause (Money.lua), once
+    end
   end
   lastMoney = money
   ns.SetMax("mostMoney", money)
@@ -166,14 +169,59 @@ function ns.FlushSession()
   if not (ns.char and session.start) then
     return
   end
+  ns.FlushTimers(GetTime())
   local elapsed = math.max(0, time() - session.start)
   local counted = session.counted or 0
   if elapsed > counted then
     ns.Add("sessionTime", elapsed - counted)
+    if ns.char.level then
+      ns.AddKeyed("levelTimes", tostring(ns.char.level), elapsed - counted)
+    end
     AddPlayTime(session.start + counted, session.start + elapsed)
     session.counted = elapsed
   end
   ns.SetMax("longestSession", elapsed)
+end
+
+-- Time in a state (Timers.lua). Each reads the game's own answer for its state, so an event
+-- that fires twice or in an odd order is harmless. A value the game hides (secret) stops the timer.
+local function Flag(value)
+  return ns.IsReadable(value) and value == true
+end
+
+local function UpdateDead()
+  ns.SetTimer("timeDead", Flag(UnitIsDeadOrGhost("player")), GetTime())
+end
+
+local function UpdateAFK()
+  ns.SetTimer("timeAFK", Flag(UnitIsAFK("player")), GetTime())
+end
+
+local function UpdateResting()
+  ns.SetTimer("timeResting", Flag(IsResting()), GetTime())
+end
+
+local function UpdateInstance()
+  local inInstance, instanceType = IsInInstance()
+  ns.SetTimer("timeInInstances", Flag(inInstance) and instanceType ~= "none", GetTime())
+end
+
+-- On a flight path the character may also count as mounted: flights have their own timer.
+local function UpdateMounted()
+  ns.SetTimer("timeMounted", Flag(IsMounted()) and not Flag(UnitOnTaxi("player")), GetTime())
+end
+
+local function UpdateFlight()
+  ns.SetTimer("timeOnFlights", Flag(UnitOnTaxi("player")), GetTime())
+  UpdateMounted()
+end
+
+local function UpdateTimers()
+  UpdateDead()
+  UpdateAFK()
+  UpdateResting()
+  UpdateInstance()
+  UpdateFlight()
 end
 
 function handlers.PLAYER_LOGIN()
@@ -201,7 +249,8 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
   end
   mounted = IsMounted()
   -- Money and XP start from nothing at login and /reload (fresh Lua state); after other
-  -- loading screens this catches up on anything PLAYER_MONEY didn't report.
+  -- loading screens this catches up on anything PLAYER_MONEY didn't report, with no cause.
+  ns.ClearMoneyContexts()
   TrackMoney()
   if not lastXP then
     ResetXP()
@@ -209,6 +258,7 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
   TrackZone()
   TrackInstance()
   TrackAlive()
+  UpdateTimers()
   if isInitialLogin or isReloadingUi then
     -- The game's statistics may arrive from the server a little after login.
     C_Timer.After(5, ns.ReadGameStats)
@@ -231,10 +281,15 @@ function handlers.PLAYER_LOGOUT()
 end
 
 -- Answers our request and a /played the player types alike.
-function handlers.TIME_PLAYED_MSG(total)
+function handlers.TIME_PLAYED_MSG(total, thisLevel)
   if type(total) == "number" and ns.IsReadable(total) then
     playedTotal, playedAt = total, time()
     UpdatePlayed()
+    -- The game's time on this level covers what Countless missed: flush first, then raise.
+    ns.FlushSession()
+    if ns.IsReadable(thisLevel) then
+      ns.RaiseLevelTime(ns.char.level, thisLevel)
+    end
     -- The /played total at today's first login, for the login history.
     local entry = type(ns.char.history) == "table" and ns.char.history[date("%Y-%m-%d", playedAt)]
     if entry and not entry.played then
@@ -244,6 +299,7 @@ function handlers.TIME_PLAYED_MSG(total)
 end
 
 function handlers.PLAYER_LEVEL_UP(level)
+  ns.FlushSession() -- the time so far belongs to the old level
   ns.Add("levelUps")
   ns.SetLevel(ns.char, level)
 end
@@ -297,6 +353,7 @@ end
 -- no event said the character was alive again.
 function handlers.PLAYER_DEAD()
   local state = CountlessCharDB
+  UpdateDead() -- also for a death the game resent at login
   if deathResent then
     deathResent = nil
     return
@@ -337,6 +394,7 @@ function handlers.PLAYER_ALIVE()
     end
   end
   TrackAlive()
+  UpdateDead()
 end
 
 function handlers.RESURRECT_REQUEST()
@@ -388,6 +446,7 @@ function handlers.PLAYER_MOUNT_DISPLAY_CHANGED()
     ns.Add("mountsSummoned")
   end
   mounted = now
+  UpdateMounted()
 end
 
 -- success is 1 for a kill, 0 for a wipe.
@@ -420,6 +479,27 @@ function handlers.PARTY_INVITE_REQUEST()
   ns.Add("partyInvites")
 end
 
+-- Windows that give a change of money its cause (Money.lua). Each closes twice at times: closing
+-- only sets a flag, so that's harmless.
+local function MoneyWindow(context, isOpen)
+  return function()
+    ns.MoneyContext(context, isOpen, GetTime())
+  end
+end
+handlers.MERCHANT_SHOW = MoneyWindow("merchant", true)
+handlers.MERCHANT_CLOSED = MoneyWindow("merchant", false)
+handlers.TRAINER_SHOW = MoneyWindow("trainer", true)
+handlers.TRAINER_CLOSED = MoneyWindow("trainer", false)
+handlers.AUCTION_HOUSE_SHOW = MoneyWindow("auction", true)
+handlers.AUCTION_HOUSE_CLOSED = MoneyWindow("auction", false)
+
+function handlers.QUEST_TURNED_IN(_, _, money)
+  ns.Add("questsCompleted")
+  if ns.IsReadable(money) then
+    ns.MarkQuestMoney(money, GetTime())
+  end
+end
+
 -- Each trade gets its own table, so a late message or timer can't count for the next one.
 -- Completed: the game's "Trade complete." info message (ERR_TRADE_COMPLETE, in the client's
 -- language). Cancelled: the window closed and no such message came within a second, so the
@@ -431,11 +511,38 @@ function handlers.TRADE_SHOW()
   trade = { open = true }
 end
 
+-- The money both sides put in the trade window, kept in the trade's own table: by the time the
+-- complete message comes the window is empty. What both sides last accepted is kept apart, so
+-- emptying the window doesn't change it, while a trade that fails and is changed gets a new one.
+local function ReadTradeMoney()
+  if trade and trade.open then
+    local give, get = ns.TradeAmounts()
+    if give then
+      trade.give, trade.get = give, get
+    end
+  end
+end
+handlers.TRADE_MONEY_CHANGED = ReadTradeMoney
+
+function handlers.TRADE_ACCEPT_UPDATE(player, target)
+  ReadTradeMoney()
+  if trade and (player == 1 or player == true) and (target == 1 or target == true) then
+    trade.agreed = { give = trade.give or 0, get = trade.get or 0 }
+  end
+end
+
 function handlers.UI_INFO_MESSAGE(_, message)
   if trade and not trade.decided and ns.IsReadable(message) and ERR_TRADE_COMPLETE
       and message == ERR_TRADE_COMPLETE then
     trade.decided, trade.completed = true, true
     ns.Add("tradesCompleted")
+    local moved = trade.agreed or trade
+    if moved.give and moved.give > 0 then
+      ns.Add("goldTradedAway", moved.give)
+    end
+    if moved.get and moved.get > 0 then
+      ns.Add("goldFromTrades", moved.get)
+    end
   end
 end
 
@@ -517,6 +624,9 @@ end
 
 function handlers.PLAYER_STARTED_MOVING()
   moving = true
+  if ns.TimerRunning("timeOnFlights") then
+    UpdateFlight() -- in case UnitOnTaxi was still true at the check after landing
+  end
   if not sampling then
     sampling = true
     SampleMovement()
@@ -527,18 +637,74 @@ function handlers.PLAYER_STOPPED_MOVING()
   moving = nil
 end
 
-handlers.PLAYER_UNGHOST = TrackAlive
+function handlers.PLAYER_UNGHOST()
+  TrackAlive()
+  UpdateDead()
+end
+
+function handlers.PLAYER_FLAGS_CHANGED(unit)
+  if unit == "player" then
+    UpdateAFK()
+  end
+end
+
+handlers.PLAYER_UPDATE_RESTING = UpdateResting
+
+-- Control is lost and regained at take-off and landing, but UnitOnTaxi lags behind both
+-- (findings, 2026-12-16): ask again half a second later.
+local function CheckFlightLater()
+  C_Timer.After(0.5, UpdateFlight)
+end
+handlers.PLAYER_CONTROL_LOST = CheckFlightLater
+handlers.PLAYER_CONTROL_GAINED = CheckFlightLater
 
 function handlers.QUEST_ACCEPTED()
   ns.Add("questsAccepted")
 end
 
-function handlers.QUEST_TURNED_IN()
-  ns.Add("questsCompleted")
-end
-
 if RollOnLoot then
   hooksecurefunc("RollOnLoot", OnRollOnLoot)
+end
+
+-- Repair all: the loss of money it costs is the repair. With true the guild pays: nothing to mark.
+if RepairAllItems then
+  hooksecurefunc("RepairAllItems", function(guildBankRepair)
+    if not guildBankRepair then
+      local cost = GetRepairAllCost and GetRepairAllCost()
+      ns.MarkRepair(ns.IsReadable(cost) and cost or nil, GetTime())
+    end
+  end)
+end
+
+-- Taking money from a mail. An auction sale's invoice says "seller"; anything else (an unreadable
+-- invoice too) is "Gold from mail". The hook runs right after the call: the mail's data stays
+-- until the server answers.
+local function MailMoney(index)
+  if GetInboxHeaderInfo then
+    local money = select(5, GetInboxHeaderInfo(index)) -- packageIcon, stationeryIcon, sender, subject, money
+    if ns.IsReadable(money) and type(money) == "number" then
+      return money
+    end
+  end
+  return nil
+end
+local function MarkMail(index, amount)
+  local invoiceType = GetInboxInvoiceInfo and GetInboxInvoiceInfo(index)
+  ns.MarkMail(ns.IsReadable(invoiceType) and invoiceType == "seller", amount, GetTime())
+end
+if TakeInboxMoney then
+  hooksecurefunc("TakeInboxMoney", function(index)
+    local money = MailMoney(index)
+    MarkMail(index, money ~= 0 and money or nil) -- 0: there was money, so the amount is unknown
+  end)
+end
+if AutoLootMailItem then -- also takes mails with only items
+  hooksecurefunc("AutoLootMailItem", function(index)
+    local money = MailMoney(index)
+    if money ~= 0 then
+      MarkMail(index, money)
+    end
+  end)
 end
 
 -- Jumps: JumpOrAscendStart fires on every press of the jump key (check 2, 2026-12-19). A press
