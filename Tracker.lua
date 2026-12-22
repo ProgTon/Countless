@@ -248,6 +248,10 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
     ns.Add("loadingScreens")
   end
   mounted = IsMounted()
+  if isInitialLogin then
+    ns.MeterFreshLogin() -- sessions that already exist aren't this login's
+  end
+  ns.ReadDamageMeter()
   -- Money and XP start from nothing at login and /reload (fresh Lua state); after other
   -- loading screens this catches up on anything PLAYER_MONEY didn't report, with no cause.
   ns.ClearMoneyContexts()
@@ -338,6 +342,14 @@ function handlers.PLAYER_REGEN_ENABLED()
     ns.SetMax("longestFight", duration)
     combatStart = nil
   end
+  -- The game's damage meter (Damage.lua): now, and once more a second later for late data.
+  ns.ReadDamageMeter()
+  C_Timer.After(1, ns.ReadDamageMeter)
+end
+
+-- The player cleared the meter: what was counted for its sessions no longer applies.
+function handlers.DAMAGE_METER_RESET()
+  ns.ForgetMeter()
 end
 
 function handlers.LOSS_OF_CONTROL_ADDED(unit)

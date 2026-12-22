@@ -132,10 +132,11 @@ Damage meter addons on Forever work through the game's own damage meter, `C_Dama
 The game records every fight as a session; its numbers are **secret during combat** (meters show
 them live through widgets that accept secret values, without reading them) and **plain numbers
 out of combat** (probe: `totalAmount=number` out of combat, `secret` in combat). So Countless
-reads the fight that just ended once, on `PLAYER_REGEN_ENABLED`:
-`C_DamageMeter.GetCombatSessionFromType(Enum.DamageMeterSessionType.Current, type)` for each
-`Enum.DamageMeterType` it counts, then adds the player's own entry (`isLocalPlayer`) to the
-totals. One read per fight, per type: cheap.
+reads the meter on `PLAYER_REGEN_ENABLED` (and once more a second later): for each session
+not older than the last one counted, `C_DamageMeter.GetCombatSessionFromID(id, type)` per
+`Enum.DamageMeterType` it counts, the player's own entry (`isLocalPlayer`), and adds the
+*growth* since that session was last read (a session can span several fights, and a fight may
+start no new session). One read per fight, per type: cheap. Built in `Damage.lua`.
 
 Types available: `DamageDone`, `HealingDone`, `Absorbs`, `Interrupts`, `Dispels`,
 `DamageTaken`, `AvoidableDamageTaken`, `Deaths`, `EnemyDamageTaken` (plus per-second variants).
@@ -146,12 +147,12 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 
 | Metric | How | API | Cost | Notes |
 |---|---|---|---|---|
-| ★ Damage done (total, per fight, biggest fight) | damage meter, `DamageDone` | ✅ 🎮 | Rare | |
+| ★ Damage done (total, per fight, biggest fight) | damage meter, `DamageDone` | ✅ 🎮 | Rare | Built. "Most damage in one fight" is the biggest session total. Pets: 🎮 (included or not). |
 | ★ Healing done, absorbs | `HealingDone`, `Absorbs` | ✅ 🎮 | Rare | |
 | ★ Damage taken, avoidable damage taken | `DamageTaken`, `AvoidableDamageTaken` | ✅ 🎮 | Rare | "Avoidable": standing in fire. |
-| Interrupts, dispels | `Interrupts`, `Dispels` | ✅ 🎮 | Rare | |
-| Top spell (by damage) | `combatSpells` of the player's source | ✅ 🎮 | Rare | Per-fight table; keep only a running top few. |
-| Overkill damage | `overkillAmount` per spell | ✅ 🎮 | Rare | |
+| Interrupts, dispels | `Interrupts`, `Dispels` | ✅ 🎮 | Rare | Built. |
+| Top spell (by damage) | `combatSpells` of the player's source | ✅ 🎮 | Rare | Built as "Damage by spell": the 100 biggest, by spell ID, opens to one row per spell. |
+| Overkill damage | `overkillAmount` per spell | ✅ 🎮 | Rare | Built (sum over the spells). |
 | Enemies damaged by name | `EnemyDamageTaken`, per-target `unitName`, `isMob` | ✅ 🎮 | Rare | Close to "creatures fought"; not kills. Keyed by name: cap the table. |
 | Group members' deaths seen | `Deaths` | ✅ 🎮 | Rare | |
 | ★ Time in combat / fights | `PLAYER_REGEN_DISABLED` → `PLAYER_REGEN_ENABLED` | ✅ | Moderate | |

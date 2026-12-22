@@ -6,6 +6,10 @@ All notable changes to **Countless** are documented in this file.
 
 ### Added
 
+- Damage and healing (Combat): damage done, most damage in one fight, overkill, damage by spell
+  (opens to your biggest 100 spells), healing done, damage absorbed, damage taken, avoidable
+  damage taken, spells interrupted and dispels, from the game's own damage meter. Counted from now
+  on; the numbers may include or leave out pets.
 - Death details (Deaths): the levels and places you died in, and "Last deaths", your last 20
   deaths with level, place and date (click the row to open it; with all characters selected
   it merges them, newest first, with the name). Counted from now on. Places are in your client's
