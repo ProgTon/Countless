@@ -250,13 +250,13 @@ category with stats that matter when one death ends the character. Aim: ready fo
 Shown for Hardcore characters (`C_GameRules.IsHardcoreActive()`, ✅; false on all four
 normal rulesets).
 
-**Before launch: a teaser and a disabled category** (owner, 2026-12-21). Ships before
+**Before launch: a teaser and a disabled category** (owner, 2026-12-21; built in PR #38). Ships before
 2027-02-04 so players see it coming:
 
 - The **Hardcore** category is in the category list but greyed out and can't be opened. Its
   tooltip: "Coming with Hardcore on February 4" and a few of the planned stats.
 - A **teaser** in the window (a line on the summary page, under the title) counting down:
-  "Hardcore arrives in N days. Countless will be counting your close calls." Shown from the
+  "Hardcore arrives in N days. Countless will be counting your close calls." (N counts UTC dates) Shown from the
   first release on (planned by about 2027-01-04). Uses `GetServerTime()` against the launch time, 2027-02-04
   23:00 UTC; Hardcore rolls out region by region, so after that time the line says "Hardcore
   is here" until the player has a Hardcore character or a week has passed, then goes away.
@@ -296,7 +296,7 @@ Checks once Hardcore is live (or on its PTR): the health workarounds, death reca
 a fall, drowning and fatigue, the Hardcore death and Duel to the Death messages, and whether
 Countless sees `IsHardcoreActive()` true on a Hardcore realm.
 
-### "Coming next" page and feedback (owner, 2026-12-22)
+### "Coming next" page and feedback (owner, 2026-12-22; built in PR #38)
 
 A page in the window, like the summary page (its own entry at the bottom of the category list,
 "Coming next"), that shows players what's planned and how to ask for more. First release.
@@ -331,10 +331,12 @@ The owner's must-haves, collected from the decisions above:
   `GetComparisonStatistic` returns the game's text (8 deaths, 6g 13s 78c on another player), with
   no range limit (owner, 2026-12-21). Not saved across `/reload` (privacy; the owner can say if
   he wants a short capped list of past comparisons).
-- Hardcore teaser and disabled Hardcore category (2026-12-21): see "Hardcore". The owner plans
-  the first release within two weeks (by about 2027-01-04), so before Hardcore.
-- "Coming next" page with planned stats and where to send feedback (2026-12-22): see
-  "Coming next" page; needs the CurseForge project's address.
+- Hardcore teaser and disabled Hardcore category (2026-12-21): built with the "Coming next"
+  page (PR #38, 2026-12-22); checks 79–82 open. The owner plans the first release
+  within two weeks (by about 2027-01-04), so before Hardcore.
+- "Coming next" page with planned stats and where to send feedback (2026-12-22): built (same PR).
+  The CurseForge address is still missing: fill it in `ns.FEEDBACK` in `Coming.lua` after the
+  project exists.
 - Create the CurseForge project and connect its webhook to this repo (`docs/release-workflow.md`,
   "First release").
 - Upload the CurseForge icon (`docs/images/icon-curseforge.png`).
