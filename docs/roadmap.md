@@ -122,7 +122,7 @@ Start/stop timers and money diffs around rare events.
   `MAIL_SEND_SUCCESS` (✅), dropped on `MAIL_FAILED`. 🎮 how the recipient name looks with
   Forever surnames, and that the hook sees every send. Recipients: a keyed table, capped.
 - Death details (owner, 2026-12-18), after batch B (**level, subzone and the last-20 log built
-  in PR #P3 (C3), 2026-12-22; checks 91-93 open; the cause is not built**): level, zone and subzone at each death
+  in PR #41 (C3), 2026-12-22; checks 91-93 open; the cause is not built**): level, zone and subzone at each death
   (deaths by level, by subzone), and the cause: counts by what killed you. 🎮 cause: try
   `C_DeathRecap.GetRecapEvents` (✅, fields undocumented) and the damage meter's `Deaths`
   type; values may be secret. Plus **the last 20 deaths** (when, level, zone/subzone, cause):
