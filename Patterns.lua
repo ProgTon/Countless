@@ -5,26 +5,29 @@ local _, ns = ...
 -- The pattern for a format string: "%s rolls %d (%d-%d)" -> captures per %s / %d. Positional
 -- forms ("%1$s", "%2$d") are supported. nArgs is how many arguments the string must have
 -- (nil: any number up to 4). openEnd: don't require the end of the message (the game sometimes
--- adds a bonus to the end of a line): the pattern then stops after the last argument.
+-- adds a bonus to the end of a line): the pattern then stops after the last argument. Only when
+-- that argument is a number: a name that comes last (some languages) would swallow the rest, so
+-- the whole string is kept then.
 -- Returns the pattern and `order`: order[i] is the argument number of capture i. nil for a format
 -- that is missing, empty or doesn't have nArgs arguments.
 function ns.MessagePattern(format, nArgs, openEnd)
   if type(format) ~= "string" or format == "" then
     return nil
   end
-  local order, nextArg = {}, 1
+  local order, nextArg, lastKind = {}, 1, nil
   local pattern = format:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
   -- Escaped specifiers now read "%%s", "%%d" or "%%1%$s".
   pattern = pattern:gsub("%%%%(%d?)%%?%$?([sd])", function(index, kind)
     local arg = tonumber(index) or nextArg
     nextArg = nextArg + 1
     order[#order + 1] = arg
+    lastKind = kind
     return kind == "s" and "(.+)" or "(%d+)"
   end)
   if #order == 0 or #order > 4 or (nArgs and #order ~= nArgs) then
     return nil
   end
-  if openEnd then
+  if openEnd and lastKind == "d" then
     -- Cut after the last capture: whatever follows it (the closing full stop) isn't required.
     local cut = 0
     for _, marker in ipairs({ "(.+)", "(%d+)" }) do

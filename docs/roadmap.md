@@ -77,7 +77,7 @@ Built: manual `/roll` results (PR #30, checks 71–74 open). Built: jumps (check
 interrupts, dispels, overkill and damage by spell (PR #45, `Damage.lua`; check 6 outdoors
 answered, dungeons are check 95).
 
-Built (PR "Loot and skills", `Messages.lua`, check 3 format strings answered; real messages are
+Built (PR #46, `Messages.lua`, check 3 format strings answered; real messages are
 check 96): items looted and by quality, fishing catches, skill-ups, items crafted, reputation
 gained and lost, duels fought and won (check 97).
 
