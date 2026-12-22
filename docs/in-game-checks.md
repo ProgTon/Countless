@@ -254,7 +254,7 @@ game" means an automated test proves it.
 | 94 | Damage meter (batch A/D, `/probe`): fight twice and `/reload` between; Damage done grows by each fight once, a fight in a dungeon too. Recorded: session IDs, amounts, the first `EnemyDamageTaken` and `Deaths` entries | open |
 | 95 | Damage meter in a dungeon: after a dungeon fight the player's entry is readable (not secret) when `PLAYER_REGEN_ENABLED` fires | open |
 | 96 | Loot and skill messages (`/probe`, recorded): loot a single item, a stack, a skill-up, some reputation, craft an item, catch a fish. Records which messages arrive, whether they're secret, and what `C_Item.GetItemQualityByID` says for a looted link | open |
-| 97 | Duel messages (`/probe`, recorded): duel someone and win or lose. Records `DUEL_WINNER_KNOCKOUT` and `DUEL_WINNER_RETREAT` and the message text, to confirm that argument 1 is the winner | open |
+| 97 | Duel messages (`/probe`, recorded): duel someone twice, win once and lose once. Expect Duels +2 and Duels won +1, which confirms that argument 1 of `DUEL_WINNER_KNOCKOUT` and `DUEL_WINNER_RETREAT` is the winner | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat
