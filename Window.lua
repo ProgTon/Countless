@@ -219,7 +219,7 @@ local function ShowStatTooltip(line)
     return
   end
   if line.detail then
-    -- One number or range under an opened /roll row.
+    -- A row under an opened one: a number or range of /roll, a level.
     GameTooltip:SetOwner(line, "ANCHOR_RIGHT")
     GameTooltip:AddLine(line.detail.label, 1, 1, 1)
     for _, pair in ipairs(line.detail.tooltip or {}) do
@@ -316,6 +316,9 @@ local function ShowStatTooltip(line)
   elseif metric.language == "names" then
     GameTooltip:AddLine("Names are in your game client's language; switching language starts new entries",
       0.6, 0.6, 0.6, true)
+  end
+  if metric.note then
+    GameTooltip:AddLine(metric.note, 0.6, 0.6, 0.6, true)
   end
   if line.canExpand and metric.details then
     GameTooltip:AddLine(expanded[metric.id] and "Click to close" or "Click to open", 0, 1, 0)
@@ -657,7 +660,7 @@ local function RefreshStats()
         end
         shownInSection = shownInSection + 1
         n = n + 1
-        local details = metric.details and value ~= nil and value ~= 0 and metric.details(ns.GetRolls(key))
+        local details = metric.details and value ~= nil and value ~= 0 and metric.details(ns.GetRolls(key), key)
         if metric.details then
           SetStat(GetLine(n), metric, shownInSection % 2 == 1, details and true or false, value, holder, fromGame,
             noValue)

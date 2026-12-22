@@ -237,6 +237,10 @@ merged 2026-12-21). `/probe` (kit KitProbe) lists the open ones.
 | 80 | Coming next (step 2): hover Hardcore: tooltip with the date and the planned Hardcore stats. Click it: nothing happens and it never lights up | open |
 | 81 | Coming next (step 3): click Coming next: the page is readable on the parchment. Click the GitHub box, Ctrl+C, paste in a browser: the address is right. Type in the box: the address stays. Escape leaves the box; after closing the window, movement keys work | open |
 | 82 | Coming next (step 4): on the page, type in the search box, then clear it: back on the page | open |
+| 83 | Time stats (PR #39 step 1): `/played`, then `/cl` > Time > click Time per level: it opens to one row per level, and your level's time matches "Time played this level". Hover a level: each character's time on it | open |
+| 84 | Time stats (step 2): die, wait 30 s, resurrect: Time dead rises by about 30 s and stops rising | open |
+| 85 | Time stats (step 3): `/afk`, wait 30 s, `/afk` again: Time AFK +30 s (if it stays 0, the game hides the flag: note it). Stand in a city for 30 s: Time resting rises, and stops when you leave | open |
+| 86 | Time stats (step 4): ride a mount 30 s: Time mounted +30 s. Take a flight: Time on flight paths rises, Time mounted doesn't. Spend 1 min in a dungeon: Time in instances +60 s | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat

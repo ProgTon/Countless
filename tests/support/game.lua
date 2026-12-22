@@ -20,6 +20,8 @@ local game = {
   dead = false, -- dead or a ghost
   mounted = false,
   onTaxi = false,
+  afk = false,
+  resting = false,
   falling = false,
   swimming = false,
   flying = false,
@@ -38,6 +40,12 @@ function GetServerTime()
 end
 function UnitIsDeadOrGhost()
   return game.dead
+end
+function UnitIsAFK()
+  return game.afk
+end
+function IsResting()
+  return game.resting
 end
 function IsMounted()
   return game.mounted

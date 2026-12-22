@@ -166,14 +166,59 @@ function ns.FlushSession()
   if not (ns.char and session.start) then
     return
   end
+  ns.FlushTimers(GetTime())
   local elapsed = math.max(0, time() - session.start)
   local counted = session.counted or 0
   if elapsed > counted then
     ns.Add("sessionTime", elapsed - counted)
+    if ns.char.level then
+      ns.AddKeyed("levelTimes", tostring(ns.char.level), elapsed - counted)
+    end
     AddPlayTime(session.start + counted, session.start + elapsed)
     session.counted = elapsed
   end
   ns.SetMax("longestSession", elapsed)
+end
+
+-- Time in a state (Timers.lua). Each reads the game's own answer for its state, so an event
+-- that fires twice or in an odd order is harmless. A value the game hides (secret) stops the timer.
+local function Flag(value)
+  return ns.IsReadable(value) and value == true
+end
+
+local function UpdateDead()
+  ns.SetTimer("timeDead", Flag(UnitIsDeadOrGhost("player")), GetTime())
+end
+
+local function UpdateAFK()
+  ns.SetTimer("timeAFK", Flag(UnitIsAFK("player")), GetTime())
+end
+
+local function UpdateResting()
+  ns.SetTimer("timeResting", Flag(IsResting()), GetTime())
+end
+
+local function UpdateInstance()
+  local inInstance, instanceType = IsInInstance()
+  ns.SetTimer("timeInInstances", Flag(inInstance) and instanceType ~= "none", GetTime())
+end
+
+-- On a flight path the character may also count as mounted: flights have their own timer.
+local function UpdateMounted()
+  ns.SetTimer("timeMounted", Flag(IsMounted()) and not Flag(UnitOnTaxi("player")), GetTime())
+end
+
+local function UpdateFlight()
+  ns.SetTimer("timeOnFlights", Flag(UnitOnTaxi("player")), GetTime())
+  UpdateMounted()
+end
+
+local function UpdateTimers()
+  UpdateDead()
+  UpdateAFK()
+  UpdateResting()
+  UpdateInstance()
+  UpdateFlight()
 end
 
 function handlers.PLAYER_LOGIN()
@@ -209,6 +254,7 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
   TrackZone()
   TrackInstance()
   TrackAlive()
+  UpdateTimers()
   if isInitialLogin or isReloadingUi then
     -- The game's statistics may arrive from the server a little after login.
     C_Timer.After(5, ns.ReadGameStats)
@@ -231,10 +277,15 @@ function handlers.PLAYER_LOGOUT()
 end
 
 -- Answers our request and a /played the player types alike.
-function handlers.TIME_PLAYED_MSG(total)
+function handlers.TIME_PLAYED_MSG(total, thisLevel)
   if type(total) == "number" and ns.IsReadable(total) then
     playedTotal, playedAt = total, time()
     UpdatePlayed()
+    -- The game's time on this level covers what Countless missed: flush first, then raise.
+    ns.FlushSession()
+    if ns.IsReadable(thisLevel) then
+      ns.RaiseLevelTime(ns.char.level, thisLevel)
+    end
     -- The /played total at today's first login, for the login history.
     local entry = type(ns.char.history) == "table" and ns.char.history[date("%Y-%m-%d", playedAt)]
     if entry and not entry.played then
@@ -244,6 +295,7 @@ function handlers.TIME_PLAYED_MSG(total)
 end
 
 function handlers.PLAYER_LEVEL_UP(level)
+  ns.FlushSession() -- the time so far belongs to the old level
   ns.Add("levelUps")
   ns.SetLevel(ns.char, level)
 end
@@ -297,6 +349,7 @@ end
 -- no event said the character was alive again.
 function handlers.PLAYER_DEAD()
   local state = CountlessCharDB
+  UpdateDead() -- also for a death the game resent at login
   if deathResent then
     deathResent = nil
     return
@@ -323,6 +376,7 @@ function handlers.PLAYER_ALIVE()
     end
   end
   TrackAlive()
+  UpdateDead()
 end
 
 function handlers.RESURRECT_REQUEST()
@@ -374,6 +428,7 @@ function handlers.PLAYER_MOUNT_DISPLAY_CHANGED()
     ns.Add("mountsSummoned")
   end
   mounted = now
+  UpdateMounted()
 end
 
 -- success is 1 for a kill, 0 for a wipe.
@@ -503,6 +558,9 @@ end
 
 function handlers.PLAYER_STARTED_MOVING()
   moving = true
+  if ns.TimerRunning("timeOnFlights") then
+    UpdateFlight() -- in case UnitOnTaxi was still true at the check after landing
+  end
   if not sampling then
     sampling = true
     SampleMovement()
@@ -513,7 +571,26 @@ function handlers.PLAYER_STOPPED_MOVING()
   moving = nil
 end
 
-handlers.PLAYER_UNGHOST = TrackAlive
+function handlers.PLAYER_UNGHOST()
+  TrackAlive()
+  UpdateDead()
+end
+
+function handlers.PLAYER_FLAGS_CHANGED(unit)
+  if unit == "player" then
+    UpdateAFK()
+  end
+end
+
+handlers.PLAYER_UPDATE_RESTING = UpdateResting
+
+-- Control is lost and regained at take-off and landing, but UnitOnTaxi lags behind both
+-- (findings, 2026-12-16): ask again half a second later.
+local function CheckFlightLater()
+  C_Timer.After(0.5, UpdateFlight)
+end
+handlers.PLAYER_CONTROL_LOST = CheckFlightLater
+handlers.PLAYER_CONTROL_GAINED = CheckFlightLater
 
 function handlers.QUEST_ACCEPTED()
   ns.Add("questsAccepted")

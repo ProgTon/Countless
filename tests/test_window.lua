@@ -714,6 +714,26 @@ t.test("a long character menu has a maximum height and scrolls", function()
   ns.RefreshWindow() -- the viewed character is gone: back to this one
 end)
 
+t.test("Time per level opens to one row per level, with the characters in the tooltip", function()
+  local level = ns.char.level
+  ns.char.level, ns.char.stats.levelTimes = 10, { ["9"] = 3600, ["10"] = 60 }
+  ns.GetWindowParts().searchBox:SetText("time per level")
+  ns.GetWindowParts().searchBox:GetScript("OnTextChanged")(ns.GetWindowParts().searchBox)
+  local line = row("Time per level")
+  t.eq(line.value:GetText(), "1h 0m", "the average")
+  t.eq(line.toggle:IsShown(), true, "opens")
+  t.eq(row("Level 9"), nil, "closed at first")
+  line:GetScript("OnClick")(line, "LeftButton")
+  t.eq(row("Level 9").value:GetText(), "1h 0m", "level 9")
+  t.eq(row("Level 10").value:GetText(), "1m 0s so far", "the current level")
+  wow.tooltip = {}
+  row("Level 9"):GetScript("OnEnter")(row("Level 9"))
+  t.eq(tooltipHas(ns.char.name), true, "this character's name")
+  line:GetScript("OnClick")(line, "LeftButton")
+  ns.char.level = level
+  ns.ClearSearch()
+end)
+
 local function typeInto(box, text)
   box:SetText(text)
   box:GetScript("OnTextChanged")(box, true)

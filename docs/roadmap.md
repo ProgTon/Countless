@@ -110,7 +110,7 @@ cancelled `/camp`; the window shows the game's "Times camped" anyway.
 
 Start/stop timers and money diffs around rare events.
 
-- Time: per level, on flights, dead, AFK, resting, in instances, mounted (from
+- Time (**built in PR #39 (C1), 2026-12-22; checks 83-86 open**): per level, on flights, dead, AFK, resting, in instances, mounted (from
   `PLAYER_MOUNT_DISPLAY_CHANGED`, not movement events: all time on a mount, standing or moving;
   batch E's "moving while mounted" is the moving part only).
 - Wealth: gold from/spent at vendors, on repairs (🆕 hook), on flights (🆕), from quests, from
