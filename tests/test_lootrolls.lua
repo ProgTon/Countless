@@ -163,6 +163,15 @@ t.test("our entry without a winner flag counts as rolled, not won", function()
   t.eq(loot().need[61][2], 0, "not won")
 end)
 
+t.test("a finished drop without our roll number yet waits; counted once when it comes", function()
+  drop(23, 1, finished(mine(0, nil, true)))
+  t.eq(loot().need[45], nil, "nothing yet")
+  drops["23-1"] = finished(mine(0, 45, true))
+  wow.fire("LOOT_HISTORY_UPDATE_DROP", 23, 1)
+  wow.fire("LOOT_HISTORY_UPDATE_DROP", 23, 1)
+  t.eq(loot().need[45][1], 1, "once")
+end)
+
 t.test("no loot history, missing events: no error", function()
   local saved = C_LootHistory
   C_LootHistory = nil

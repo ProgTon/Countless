@@ -143,7 +143,10 @@ function ns.OnLootHistoryDrop(encounterID, lootListKey)
   local kind = own and KIND_OF_STATE[own.state]
   if kind then
     local roll = Number(own.roll)
-    if roll and roll >= 1 and roll <= 100 and roll == math.floor(roll) then
+    if not roll then
+      return -- the number may come with a later event
+    end
+    if roll >= 1 and roll <= 100 and roll == math.floor(roll) then
       ns.AddLootRoll(kind, roll, own.isWinner == true) -- no winner flag: lost
     end
   end
