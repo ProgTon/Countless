@@ -42,8 +42,9 @@ ns.COMING = {
     items = {
       "Boat, zeppelin and tram trips",
       "What killed you",
-      "Herbs and ore gathered",
-      "Enemies fought, by name",
+      "A calendar of when you play",
+      "Your own stats, made from two others",
+      "Comparing Countless stats with other Countless players",
     },
   },
   {

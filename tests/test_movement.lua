@@ -58,6 +58,22 @@ t.test("on foot: distance and time, from the start to a last sample at the stop"
   t.eq(ns.TimerRunning("timeOnFoot"), false, "stopped")
 end)
 
+t.test("ten quick taps in a row, each shorter than a sample, all count", function()
+  reset()
+  local before, chains = stat("distanceOnFoot"), 0
+  for _ = 1, 10 do
+    startMoving()
+    game.posX = game.posX + 1.4
+    wow.clock = wow.clock + 0.2
+    wow.fire("PLAYER_STOPPED_MOVING")
+    wow.clock = wow.clock + 0.02 -- the old chain is still pending
+  end
+  t.eq(near(stat("distanceOnFoot") - before, 14), true, "14 yards, not 1.4")
+  t.eq(#C_Timer.pending, 1, "still one chain, never a second")
+  chains = #C_Timer.pending
+  t.eq(chains, 1, "one")
+end)
+
 t.test("a tap shorter than a sample still counts, through the last sample", function()
   reset()
   local before = stat("distanceOnFoot")
@@ -84,13 +100,14 @@ t.test("each way of travelling has its own distance and time", function()
   t.eq(near(stat("distanceSwimming"), 10), true, "swimming")
   t.eq(near(stat("timeSwimming"), 2.5), true, "swimming time")
   reset()
+  local footTime = stat("timeOnFoot")
   game.inVehicle = true
   startMoving()
   run(30, 2.5)
   wow.fire("PLAYER_STOPPED_MOVING")
   t.eq(near(stat("distanceInVehicles"), 30), true, "in a vehicle")
   t.eq(ns.TimerRunning("timeOnFoot") or ns.TimerRunning("timeRiding"), false, "no time for vehicles")
-  t.eq(near(stat("timeOnFoot"), 4 + 0.2), true, "on foot unchanged (4 s + the tap)")
+  t.eq(stat("timeOnFoot"), footTime, "on foot unchanged")
 end)
 
 t.test("order of the checks: a flight path beats a vehicle beats a mount beats swimming", function()

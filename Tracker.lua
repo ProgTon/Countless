@@ -778,10 +778,18 @@ function handlers.PLAYER_STARTED_MOVING()
   if ns.TimerRunning("timeOnFlights") then
     UpdateFlight() -- in case UnitOnTaxi was still true at the check after landing
   end
-  ns.MovementWay(TravelWay(), GetTime()) -- the way at the start; in an instance the only reading
+  local way, now = TravelWay(), GetTime()
+  ns.MovementWay(way, now) -- the way at the start; in an instance the only reading
   if not sampling then
     sampling = true
     SampleMovement()
+  elseif way ~= "flight" then
+    -- The chain from the last move is still pending (a stop and a start within 0.25 s): it will go on,
+    -- but the stop forgot the position, so start the distance from here. Not a Circles run sample.
+    local y, x = UnitPosition("player")
+    if ns.IsReadable(x) and ns.IsReadable(y) then
+      ns.MovementSample(x, y, way, now)
+    end
   end
 end
 

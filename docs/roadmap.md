@@ -147,7 +147,7 @@ meaning of those entries isn't known; the kit's `/probe` records them, check 94)
 Frequent events (return early, allocate nothing) or chat messages that need a global-string
 check.
 
-- Built (PR "Movement and distance", `Movement.lua`; checks 99, 100): movement time (on foot, riding,
+- Built (PR #48, `Movement.lua`; checks 99, 100): movement time (on foot, riding,
   swimming) and time standing still, see batch F. Original plan: time moving, split into on foot (running), mounted,
   and swimming (`IsSwimming`), from `PLAYER_STARTED_MOVING` /
   `PLAYER_STOPPED_MOVING` (106,085 each in the probe). Each handler reads the clock once and
@@ -176,7 +176,7 @@ check.
 
 ### Batch F: distance travelled, by how, and steps
 
-Built (PR "Movement and distance"; check 99 is the cost measure, 100 the numbers): distance on foot,
+Built (PR #48; check 99 is the cost measure, 100 the numbers): distance on foot,
 mounted, swimming, in vehicles and on flight paths, the total, estimated steps (0.83 yards a step),
 time on foot, riding and swimming, and time standing still. Boats, zeppelins and the tram are
 not built (no way to tell a transport from walking; the kit's `/probe` records the dock subzones).

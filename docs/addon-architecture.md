@@ -149,7 +149,7 @@ between samples or a new map ID starts over and ends the streak (on Forever the 
 0, check 7, so in practice the gap does it: a loading screen takes longer than 2 s). Stats: `circlesRun` (sum) and
 `circlesInARow` (max).
 
-The same samples feed `Movement.lua` (PR "Movement and distance"): the way of travelling is read
+The same samples feed `Movement.lua` (PR #48): the way of travelling is read
 per sample (`TravelWay`: flight path, vehicle, mounted, swimming, on foot, in that order), the
 step since the last sample is added to `distanceOnFoot` / `distanceMounted` / `distanceSwimming` /
 `distanceInVehicles` / `distanceFlown` unless it was faster than the way allows (15 yd/s on foot or
@@ -157,7 +157,7 @@ swimming, 40 mounted or in a vehicle, 150 on a flight path: teleports and walkin
 boat or zeppelin are dropped), and the way's timer runs (`timeOnFoot`, `timeRiding`,
 `timeSwimming` through `ns.SetTimer`; none for flight paths and vehicles). `PLAYER_STARTED_MOVING`
 starts the timer for the way at that moment (in an instance, where the samples stop, that's the
-only reading), `PLAYER_STOPPED_MOVING` takes a last sample (so a short move counts), stops the
+only reading), `PLAYER_STARTED_MOVING` also takes a distance sample when the old chain is still pending (a stop and a start within 0.25 s), `PLAYER_STOPPED_MOVING` takes a last sample (so a short move counts), stops the
 three timers and forgets the last position (a boat may carry a standing player), and
 `PLAYER_LEAVING_WORLD` / `PLAYER_ENTERING_WORLD` stop and forget too. Flight paths have their own chain
 (`SampleFlight`): one sample a second from the flight timer's start until one sample after it
