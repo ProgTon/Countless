@@ -81,8 +81,10 @@ Built (PR #46, `Messages.lua`, check 3 format strings answered; real messages ar
 check 96): items looted and by quality, fishing catches, skill-ups, items crafted, reputation
 gained and lost, duels fought and won (check 97).
 
-Still waiting: loot roll numbers and wins (`C_LootHistory`, the rest of the 2026-12-17 `/roll`
-decision; needs its own checks), emotes per emote (check 9).
+Built (PR #49, `LootRolls.lua`): loot roll numbers and wins (`C_LootHistory`, the rest of the
+2026-12-17 `/roll` decision; check 101).
+
+Still waiting: nothing in this batch.
 
 ### Batch B: rare-event counters (done, merged 2026-12-21)
 

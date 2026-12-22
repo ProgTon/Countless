@@ -12,6 +12,7 @@ Counts everything your character does, from jumps to /roll results.
 | `UI.lua` | Formatting (`ns.FormatCoins`, `ns.FormatNumber`, `ns.FormatDuration`, `ns.FormatDate`, `ns.ClassColored`) and frame helpers (`ns.CreateButton`, ...). |
 | `Core.lua` | Event frame, `ADDON_LOADED`, `/countless` command. |
 | `Circles.lua` | Circles run (`ns.CircleSample`, `ns.ResetCircle`, thresholds in `ns.CIRCLE`): spots a full circle from position and facing samples. Pure logic, no WoW API; fed by `Tracker.lua`. |
+| `LootRolls.lua` | Group loot rolls from the loot history: `ns.OnLootHistoryDrop` counts a finished drop (winner known or everyone passed) once, remembering `encounterID-lootListKey-startTime` of the last 50 in `CountlessCharDB.lootDrops` (so a `/reload` doesn't count it again). Saved as `stats.lootRolls = { need/greed/other = { [roll] = { rolled, won } } }`; passes and "no roll" are never counted (passes are under Loot). Reading: `ns.GetLootRolls`, `LootRollTotals`, `LootRollsOf`, `LootRollAverage`, `LootRollRows` (groups of ten). |
 | `Rolls.lua` | `/roll` results: the roll message's pattern built from the client's `RANDOM_ROLL_RESULT` (`ns.RollPattern`, every language, positional `%1$s` forms too), the player's own rolls saved per range (`ns.AddRoll`, `ns.OnSystemMessage`), and reading them for the window (`ns.GetRolls` merges all characters, `ns.RangeSummary`, `ns.OtherRanges`). Limits in `ns.ROLLS`. |
 | `Deaths.lua` | Death details: the place name (`ns.PlaceName`: "Subzone, Zone", or the zone alone), the saved log of the last 20 deaths (`ns.RecordDeath`, `char.deathLog`, oldest dropped) and reading it for the window (`ns.GetDeathLog`: one character, or all merged by time with the name; `ns.DescribeDeath`). The "Last deaths" metric uses `compute`/`details` with the character key as their second argument. |
 | `Money.lua` | Where gold goes and comes from: `ns.MoneyChanged(diff, now)` gives a change of money to one cause or none (contexts `ns.MoneyContext`, marks `ns.MarkRepair`, `ns.MarkMail`, `ns.MarkQuestMoney`, `ns.ClearMoneyContexts`), and `ns.TradeAmounts`. Pure logic. What matches nothing stays only in Gold earned and spent, so causes never add up to more than those. |
@@ -108,6 +109,7 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 | `LOOT_OPENED`, `CHAT_MSG_OPENING`, `CHAT_MSG_CURRENCY` | `Tracker.lua` | Loot windows, things opened, currency rewards (messages counted, not read). |
 | `hooksecurefunc("RollOnLoot")` | `Tracker.lua` | Need, greed, disenchant and pass (rollType 1, 2, 3, 0). |
 | `hooksecurefunc("JumpOrAscendStart")` + `IsFalling`, `IsSwimming`, `IsFlying`, `UnitOnTaxi`, `UnitInVehicle` | `Tracker.lua` | Jumps: a key press counts only from the ground (not in the air, in water, on a flight path or in a vehicle; `IsFlying` is a guard only, Forever has no flying mounts). Holding the key counts what the game reports per press (check 70). |
+| `LOOT_HISTORY_UPDATE_DROP`, `C_LootHistory.GetSortedInfoForDrop` | `Tracker.lua` → `LootRolls.lua` | Fires many times per drop; counted once when finished. Secret fields: tried again on the next event. A drop is one table read, nothing else. |
 | `CHAT_MSG_SYSTEM` + `RANDOM_ROLL_RESULT`, `UnitName` | `Tracker.lua` → `Rolls.lua` | The player's own `/roll` results (first name or "First Surname"); secret messages skipped. One pattern match per system message, no allocation unless it's a roll. |
 | `hooksecurefunc("DeleteCursorItem")` | `Tracker.lua` | Items destroyed (the delete itself, not the confirm dialog). |
 | `PLAYER_MOUNT_DISPLAY_CHANGED` + `IsMounted`, `UnitOnTaxi` | `Tracker.lua` | Mounts summoned (not mounted → mounted, not on a flight path). |
@@ -267,8 +269,8 @@ current. Each redraw first adds the session time so far (`ns.FlushSession`). Not
   paths both are readable (check 7, 2026-12-19); in fights and inside instances still to check
   (check 7).
 - `/roll` results the game hides from addons (secret messages, e.g. possibly in combat or in a
-  dungeon: checks 71–74) aren't counted. Loot rolls (need/greed numbers and wins) aren't counted
-  yet (a later PR).
+  dungeon: checks 71–74) aren't counted. Loot rolls are counted from the loot history
+  (`LootRolls.lua`).
 - Zone and instance names are in the client's language; switching language starts new entries.
 - Boss kills are found by their English statistic names ("<Boss> kills (<Instance>)"); other
   client languages get no boss list.

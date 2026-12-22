@@ -662,6 +662,12 @@ function handlers.TRADE_CLOSED()
   end)
 end
 
+-- Loot roll results (LootRolls.lua): the game's loot history for a drop changed. Fires many times
+-- per drop (411 in the probe); the handler counts a finished drop once.
+function handlers.LOOT_HISTORY_UPDATE_DROP(encounterID, lootListKey)
+  ns.OnLootHistoryDrop(encounterID, lootListKey)
+end
+
 -- /roll results (Rolls.lua): the player's own roll messages.
 function handlers.CHAT_MSG_SYSTEM(message)
   ns.OnSystemMessage(message)
