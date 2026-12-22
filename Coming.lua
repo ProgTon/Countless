@@ -24,7 +24,9 @@ end
 function ns.HardcoreTeaser(now, hasHardcore)
   local left = ns.HARDCORE_LAUNCH - now
   if left > DAY then
-    return "Hardcore arrives in " .. math.ceil(left / DAY) .. " days." .. TEASER_TAIL
+    -- Counted in dates (UTC), so on December 22 it's 44 days to February 4 at any hour.
+    local days = math.floor(ns.HARDCORE_LAUNCH / DAY) - math.floor(now / DAY)
+    return "Hardcore arrives " .. (days > 1 and "in " .. days .. " days." or "tomorrow.") .. TEASER_TAIL
   elseif left > 0 then
     return "Hardcore arrives within a day." .. TEASER_TAIL
   elseif left > -TEASER_AFTER_LAUNCH and not hasHardcore then

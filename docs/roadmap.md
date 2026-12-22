@@ -256,7 +256,7 @@ normal rulesets).
 - The **Hardcore** category is in the category list but greyed out and can't be opened. Its
   tooltip: "Coming with Hardcore on February 4" and a few of the planned stats.
 - A **teaser** in the window (a line on the summary page, under the title) counting down:
-  "Hardcore arrives in N days. Countless will be counting your close calls." Shown from the
+  "Hardcore arrives in N days. Countless will be counting your close calls." (N counts UTC dates) Shown from the
   first release on (planned by about 2027-01-04). Uses `GetServerTime()` against the launch time, 2027-02-04
   23:00 UTC; Hardcore rolls out region by region, so after that time the line says "Hardcore
   is here" until the player has a Hardcore character or a week has passed, then goes away.

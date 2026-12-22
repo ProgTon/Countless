@@ -19,9 +19,15 @@ end)
 
 t.test("the teaser counts days up, then says within a day", function()
   t.eq(ns.HardcoreTeaser(LAUNCH - 44 * DAY, false), "Hardcore arrives in 44 days." .. TAIL, "44 days")
-  t.eq(ns.HardcoreTeaser(LAUNCH - 43 * DAY - HOUR, false), "Hardcore arrives in 44 days." .. TAIL, "rounded up")
-  t.eq(ns.HardcoreTeaser(LAUNCH - 25 * HOUR, false), "Hardcore arrives in 2 days." .. TAIL, "25 hours")
-  t.eq(ns.HardcoreTeaser(LAUNCH - 24 * HOUR - 1, false), "Hardcore arrives in 2 days." .. TAIL, "just over 24 hours")
+  t.eq(ns.HardcoreTeaser(LAUNCH - 43 * DAY - HOUR, false), "Hardcore arrives in 43 days." .. TAIL, "a day later")
+  local dec22 = (math.floor(LAUNCH / DAY) - 44) * DAY -- midnight UTC
+  t.eq(os.date("!%Y-%m-%d", dec22), "2026-12-22", "the date")
+  for hour = 0, 23 do
+    t.eq(ns.HardcoreTeaser(dec22 + hour * HOUR, false), "Hardcore arrives in 44 days." .. TAIL, "December 22")
+  end
+  t.eq(ns.HardcoreTeaser(LAUNCH - 48 * HOUR, false), "Hardcore arrives in 2 days." .. TAIL, "2 days")
+  t.eq(ns.HardcoreTeaser(LAUNCH - 25 * HOUR, false), "Hardcore arrives tomorrow." .. TAIL, "25 hours")
+  t.eq(ns.HardcoreTeaser(LAUNCH - 24 * HOUR - 1, false), "Hardcore arrives tomorrow." .. TAIL, "just over 24 hours")
   t.eq(ns.HardcoreTeaser(LAUNCH - 24 * HOUR, false), "Hardcore arrives within a day." .. TAIL, "24 hours")
   t.eq(ns.HardcoreTeaser(LAUNCH - 1, false), "Hardcore arrives within a day." .. TAIL, "1 second before")
   t.eq(ns.HardcoreTeaser(LAUNCH - 1, true), "Hardcore arrives within a day." .. TAIL, "Hardcore player")
