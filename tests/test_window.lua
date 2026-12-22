@@ -4,6 +4,23 @@ local wow = dofile("../wow-addon-kit/testing/wowstub.lua")
 local t = wow.runner()
 local game = dofile("tests/support/game.lua")
 
+-- The stub ignores SetPoint: keep each frame's and text's anchors, for the layout tests.
+local function recordPoints(object)
+  object.points = {}
+  object.SetPoint = function(self, ...)
+    self.points[#self.points + 1] = { ... }
+  end
+  return object
+end
+local StubCreateFrame = CreateFrame
+function CreateFrame(...)
+  local frame = recordPoints(StubCreateFrame(...))
+  frame.CreateFontString = function(self)
+    return recordPoints(wow.newObject(self))
+  end
+  return frame
+end
+
 local ns = wow.loadAddon("Countless")
 wow.fire("ADDON_LOADED", "Countless")
 wow.fire("PLAYER_LOGIN")
@@ -647,10 +664,11 @@ end)
 
 t.test("the category list never reaches the checkbox: extra categories scroll", function()
   local parts = ns.GetWindowParts()
-  t.eq(ns.CategoryScrollRange(#parts.categoryButtons), 0, "today's categories all fit")
+  -- Summary, the real categories, Hardcore and Coming next:
+  t.eq(ns.CategoryScrollRange(#parts.categoryButtons + 3), 0, "today's buttons all fit")
+  t.eq(ns.CategoryScrollRange(15), 0, "15 fit")
   t.eq(parts.categoryList.range, 0, "so the list doesn't scroll")
-  t.eq(ns.CategoryScrollRange(12), 0, "12 fit")
-  t.eq(ns.CategoryScrollRange(14) > 0, true, "14 scroll instead of overlapping")
+  t.eq(ns.CategoryScrollRange(16) > 0, true, "16 scroll instead of overlapping")
   t.eq(ns.CategoryScrollRange(30), ns.CategoryScrollRange(29) + 26, "a row further per category")
 end)
 
@@ -714,6 +732,135 @@ t.test("Time per level opens to one row per level, with the characters in the to
   line:GetScript("OnClick")(line, "LeftButton")
   ns.char.level = level
   ns.ClearSearch()
+end)
+
+local function typeInto(box, text)
+  box:SetText(text)
+  box:GetScript("OnTextChanged")(box, true)
+end
+
+t.test("Hardcore: a grey button that does nothing, with a tooltip", function()
+  local parts = ns.GetWindowParts()
+  t.eq(#parts.categoryButtons, 12, "real categories unchanged")
+  click(parts.summaryButton)
+  click(parts.hardcoreButton)
+  t.eq(parts.summary.frame:IsShown(), true, "still on the summary")
+  t.eq(parts.hardcoreButton.selected:IsShown(), false, "never lit")
+  click(parts.categoryButtons[1])
+  click(parts.hardcoreButton)
+  t.eq(parts.scrollFrame:IsShown(), true, "still on the category")
+  t.eq(parts.categoryButtons[1].selected:IsShown(), true, "the category stays lit")
+  t.eq(ns.METRIC_BY_ID.hardcore, nil, "not a metric")
+  game.serverTime = ns.HARDCORE_LAUNCH - 100
+  wow.tooltip = {}
+  parts.hardcoreButton:GetScript("OnEnter")(parts.hardcoreButton)
+  t.eq(tooltipHas("Coming with Hardcore on February 4"), true, "before launch")
+  t.eq(tooltipHas("Deaths from falling and drowning"), true, "the Hardcore items")
+  t.eq(tooltipHas("See Coming next for more"), true, "points to the page")
+  game.serverTime = ns.HARDCORE_LAUNCH + 100
+  wow.tooltip = {}
+  parts.hardcoreButton:GetScript("OnEnter")(parts.hardcoreButton)
+  t.eq(tooltipHas("Coming in a later version of Countless"), true, "after launch")
+  game.serverTime = nil
+end)
+
+t.test("Coming next opens, search shows stats, clearing the search returns", function()
+  local parts = ns.GetWindowParts()
+  click(parts.comingButton)
+  t.eq(parts.coming.frame:IsShown(), true, "page shown")
+  t.eq(parts.summary.frame:IsShown(), false, "summary hidden")
+  t.eq(parts.scrollFrame:IsShown(), false, "stats hidden")
+  t.eq(parts.comingButton.selected:IsShown(), true, "lit")
+  t.eq(parts.summaryButton.selected:IsShown(), false, "summary not lit")
+  parts.searchBox:SetText("deaths")
+  parts.searchBox:GetScript("OnTextChanged")(parts.searchBox)
+  t.eq(parts.coming.frame:IsShown(), false, "page hidden while searching")
+  t.eq(parts.scrollFrame:IsShown(), true, "results shown")
+  t.eq(parts.comingButton.selected:IsShown(), false, "not lit while searching")
+  parts.searchBox:SetText("")
+  parts.searchBox:GetScript("OnTextChanged")(parts.searchBox)
+  t.eq(parts.coming.frame:IsShown(), true, "back on the page")
+  t.eq(parts.scrollFrame:IsShown(), false, "stats hidden again")
+  click(parts.summaryButton)
+  t.eq(parts.coming.frame:IsShown(), false, "the summary replaces it")
+  t.eq(parts.summary.frame:IsShown(), true, "summary shown")
+end)
+
+t.test("Coming next: items share one indent, headings and boxes stay at the margin", function()
+  local coming = ns.GetWindowParts().coming
+  local function left(object) -- from the page's left edge, through the chain of anchors
+    if object == coming.frame then
+      return 0
+    end
+    local _, relative, _, x = unpack(object.points[1])
+    return left(relative) + x
+  end
+  for _, text in ipairs(coming.texts) do
+    t.eq(left(text), text:GetText():sub(1, 2) == "- " and 20 or 12, text:GetText())
+  end
+  for _, box in ipairs(coming.boxes) do
+    t.eq(left(box), 12, box.url)
+  end
+end)
+
+t.test("Coming next: only addresses that exist get a box, and typing can't change them", function()
+  local parts = ns.GetWindowParts()
+  t.eq(#parts.coming.boxes, 1, "GitHub only")
+  local box = parts.coming.boxes[1]
+  t.eq(box:GetText(), "https://github.com/ProgTon/Countless/issues", "the address")
+  typeInto(box, "https://github.com/ProgTon/Countless/issuesX")
+  t.eq(box:GetText(), "https://github.com/ProgTon/Countless/issues", "typing is undone")
+  typeInto(box, "")
+  t.eq(box:GetText(), "https://github.com/ProgTon/Countless/issues", "deleting is undone")
+  box:SetText("changed by the addon")
+  box:GetScript("OnTextChanged")(box, false)
+  t.eq(box:GetText(), "changed by the addon", "only typing is blocked")
+  box:SetText("https://github.com/ProgTon/Countless/issues")
+end)
+
+t.test("Coming next: Escape, Enter, hiding the page and closing the window release the keyboard", function()
+  local parts = ns.GetWindowParts()
+  local box = parts.coming.boxes[1]
+  local cleared = 0
+  box.ClearFocus = function()
+    cleared = cleared + 1
+  end
+  box:GetScript("OnEscapePressed")(box)
+  t.eq(cleared, 1, "Escape")
+  box:GetScript("OnEnterPressed")(box)
+  t.eq(cleared, 2, "Enter")
+  click(parts.comingButton)
+  click(parts.summaryButton)
+  t.eq(cleared, 3, "leaving the page")
+  click(parts.comingButton)
+  parts.window:Hide()
+  t.eq(cleared >= 4, true, "closing the window")
+  parts.window:Show()
+  box.ClearFocus = nil
+  click(parts.summaryButton)
+end)
+
+t.test("the summary shows the Hardcore teaser and moves the tiles down for it", function()
+  local parts = ns.GetWindowParts()
+  click(parts.summaryButton)
+  local summary = parts.summary
+  t.eq(summary.teaser:IsShown(), true, "teaser shown")
+  t.eq(summary.teaser:GetText():find("Hardcore arrives in", 1, true) ~= nil, true, "text")
+  t.eq(summary.shift > 0, true, "tiles moved down")
+  game.serverTime = ns.HARDCORE_LAUNCH + 30 * 86400
+  ns.RefreshWindow()
+  t.eq(summary.teaser:IsShown(), false, "gone a week after launch")
+  t.eq(summary.shift, 0, "tiles back in their old places")
+  game.serverTime = ns.HARDCORE_LAUNCH + 100
+  CountlessDB.chars["Player-1-HC"] = { ruleset = "Hardcore" }
+  ns.RefreshWindow()
+  t.eq(summary.teaser:IsShown(), false, "no 'is here' for a Hardcore player")
+  CountlessDB.chars["Player-1-HC"] = nil
+  ns.RefreshWindow()
+  t.eq(summary.teaser:GetText(), "Hardcore is here.", "for everyone else")
+  game.serverTime = nil
+  ns.RefreshWindow()
+  t.eq(summary.shift > 0, true, "and back before launch")
 end)
 
 t.test("moving the window saves its position", function()

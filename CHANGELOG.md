@@ -10,6 +10,12 @@ All notable changes to **Countless** are documented in this file.
   and on flight paths. Click "Time per level" to see each level, and hover a level to compare
   your characters on it. Counted from now on; levels before Countless was installed are missing
   from "Time per level" (except the one you're on, which takes the game's own number).
+- A "Coming next" page at the bottom of the category list: the stats planned next, and where to
+  send a stat request or a bug report. Addresses sit in boxes you can click and copy with
+  Ctrl+C.
+- A greyed-out **Hardcore** category with a tooltip about what's coming, and a countdown line on
+  the Summary page until Hardcore starts on February 4. The window is a little taller to fit
+  both.
 - Compare with another player: target a player and type `/cl compare`, or pick "Compare with
   target" at the bottom of the window's character menu. The window shows their game statistics
   (deaths, quests, kills, gold, flights and the rest the game keeps) as "Compared: <name>", with

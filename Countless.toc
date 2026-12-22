@@ -20,6 +20,7 @@ Core.lua
 Circles.lua
 Rolls.lua
 Timers.lua
+Coming.lua
 Tracker.lua
 Window.lua
 Broker.lua
