@@ -9,6 +9,10 @@ ns.DURABILITY = {
   LAST_SLOT = 19,
 }
 
+local function Hidden(v)
+  return v ~= nil and not ns.IsReadable(v)
+end
+
 local last = {} -- [slot] = { id, durability } at the last look
 
 function ns.DurabilityLook()
@@ -19,22 +23,20 @@ function ns.DurabilityLook()
     local okId, id = pcall(GetInventoryItemID, "player", slot)
     local okDur, current = pcall(GetInventoryItemDurability, slot)
     local before = last[slot]
-    if not (ns.IsReadable(id) and ns.IsReadable(current)) then
-      -- hidden: keep what was remembered, so a loss behind it is still counted later
-    elseif okId and okDur and type(id) == "number" and type(current) == "number" then
-      if before and before.id == id and current < before.durability then
-        ns.Add("durabilityLost", before.durability - current)
-        if current <= 0 then
-          ns.Add("itemsBroken")
+    -- A hidden value keeps what was remembered, so a loss behind it is still counted later. Only an
+    -- empty slot or an item without durability (nil) forgets.
+    if not (Hidden(id) or Hidden(current)) then
+      if okId and okDur and type(id) == "number" and type(current) == "number" then
+        if before and before.id == id and current < before.durability then
+          ns.Add("durabilityLost", before.durability - current)
+          if current <= 0 then
+            ns.Add("itemsBroken")
+          end
         end
-      end
-      if before then
-        before.id, before.durability = id, current
-      else
         last[slot] = { id = id, durability = current }
+      else
+        last[slot] = nil
       end
-    else
-      last[slot] = nil -- empty slot, or an item without durability
     end
   end
 end
