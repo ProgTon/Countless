@@ -117,7 +117,7 @@ where it adds something.
 | ★ Flights taken | `TakeTaxiNode`, counted once `UnitOnTaxi` turns true (buying can fail) | 🆕 / ✅ | Rare | The hook fires for every flight, also an addon's own call (check 8, 2026-12-19). |
 | Time on flights | take-off to `PLAYER_CONTROL_GAINED` | ✅ | Rare | Built (C1): `UnitOnTaxi` is read 0.5 s after control is lost and regained (it lags, findings 2026-12-16). |
 | ★ Zones visited / zone changes | `ZONE_CHANGED_NEW_AREA` + `GetZoneText` | ✅ | Moderate | Unique zones: a small set per character. |
-| Subzones discovered | `ZONE_CHANGED` + `GetSubZoneText` | ✅ | Moderate | Built as "Places visited" ("Subzone, Zone", also `ZONE_CHANGED_INDOORS` and `_NEW_AREA`, read again after 1 s). At most 1,500 names. |
+| Subzones discovered | `ZONE_CHANGED` + `GetSubZoneText` | ✅ | Moderate | Built as "Places visited" ("Subzone, Zone", also `ZONE_CHANGED_INDOORS` and `_NEW_AREA`; read 1 s after the last event, because the zone and subzone texts can lag separately). At most 1,500 names. |
 | Mounts summoned | `PLAYER_MOUNT_DISPLAY_CHANGED` + `IsMounted` | ✅ | Rare | |
 | Time moving: on foot, mounted, swimming; time standing still | `IsMounted` / `IsSwimming` on movement start/stop; standing still = logged in − moving | ✅ | Very frequent | `PLAYER_STARTED_MOVING` fired 106,085 times in the probe: one clock read per event. Planned (roadmap, batch E). |
 | Hearthstone uses | `UNIT_SPELLCAST_SUCCEEDED` ("player", spell 8690) | ✅ | Frequent | Spell 8690, not secret (check 5, 2026-12-19). Built: Countless's own count beside the game's statistic. |
