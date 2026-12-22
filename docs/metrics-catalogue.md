@@ -119,12 +119,12 @@ where it adds something.
 | ★ Zones visited / zone changes | `ZONE_CHANGED_NEW_AREA` + `GetZoneText` | ✅ | Moderate | Unique zones: a small set per character. |
 | Subzones discovered | `ZONE_CHANGED` + `GetSubZoneText` | ✅ | Moderate | Built as "Places visited" ("Subzone, Zone", also `ZONE_CHANGED_INDOORS` and `_NEW_AREA`; read 1 s after the last event, because the zone and subzone texts can lag separately). At most 1,500 names. |
 | Mounts summoned | `PLAYER_MOUNT_DISPLAY_CHANGED` + `IsMounted` | ✅ | Rare | |
-| Time moving: on foot, mounted, swimming; time standing still | `IsMounted` / `IsSwimming` on movement start/stop; standing still = logged in − moving | ✅ | Very frequent | `PLAYER_STARTED_MOVING` fired 106,085 times in the probe: one clock read per event. Planned (roadmap, batch E). |
+| Time moving: on foot, mounted, swimming; time standing still | `IsMounted` / `IsSwimming` on movement start/stop; standing still = logged in − moving | ✅ | Very frequent | `PLAYER_STARTED_MOVING` fired 106,085 times in the probe: one clock read per event. Built (`Movement.lua`, roadmap batch E): `timeOnFoot`, `timeRiding`, `timeSwimming`, and `timeStanding` worked out when shown. |
 | Hearthstone uses | `UNIT_SPELLCAST_SUCCEEDED` ("player", spell 8690) | ✅ | Frequent | Spell 8690, not secret (check 5, 2026-12-19). Built: Countless's own count beside the game's statistic. |
-| Distance travelled | `UnitPosition` from the samples Circles run already takes while moving | ✅ 🎮 | Polling | Works outdoors (check 7); dungeons still to check. The map ID is always 0, so a loading screen or zone change resets the last sample. Planned (roadmap, batch F). |
+| Distance travelled | `UnitPosition` from the samples Circles run already takes while moving | ✅ 🎮 | Polling | Works outdoors (check 7); dungeons still to check. The map ID is always 0, so a loading screen resets the last sample. Built (`Movement.lua`), with the ways below. |
 | Circles run / most in a row | `UnitPosition` + `GetPlayerFacing` sampled 4 times a second while moving (`C_Timer.After` chain from `PLAYER_STARTED_MOVING`); a net 360° turn while moving, within 30 yd, back near the start, in 30 s | ✅ 🎮 | Polling, only while moving | Built (`Circles.lua`). Nil in instances (Retail since 7.1; the ForeverAPI probe got nil with the Map restriction on). Check 7. |
-| Distance by how: on foot, mounted, swimming, flight paths, boats/zeppelins/tram, vehicles | same samples, labelled by `UnitOnTaxi`, `UnitInVehicle`, `IsMounted`, `IsSwimming` (no flying mounts on Forever) | ✅ 🎮 | Polling | Transports have no API: guessed from moving while standing still. Planned (roadmap, batch F). |
-| Steps (estimated) | distance on foot ÷ a stride length, from the same `UnitPosition` samples; only while not mounted, on a taxi or swimming | ✅ 🎮 | Polling | No step event exists. Depends on distance tracking. Planned (roadmap, batch F). |
+| Distance by how: on foot, mounted, swimming, flight paths, boats/zeppelins/tram, vehicles | same samples, labelled by `UnitOnTaxi`, `UnitInVehicle`, `IsMounted`, `IsSwimming` (no flying mounts on Forever) | ✅ 🎮 | Polling | Built, except boats, zeppelins and the tram: no API says "on a transport", and a step faster than the way allows is dropped (so walking on a boat isn't running). |
+| Steps (estimated) | distance on foot ÷ a stride length, from the same `UnitPosition` samples; only while not mounted, on a taxi or swimming | ✅ 🎮 | Polling | No step event exists. Built: distance on foot over 0.83 yards. |
 
 ### Combat
 
@@ -182,7 +182,7 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 |---|---|---|---|---|
 | ★ Quests accepted | `QUEST_ACCEPTED` | ✅ | Rare | |
 | ★ Quests completed | `QUEST_TURNED_IN` (quest ID, XP, money) | ✅ | Rare | Args give XP and money directly. |
-| Quests abandoned | hook `C_QuestLog.AbandonQuest` | ✅ 🎮 | Rare | Built beside the game's statistic. | `QUEST_REMOVED`'s flag means "replay quest", not "abandoned". |
+| Quests abandoned | hook `C_QuestLog.AbandonQuest` | ✅ 🎮 | Rare | Built beside the game's statistic. `QUEST_REMOVED`'s flag means "replay quest", not "abandoned". |
 
 ### Professions
 
