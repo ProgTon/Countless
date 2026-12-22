@@ -49,7 +49,7 @@ function ns.RaiseLevelTime(level, seconds)
   end
 end
 
--- For tests: is this state running?
+-- Is this state running?
 function ns.TimerRunning(id)
   return running[id] ~= nil
 end

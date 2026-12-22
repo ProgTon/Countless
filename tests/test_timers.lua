@@ -135,6 +135,22 @@ t.test("mounted, and a flight with the late UnitOnTaxi", function()
   t.eq(stat("timeMounted") - mounted, 60.5 + 10, "riding, before and after, not the flight")
 end)
 
+t.test("a landing the game reports late ends the flight at the first step", function()
+  reset()
+  game.onTaxi = true
+  wow.fire("PLAYER_CONTROL_LOST")
+  C_Timer.RunPending()
+  wow.fire("PLAYER_CONTROL_GAINED")
+  C_Timer.RunPending() -- UnitOnTaxi is still true half a second after landing
+  t.eq(ns.TimerRunning("timeOnFlights"), true, "still running")
+  wow.fire("PLAYER_STARTED_MOVING")
+  t.eq(ns.TimerRunning("timeOnFlights"), true, "moving on the flight itself changes nothing")
+  game.onTaxi = false
+  wow.fire("PLAYER_STARTED_MOVING")
+  t.eq(ns.TimerRunning("timeOnFlights"), false, "stopped")
+  wow.fire("PLAYER_STOPPED_MOVING")
+end)
+
 -- A /reload: the old Lua state's frames go quiet, the addon loads fresh on the same SavedVariables.
 local function reload()
   wow.fire("PLAYER_LOGOUT")

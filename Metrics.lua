@@ -22,6 +22,7 @@
 --            instead of one row per character: returns { { label, value, tooltip } }.
 --   noZero   true if no value shows "--", not 0 (an average of nothing).
 --   note     extra tooltip line (a caveat the player should know).
+--   nameFormat  how a "keyed" name is shown, if not as saved (string.format, e.g. "Level %s").
 --   language "english" if it only works in an English game client (it matches English names);
 --            "names" if it stores names in the client's language (zones). The window's tooltip
 --            says so. Metrics without it work the same in every language.
@@ -144,7 +145,7 @@ ns.METRICS = {
   M("playWeekdays", "Time", "When you play", "Weekdays played", "keyed", "time"),
 
   -- Timers (Timers.lua): running states added up in seconds, never polled.
-  M("timePerLevel", "Time", "Time per level", "Time per level", "keyed", "time"),
+  M("timePerLevel", "Time", "Time per level", "Levels timed", "keyed", "time"), -- the tooltip has the times
   M("timeDead", "Time", "Time spent", "Time dead", "sum", "time"),
   M("timeAFK", "Time", "Time spent", "Time AFK", "sum", "time"),
   M("timeResting", "Time", "Time spent", "Time resting", "sum", "time"),
@@ -169,6 +170,7 @@ for _, m in ipairs(ns.METRICS) do
 end
 ns.METRIC_BY_ID.sessionTime.gameSource = "/played"
 ns.METRIC_BY_ID.honorKills.gameSource = "the game's PvP stats"
+ns.METRIC_BY_ID.timePerLevel.nameFormat = "Level %s"
 ns.METRIC_BY_ID.timePerLevel.note = "Levels before Countless was installed are missing, except the level you "
   .. "were on when you first logged in."
 ns.METRIC_BY_ID.timeDead.note = "Dead or a ghost."

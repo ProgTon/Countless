@@ -696,6 +696,18 @@ t.test("a long character menu has a maximum height and scrolls", function()
   ns.RefreshWindow() -- the viewed character is gone: back to this one
 end)
 
+t.test("Levels timed: the row counts levels, the tooltip names them", function()
+  ns.char.stats.timePerLevel = { ["9"] = 3600, ["10"] = 60 }
+  ns.GetWindowParts().searchBox:SetText("time per level")
+  ns.GetWindowParts().searchBox:GetScript("OnTextChanged")(ns.GetWindowParts().searchBox)
+  local line = row("Levels timed")
+  wow.tooltip = {}
+  line:GetScript("OnEnter")(line)
+  t.eq(tooltipHas("Level 9"), true, "level 9")
+  t.eq(tooltipHas("Level 10"), true, "level 10")
+  ns.ClearSearch()
+end)
+
 t.test("moving the window saves its position", function()
   local w = ns.GetWindowParts().window
   w:GetScript("OnDragStop")(w)

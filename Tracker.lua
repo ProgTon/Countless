@@ -558,6 +558,9 @@ end
 
 function handlers.PLAYER_STARTED_MOVING()
   moving = true
+  if ns.TimerRunning("timeOnFlights") then
+    UpdateFlight() -- in case UnitOnTaxi was still true at the check after landing
+  end
   if not sampling then
     sampling = true
     SampleMovement()
