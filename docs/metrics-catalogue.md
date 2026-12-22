@@ -93,7 +93,7 @@ where it adds something.
 | Gold spent on training / at the auction house | a loss with a trainer / the auction house open | ✅ | Rare | Built (C2). Auction: bids, buyouts and deposits. |
 | Gold spent on flights | money diff after `TakeTaxiNode` | 🆕 | Rare | Taxi window open (`TAXIMAP_OPENED`). |
 | Gold from quests | money diff on `QUEST_TURNED_IN` | ✅ | Rare | |
-| Gold from auction sales / from mail | a gain after `TakeInboxMoney` / `AutoLootMailItem` on a mail whose `GetInboxInvoiceInfo` is `"seller"` / any other gain with the mailbox open | 🆕 | Rare | Built (C2). 🎮 the invoice's return values on Forever. A quest reward (`QUEST_TURNED_IN` money) is never mail. |
+| Gold from auction sales / from mail | a gain after `TakeInboxMoney` / `AutoLootMailItem` on a mail whose `GetInboxInvoiceInfo` is `"seller"` / any other mail; each gain is matched to the mail's amount (`GetInboxHeaderInfo`), never to an open mailbox (`MAIL_CLOSED` was never seen firing) | 🆕 | Rare | Built (C2). 🎮 the invoice's return values on Forever. A quest reward (`QUEST_TURNED_IN` money) is never mail. |
 | Gold given / received in trades | `GetPlayerTradeMoney()` / `GetTargetTradeMoney()` read on `TRADE_MONEY_CHANGED` and `TRADE_ACCEPT_UPDATE` , added when the trade completes: what both last accepted | 🆕 | Rare | Built (C2). Never from the money difference. |
 | Average gold per day | derived | | | |
 

@@ -423,8 +423,6 @@ handlers.TRAINER_SHOW = MoneyWindow("trainer", true)
 handlers.TRAINER_CLOSED = MoneyWindow("trainer", false)
 handlers.AUCTION_HOUSE_SHOW = MoneyWindow("auction", true)
 handlers.AUCTION_HOUSE_CLOSED = MoneyWindow("auction", false)
-handlers.MAIL_SHOW = MoneyWindow("mail", true)
-handlers.MAIL_CLOSED = MoneyWindow("mail", false)
 
 function handlers.QUEST_TURNED_IN(_, _, money)
   ns.Add("questsCompleted")
@@ -577,30 +575,45 @@ if RollOnLoot then
   hooksecurefunc("RollOnLoot", OnRollOnLoot)
 end
 
--- Repair all: the next loss of money is the repair. With true the guild pays: nothing to mark.
+-- Repair all: the loss of money it costs is the repair. With true the guild pays: nothing to mark.
 if RepairAllItems then
   hooksecurefunc("RepairAllItems", function(guildBankRepair)
     if not guildBankRepair then
-      ns.MarkRepair(GetTime())
+      local cost = GetRepairAllCost and GetRepairAllCost()
+      ns.MarkRepair(ns.IsReadable(cost) and cost or nil, GetTime())
     end
   end)
 end
 
--- Taking money from a mail: if the mail is an auction sale's invoice, the next gain is the
--- sale. Anything else (an unreadable invoice too) stays "Gold from mail".
-local function OnTakeMail(index)
-  if GetInboxInvoiceInfo then
-    local invoiceType = GetInboxInvoiceInfo(index)
-    if ns.IsReadable(invoiceType) and invoiceType == "seller" then
-      ns.MarkAuctionSale(GetTime())
+-- Taking money from a mail. An auction sale's invoice says "seller"; anything else (an unreadable
+-- invoice too) is "Gold from mail". The hook runs right after the call: the mail's data stays
+-- until the server answers.
+local function MailMoney(index)
+  if GetInboxHeaderInfo then
+    local money = select(5, GetInboxHeaderInfo(index)) -- packageIcon, stationeryIcon, sender, subject, money
+    if ns.IsReadable(money) and type(money) == "number" then
+      return money
     end
   end
+  return nil
+end
+local function MarkMail(index, amount)
+  local invoiceType = GetInboxInvoiceInfo and GetInboxInvoiceInfo(index)
+  ns.MarkMail(ns.IsReadable(invoiceType) and invoiceType == "seller", amount, GetTime())
 end
 if TakeInboxMoney then
-  hooksecurefunc("TakeInboxMoney", OnTakeMail)
+  hooksecurefunc("TakeInboxMoney", function(index)
+    local money = MailMoney(index)
+    MarkMail(index, money ~= 0 and money or nil) -- 0: there was money, so the amount is unknown
+  end)
 end
-if AutoLootMailItem then
-  hooksecurefunc("AutoLootMailItem", OnTakeMail)
+if AutoLootMailItem then -- also takes mails with only items
+  hooksecurefunc("AutoLootMailItem", function(index)
+    local money = MailMoney(index)
+    if money ~= 0 then
+      MarkMail(index, money)
+    end
+  end)
 end
 
 -- Jumps: JumpOrAscendStart fires on every press of the jump key (check 2, 2026-12-19). A press

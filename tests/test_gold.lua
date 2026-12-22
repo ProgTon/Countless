@@ -16,6 +16,14 @@ function AutoLootMailItem() end
 function GetInboxInvoiceInfo()
   return invoice
 end
+local mailMoney -- the mail's money; nil: unreadable
+function GetInboxHeaderInfo()
+  return nil, nil, "Sender", "Subject", mailMoney
+end
+local repairCost
+function GetRepairAllCost()
+  return repairCost
+end
 local tradeGive, tradeGet = 0, 0
 function GetPlayerTradeMoney()
   return tradeGive
@@ -187,8 +195,8 @@ t.test("mail: an auction sale, other mail, and a quest reward with the mailbox o
   pay(777)
   onlyCause(b, nil, 777) -- the quest, not the mail
   b = snapshot()
-  pay(777) -- the same amount again, later: mail
-  onlyCause(b, "goldFromMail", 777)
+  pay(777) -- the same amount again, but no mail was taken: loot, say
+  onlyCause(b, nil, 777)
   window(false, "MAIL")
   at(5)
 end)
@@ -215,13 +223,67 @@ t.test("a secret or other invoice type is plain mail", function()
   at(5)
 end)
 
-t.test("an auction sale mark runs out", function()
+t.test("mails taken quickly go to the right cause, by amount", function()
+  local b = snapshot()
+  invoice, mailMoney = nil, 0 -- only items
+  wow.callHooks("AutoLootMailItem", 1)
+  invoice, mailMoney = "seller", 100
+  wow.callHooks("AutoLootMailItem", 1)
+  invoice, mailMoney = nil, 250
+  wow.callHooks("TakeInboxMoney", 2)
+  pay(250)
+  pay(100)
+  local r = rose(b)
+  t.eq(r.goldFromAuctions, 100, "the sale")
+  t.eq(r.goldFromMail, 250, "the other mail")
+  b = snapshot()
+  invoice, mailMoney = "seller", 40
+  wow.callHooks("TakeInboxMoney", 1)
+  invoice, mailMoney = nil, 60
+  wow.callHooks("TakeInboxMoney", 2)
+  pay(100) -- both in one change
+  r = rose(b)
+  t.eq(r.goldFromAuctions, 40, "the sale's part")
+  t.eq(r.goldFromMail, 60, "the mail's part")
+  b = snapshot()
+  mailMoney = 500
+  wow.callHooks("TakeInboxMoney", 1)
+  pay(33) -- loot in between
+  onlyCause(b, nil, 33)
+  invoice, mailMoney = nil, nil
+  at(10)
+end)
+
+t.test("looted gold after a mailbox visit is never gold from mail", function()
+  window(true, "MAIL") -- MAIL_CLOSED may never come
+  at(60)
+  local b = snapshot()
+  pay(45)
+  onlyCause(b, nil, 45)
+end)
+
+t.test("repair all with a known cost: a purchase in between isn't the repair", function()
+  window(true, "MERCHANT")
+  repairCost = 4000
+  wow.callHooks("RepairAllItems", false)
+  local b = snapshot()
+  pay(-100)
+  onlyCause(b, "goldAtVendors", -100)
+  b = snapshot()
+  pay(-4000)
+  onlyCause(b, "goldOnRepairs", -4000)
+  repairCost = nil
+  window(false, "MERCHANT")
+  at(5)
+end)
+
+t.test("a mail mark runs out", function()
   invoice = "seller"
   wow.callHooks("TakeInboxMoney", 1)
   invoice = nil
-  at(3)
+  at(6)
   local b = snapshot()
-  pay(600) -- no mailbox open: no cause
+  pay(600) -- too late: no cause
   onlyCause(b, nil, 600)
 end)
 
