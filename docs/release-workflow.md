@@ -34,7 +34,8 @@ An agent may prepare steps 1–5 and suggest the version; the owner does 6–8.
 3. Set `## Version: x.y.z` in `Countless.toc`.
 4. Update the status in `docs/roadmap.md` ("x.y.z released YYYY-MM-DD") and the kit's
    `PLAN.md` phase row (kit PR), so nothing still says "not released".
-5. Run `../wow-addon-kit/scripts/check.sh`; test the deployed build in game.
+5. Refresh `ns.COMING` in `Coming.lua`: drop the stats this release built, add what's planned
+   next. Run `../wow-addon-kit/scripts/check.sh`; test the deployed build in game.
 6. Commit: `chore: release vx.y.z`, merge to `main`.
 7. Tag and push: `git tag vx.y.z && git push origin vx.y.z`. **This publishes.**
 8. On CurseForge: check the new file (type, game version, changelog), download it, and confirm
@@ -43,5 +44,7 @@ An agent may prepare steps 1–5 and suggest the version; the owner does 6–8.
 
 ## First release
 
-1. Create the CurseForge project and connect its webhook to this GitHub repo.
+1. Create the CurseForge project and connect its webhook to this GitHub repo. Then put the
+   project's address in `ns.FEEDBACK` in `Coming.lua` (its CurseForge entry has no `url` until
+   then, so the "Coming next" page shows only GitHub).
 2. Follow the release steps above for `v0.1.0`.
