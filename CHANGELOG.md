@@ -6,6 +6,11 @@ All notable changes to **Countless** are documented in this file.
 
 ### Added
 
+- Death details (Deaths): the levels and places you died in, and "Last deaths", your last 20
+  deaths with level, place and date (click the row to open it; with all characters selected
+  it merges them, newest first, with the name). Counted from now on. Places are in your client's
+  language.
+
 - Compare with another player: target a player and type `/cl compare`, or pick "Compare with
   target" at the bottom of the window's character menu. The window shows their game statistics
   (deaths, quests, kills, gold, flights and the rest the game keeps) as "Compared: <name>", with

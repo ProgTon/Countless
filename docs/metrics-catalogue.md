@@ -169,6 +169,7 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 |---|---|---|---|---|
 | ★ Deaths | `PLAYER_DEAD` | ✅ | Rare | |
 | Deaths per zone / in instances | `PLAYER_DEAD` + `GetZoneText` / `IsInInstance` | ✅ | Rare | |
+| Deaths per level / per subzone, last 20 deaths | `PLAYER_DEAD` + `UnitLevel`, `GetSubZoneText` | ✅ | Rare | Built (C3, `Deaths.lua`). The log keeps time, level, zone, subzone and whether in an instance; the cause isn't known yet. |
 | Spirit releases / resurrections | `PLAYER_UNGHOST`, `PLAYER_ALIVE`, `RESURRECT_REQUEST` | ✅ | Rare | |
 | Time spent dead | `PLAYER_DEAD` → `PLAYER_ALIVE` / `PLAYER_UNGHOST` | ✅ | Rare | |
 | Times you lost durability | `UPDATE_INVENTORY_DURABILITY` | ✅ | Moderate | |

@@ -15,12 +15,15 @@
 --   gameOnly true if Countless can't count it itself (kills: the combat log is closed).
 --   gameSource  where the game's value comes from, for the tooltip, if not the statistics
 --            (Time logged in: /played, read by Tracker.lua).
---   compute  function(rolls) for metrics worked out from saved /roll results (Rolls.lua) when
---            shown: gets one character's rolls, or all characters' merged, returns the value
---            (nil: none yet). Never stored.
---   details  function(rolls) for metrics whose row opens to its own rows (numbers, ranges)
---            instead of one row per character: returns { { label, value, tooltip } }.
+--   compute  function(rolls, charKey) for metrics worked out from saved data when shown (the
+--            /roll results, Rolls.lua; the last deaths, Deaths.lua): gets one character's rolls,
+--            or all characters' merged, and the character's key (nil: all characters). Returns the
+--            value (nil: none yet). Never stored.
+--   details  function(rolls, charKey) for metrics whose row opens to its own rows (numbers,
+--            ranges, deaths) instead of one row per character: returns { { label, value, tooltip } }.
 --   noZero   true if no value shows "--", not 0 (an average of nothing).
+--   note     extra tooltip line (a caveat the player should know).
+--   nameFormat  how a "keyed" name is shown, if not as saved (string.format, e.g. "Level %s").
 --   language "english" if it only works in an English game client (it matches English names);
 --            "names" if it stores names in the client's language (zones). The window's tooltip
 --            says so. Metrics without it work the same in every language.
@@ -99,6 +102,10 @@ ns.METRICS = {
   M("deaths", "Deaths", "Deaths", "Deaths", "sum", nil, 60),
   M("instanceDeaths", "Deaths", "Deaths", "Deaths in instances", "sum"),
   M("deathZones", "Deaths", "Deaths", "Zones died in", "keyed"),
+  -- Deaths.lua. "Last deaths" is worked out from the saved log when shown (compute, details).
+  M("deathLevels", "Deaths", "Deaths", "Levels died at", "keyed"),
+  M("deathSubzones", "Deaths", "Deaths", "Places died in", "keyed"),
+  M("deathLog", "Deaths", "Deaths", "Last deaths", "sum"),
   M("spiritReleases", "Deaths", "Coming back", "Spirit releases", "sum"),
   M("resurrectOffers", "Deaths", "Coming back", "Resurrections offered", "sum"),
 
@@ -160,6 +167,8 @@ end
 ns.METRIC_BY_ID.sessionTime.gameSource = "/played"
 ns.METRIC_BY_ID.honorKills.gameSource = "the game's PvP stats"
 ns.METRIC_BY_ID.deathZones.language = "names" -- zone names in the client's language
+ns.METRIC_BY_ID.deathSubzones.language = "names"
+ns.METRIC_BY_ID.deathLevels.nameFormat = "Level %s"
 ns.METRIC_BY_ID.bossKills.language = "english" -- "<Boss> kills (<Instance>)" statistic names
 ns.METRIC_BY_ID.zones.language = "names"
 ns.METRIC_BY_ID.instances.language = "names"
@@ -255,6 +264,20 @@ ns.METRIC_BY_ID.rollRanges.details = function(rolls)
   return rows
 end
 
+-- Last deaths: the count of the saved deaths (at most 20), opening to one row each, newest first.
+-- The compared player has none (Collect returns nothing for it).
+ns.METRIC_BY_ID.deathLog.compute = function(_, charKey)
+  local n = #ns.GetDeathLog(charKey)
+  return n > 0 and n or nil
+end
+ns.METRIC_BY_ID.deathLog.details = function(_, charKey)
+  local rows = {}
+  for i, death in ipairs(ns.GetDeathLog(charKey)) do
+    rows[i] = { label = ns.DescribeDeath(death, charKey == nil), value = ns.FormatDate(death.time) }
+  end
+  return rows
+end
+
 -- True in an English game client (enUS, enGB). Unknown (no GetLocale) counts as English.
 function ns.IsEnglishClient()
   local locale = GetLocale and GetLocale()
@@ -330,7 +353,7 @@ local function Collect(charKey, id, ownOnly)
     if charKey and not CountlessDB.chars[charKey] then
       return nil
     end
-    return metric.compute(ns.GetRolls(charKey)), nil, false
+    return metric.compute(ns.GetRolls(charKey), charKey), nil, false
   end
   if charKey then
     local char = ns.LookupChar(charKey)

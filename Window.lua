@@ -252,7 +252,8 @@ local function ShowStatTooltip(line)
     end)
     for i = 1, math.min(TOOLTIP_TOP, #entries) do
       local count = metric.format == "time" and ns.FormatDuration(entries[i].count) or ns.FormatNumber(entries[i].count)
-      GameTooltip:AddDoubleLine(entries[i].name, count, 1, 0.82, 0, 1, 1, 1)
+      local name = metric.nameFormat and metric.nameFormat:format(entries[i].name) or entries[i].name
+      GameTooltip:AddDoubleLine(name, count, 1, 0.82, 0, 1, 1, 1)
     end
     if #entries > TOOLTIP_TOP then
       GameTooltip:AddLine("and " .. (#entries - TOOLTIP_TOP) .. " more", 0.6, 0.6, 0.6)
@@ -653,7 +654,7 @@ local function RefreshStats()
         end
         shownInSection = shownInSection + 1
         n = n + 1
-        local details = metric.details and value ~= nil and value ~= 0 and metric.details(ns.GetRolls(key))
+        local details = metric.details and value ~= nil and value ~= 0 and metric.details(ns.GetRolls(key), key)
         if metric.details then
           SetStat(GetLine(n), metric, shownInSection % 2 == 1, details and true or false, value, holder, fromGame,
             noValue)
