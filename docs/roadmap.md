@@ -324,7 +324,8 @@ The owner's must-haves, collected from the decisions above:
 - ~~Search box and "Hide stats with no value" (2026-12-17)~~: done (checks 39–43 OK).
 - ~~The Achievements > Statistics look (2026-12-16)~~: done, looks right in game.
 - Client-language notes in the README, CurseForge description and stat tooltips (2026-12-18):
-  merged (PR #21); tooltips to check (64, 65). The CurseForge description still to write.
+  merged (PR #21); tooltips to check (64, 65). The CurseForge description has them too
+  (written 2026-12-22).
 - Summary page step 1 (2026-12-18; step 2 is a later release): done, contrast to check (66).
 - Jumps and `/roll` results (2026-12-21): both merged (PRs #28, #30); `/roll` checks 71–74 open.
 - All open checks in `docs/in-game-checks.md` answered.
@@ -338,9 +339,9 @@ The owner's must-haves, collected from the decisions above:
   page (PR #38, merged 2026-12-22); checks 79–82 open. The owner plans the first release
   within two weeks (by about 2027-01-04), so before Hardcore.
 - "Coming next" page with planned stats and where to send feedback (2026-12-22): merged (same PR).
-  The CurseForge address is still missing: fill it in `ns.FEEDBACK` in `Coming.lua` after the
-  project exists.
-- Create the CurseForge project and connect its webhook to this repo (`docs/release-workflow.md`,
+  It links to GitHub issues and the CurseForge page.
+- ~~Create the CurseForge project~~: created 2026-12-22,
+  https://www.curseforge.com/wow/addons/countless. Still to do: connect its webhook to this repo (`docs/release-workflow.md`,
   "First release").
 - Upload the CurseForge icon (`docs/images/icon-curseforge.png`).
 
