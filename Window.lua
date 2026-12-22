@@ -5,7 +5,7 @@
 -- changes them, except removing a character on request.
 local _, ns = ...
 
-local WIDTH, HEIGHT = 720, 510 -- 510: room for 13 category buttons (Summary + 12)
+local WIDTH, HEIGHT = 720, 562 -- 562: room for 15 category buttons (Summary, 12, Hardcore, Coming next)
 local INSET = 24 -- inside the wood border
 local TOP = 66 -- below the title and the character picker
 local LEFT_WIDTH = 190
@@ -61,7 +61,9 @@ local PLUS_MINUS = ART .. "PlusMinus"
 local BACKGROUND_ATLAS = "UI-Background-Rock-Brown"
 
 local window, scrollFrame, content, pickerButton, removeButton, menu, searchBox, hideEmptyCheck, summaryButton
-local summary -- the summary page: { frame, tagline, tiles = { ... }, countsTitle, counts = { ... } }
+local hardcoreButton, comingButton -- the two buttons after the real categories
+local summary -- the summary page: { frame, tagline, teaser, shift, tiles = { ... }, countsTitle, counts = { ... } }
+local coming -- the "Coming next" page: { frame, boxes = { ... } }
 local RefreshSummary -- defined with the summary page, below
 local categoryButtons = {}
 local lines = {} -- reused row frames on the right
@@ -71,8 +73,10 @@ local categoryList -- the scroll frame holding the category buttons
 local refreshLoop = 0 -- bumped on every show, so only the newest refresh loop keeps running
 
 -- What's shown. selectedChar: a key of CountlessDB.chars, or false for all characters.
--- selectedCategory: an index into categories, or SUMMARY for the summary page.
+-- selectedCategory: an index into categories, SUMMARY for the summary page, or COMING for the
+-- "Coming next" page.
 local SUMMARY = 0
+local COMING = -1
 local selectedChar, selectedCategory
 local removeArmed = false
 local expanded = {} -- [metric id] = true while its per-character rows are shown
@@ -742,6 +746,7 @@ local function RefreshHeader()
     button.selected:SetShown(searchText == "" and i == selectedCategory)
   end
   summaryButton.selected:SetShown(searchText == "" and selectedCategory == SUMMARY)
+  comingButton.selected:SetShown(searchText == "" and selectedCategory == COMING)
   hideEmptyCheck:SetChecked(CountlessDB.settings.hideEmpty and true or false)
 end
 
@@ -755,12 +760,16 @@ function ns.RefreshWindow()
   end
   ns.FlushSession()
   RefreshHeader()
+  -- Exactly one of the summary, the "Coming next" page and the stats is shown; a search always
+  -- shows stats.
   local onSummary = searchText == "" and selectedCategory == SUMMARY
+  local onComing = searchText == "" and selectedCategory == COMING
   summary.frame:SetShown(onSummary)
-  scrollFrame:SetShown(not onSummary)
+  coming.frame:SetShown(onComing)
+  scrollFrame:SetShown(not onSummary and not onComing)
   if onSummary then
     RefreshSummary()
-  else
+  elseif not onComing then
     RefreshStats()
   end
 end
@@ -769,6 +778,7 @@ end
 
 local TILE_COLUMNS, TILE_HEIGHT, TILE_GAP = 2, 58, 8
 local COUNT_HEIGHT = 64
+local TEASER_SHIFT = 32 -- how far the tiles and counts move down for the Hardcore teaser line
 
 -- The first font object the client has, so a missing one falls back instead of erroring.
 local function FontObject(...)
@@ -848,14 +858,23 @@ local function CreateSummary()
   tagline:SetPoint("TOP", frame, "TOP", 0, -6)
   tagline:SetText("How many times did I...?")
   summary.tagline = tagline
+  summary.shift = 0
+
+  -- The Hardcore teaser, under the tagline; the tiles move down while it shows.
+  local teaser = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  teaser:SetPoint("TOP", tagline, "BOTTOM", 0, -4)
+  teaser:SetWidth(width - 16)
+  teaser:SetText("")
+  teaser:Hide()
+  summary.teaser = teaser
 
   local tileWidth = (width - TILE_GAP * (TILE_COLUMNS + 1)) / TILE_COLUMNS
   for i = 1, SUMMARY_MAX do
     local tile = Box(frame)
     local column, row = (i - 1) % TILE_COLUMNS, math.floor((i - 1) / TILE_COLUMNS)
     tile:SetSize(tileWidth, TILE_HEIGHT)
-    tile:SetPoint("TOPLEFT", frame, "TOPLEFT", TILE_GAP + column * (tileWidth + TILE_GAP),
-      -34 - row * (TILE_HEIGHT + TILE_GAP))
+    tile.x, tile.y = TILE_GAP + column * (tileWidth + TILE_GAP), -34 - row * (TILE_HEIGHT + TILE_GAP)
+    tile:SetPoint("TOPLEFT", frame, "TOPLEFT", tile.x, tile.y)
     tile.value:SetPoint("TOP", tile, "TOP", 0, -8)
     tile.value:SetWidth(tileWidth - 8)
     tile.value:SetWordWrap(false)
@@ -875,7 +894,8 @@ local function CreateSummary()
 
   local rows = math.ceil(SUMMARY_MAX / TILE_COLUMNS)
   local countsTitle = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge") -- like the tagline
-  countsTitle:SetPoint("TOP", frame, "TOP", 0, -34 - rows * (TILE_HEIGHT + TILE_GAP) - 2)
+  countsTitle.y = -34 - rows * (TILE_HEIGHT + TILE_GAP) - 2
+  countsTitle:SetPoint("TOP", frame, "TOP", 0, countsTitle.y)
   countsTitle:SetText("Countless in numbers")
   summary.countsTitle = countsTitle
   local countsTop = -34 - rows * (TILE_HEIGHT + TILE_GAP) - 22
@@ -889,7 +909,8 @@ local function CreateSummary()
   for i, info in ipairs(countInfo) do
     local box = Box(frame)
     box:SetSize(countWidth, COUNT_HEIGHT)
-    box:SetPoint("TOPLEFT", frame, "TOPLEFT", TILE_GAP + (i - 1) * (countWidth + TILE_GAP), countsTop)
+    box.x, box.y = TILE_GAP + (i - 1) * (countWidth + TILE_GAP), countsTop
+    box:SetPoint("TOPLEFT", frame, "TOPLEFT", box.x, box.y)
     box.value:SetPoint("TOP", box, "TOP", 0, -10)
     box.label:SetPoint("BOTTOM", box, "BOTTOM", 0, 8)
     box.label:SetWidth(countWidth - 8)
@@ -902,8 +923,27 @@ local function CreateSummary()
   frame:Hide()
 end
 
+-- Shows or hides the teaser line and moves the tiles and counts to make room for it.
+local function SetSummaryTeaser(text)
+  local shift = text and TEASER_SHIFT or 0
+  summary.teaser:SetText(text or "")
+  summary.teaser:SetShown(text ~= nil)
+  if shift == summary.shift then
+    return
+  end
+  summary.shift = shift
+  for _, tile in ipairs(summary.tiles) do
+    tile:SetPoint("TOPLEFT", summary.frame, "TOPLEFT", tile.x, tile.y - shift)
+  end
+  summary.countsTitle:SetPoint("TOP", summary.frame, "TOP", 0, summary.countsTitle.y - shift)
+  for _, box in ipairs(summary.counts) do
+    box:SetPoint("TOPLEFT", summary.frame, "TOPLEFT", box.x, box.y - shift)
+  end
+end
+
 function RefreshSummary()
   local key = CharKey()
+  SetSummaryTeaser(ns.HardcoreTeaser(ns.ServerNow(), ns.HasHardcoreCharacter()))
   local metrics = {}
   for _, id in ipairs(ns.SummaryIDs()) do
     if ns.METRIC_BY_ID[id] and #metrics < SUMMARY_MAX then
@@ -930,6 +970,93 @@ function RefreshSummary()
   summary.counts[1].value:SetText(ns.FormatNumber(total))
   summary.counts[2].value:SetText(ns.FormatNumber(own))
   summary.counts[3].value:SetText(ns.FormatNumber(fromGame))
+end
+
+-- "Coming next" page ------------------------------------------------------------------------
+
+local ADDRESS_HEIGHT = 22
+
+-- A box showing an address to copy: click it, then Ctrl+C. Typing can't change it.
+local function CreateAddressBox(parent, url, width)
+  local box = CreateFrame("EditBox", nil, parent, ns.Template("InputBoxTemplate"))
+  box:SetSize(width, ADDRESS_HEIGHT)
+  box:SetAutoFocus(false)
+  box:SetFontObject("GameFontHighlightSmall")
+  if not ns.Template("InputBoxTemplate") then
+    box:SetTextInsets(6, 6, 0, 0)
+    local background = box:CreateTexture(nil, "BACKGROUND")
+    background:SetAllPoints(box)
+    background:SetColorTexture(0, 0, 0, 0.5)
+  end
+  box.url = url
+  box:SetText(url)
+  box:SetCursorPosition(0)
+  box:SetScript("OnTextChanged", function(self, userInput)
+    if userInput then -- typed or pasted: put the address back
+      self:SetText(self.url)
+      self:HighlightText()
+    end
+  end)
+  box:SetScript("OnEditFocusGained", function(self)
+    self:HighlightText()
+  end)
+  local function Leave(self)
+    self:ClearFocus()
+  end
+  box:SetScript("OnEscapePressed", Leave)
+  box:SetScript("OnEnterPressed", Leave)
+  return box
+end
+
+-- Releases the keyboard if one of the address boxes holds it.
+local function ClearComingFocus()
+  if coming then
+    for _, box in ipairs(coming.boxes) do
+      box:ClearFocus()
+    end
+  end
+end
+
+-- Same place and style as the summary. Texts stack under each other, so none overlaps.
+local function CreateComing()
+  local frame = CreateFrame("Frame", nil, window)
+  frame:SetAllPoints(scrollFrame)
+  coming = { frame = frame, boxes = {}, texts = {} }
+  local width = content:GetWidth()
+  local last
+
+  local function AddText(fontObject, text, gap, x)
+    local fs = frame:CreateFontString(nil, "OVERLAY", fontObject)
+    if last then
+      fs:SetPoint("TOPLEFT", last, "BOTTOMLEFT", x or 0, -gap)
+    else
+      fs:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, -8)
+    end
+    fs:SetWidth(width - 24 - (x or 0))
+    fs:SetJustifyH("LEFT")
+    fs:SetText(text)
+    coming.texts[#coming.texts + 1] = fs
+    last = fs
+    return fs
+  end
+
+  AddText("GameFontNormalLarge", "Coming next", 0)
+  for _, group in ipairs(ns.COMING) do
+    AddText("GameFontNormal", group.title, 14)
+    for _, item in ipairs(group.items) do
+      AddText("GameFontHighlight", "- " .. item, 4, 8)
+    end
+  end
+  AddText("GameFontNormal", "Missing a stat? Found a bug? Tell us.", 18)
+  for _, entry in ipairs(ns.FeedbackLinks()) do
+    local label = AddText("GameFontHighlightSmall", entry.label .. " (click, then Ctrl+C to copy)", 10)
+    local box = CreateAddressBox(frame, entry.url, width - 24)
+    box:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -4)
+    coming.boxes[#coming.boxes + 1] = box
+    last = box
+  end
+  frame:SetScript("OnHide", ClearComingFocus)
+  frame:Hide()
 end
 
 -- Character menu ---------------------------------------------------------------------------
@@ -1239,12 +1366,13 @@ local function DecorateWindow()
 end
 
 -- A category, as the game's bronze-framed category button.
--- i: the category's index (SUMMARY for the summary page); slot: its place in the list.
+-- i: the category's index (SUMMARY or COMING for those pages); slot: its place in the list.
 local function CreateCategoryButton(i, name, parent, slot)
   local button = CreateFrame("Button", nil, parent)
   button:SetSize(LEFT_WIDTH - 16, ROW_HEIGHT)
   button:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -(slot - 1) * CATEGORY_STEP)
   local background = Art(button, "BACKGROUND", "Category-Background", { 0, 0.6640625, 0, 1 })
+  button.background = background
   background:SetHeight(32)
   background:SetPoint("TOPLEFT", button, "TOPLEFT")
   background:SetPoint("TOPRIGHT", button, "TOPRIGHT")
@@ -1255,12 +1383,14 @@ local function CreateCategoryButton(i, name, parent, slot)
   button.selected:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -1, -7)
   local highlight = Art(button, "HIGHLIGHT", "Category-Highlight", { 0, 0.6640625, 0, 1 })
   highlight:SetBlendMode("ADD")
+  button.highlight = highlight
   highlight:SetPoint("TOPLEFT", button, "TOPLEFT")
   highlight:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -1, -7)
   local text = button:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   text:SetPoint("LEFT", button, "LEFT", 14, 1)
   text:SetJustifyH("LEFT")
   text:SetText(name)
+  button.text = text
   button:SetScript("OnClick", function()
     selectedCategory = i
     ns.ClearSearch()
@@ -1285,13 +1415,33 @@ local function CreateCategoryList()
   categoryList:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", INSET + 8, CATEGORY_BOTTOM)
   categoryList:SetWidth(LEFT_WIDTH - 16)
   local child = CreateFrame("Frame", nil, categoryList)
-  local slots = #categories + 1 -- the summary first
+  local slots = #categories + 3 -- the summary first, then Hardcore and Coming next last
   child:SetSize(LEFT_WIDTH - 16, slots * CATEGORY_STEP + CATEGORY_ART_BELOW)
   categoryList:SetScrollChild(child)
   summaryButton = CreateCategoryButton(SUMMARY, "Summary", child, 1)
   for i, category in ipairs(categories) do
     categoryButtons[i] = CreateCategoryButton(i, category.name, child, i + 1)
   end
+  -- Hardcore: not a category yet. Grey, doing nothing when clicked; the mouse stays on for its tooltip.
+  hardcoreButton = CreateCategoryButton(nil, "Hardcore", child, #categories + 2)
+  hardcoreButton:SetScript("OnClick", function() end)
+  hardcoreButton.background:SetAlpha(0.45)
+  hardcoreButton.highlight:SetAlpha(0)
+  hardcoreButton.selected:Hide() -- RefreshHeader never touches this one: it stays unlit
+  hardcoreButton.text:SetTextColor(0.5, 0.5, 0.5)
+  hardcoreButton:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    for n, line in ipairs(ns.HardcoreTooltipLines(ns.ServerNow())) do
+      if n == 1 then
+        GameTooltip:AddLine(line, 1, 1, 1)
+      else
+        GameTooltip:AddLine(line, 0.8, 0.8, 0.8, true)
+      end
+    end
+    GameTooltip:Show()
+  end)
+  hardcoreButton:SetScript("OnLeave", HideTooltip)
+  comingButton = CreateCategoryButton(COMING, "Coming next", child, #categories + 3)
   local range = ns.CategoryScrollRange(slots)
   categoryList.range = range
   if range > 0 then
@@ -1470,6 +1620,7 @@ local function CreateWindow()
   hideEmptyCheck:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", INSET + 14, CHECK_BOTTOM)
   CreateScrollArea() -- before the category list: its buttons scroll the stats to the top
   CreateSummary()
+  CreateComing()
   CreateCategoryList()
 
   window:SetScript("OnShow", function()
@@ -1488,6 +1639,7 @@ local function CreateWindow()
   window:SetScript("OnHide", function()
     menu:Hide()
     removeArmed = false
+    ClearComingFocus() -- or the keyboard stays captured
   end)
   window:Hide()
 end
@@ -1520,7 +1672,10 @@ function ns.GetWindowParts()
     removeButton = removeButton,
     categoryButtons = categoryButtons,
     summaryButton = summaryButton,
+    hardcoreButton = hardcoreButton,
+    comingButton = comingButton,
     summary = summary,
+    coming = coming,
     categoryList = categoryList,
     scrollFrame = scrollFrame,
     searchBox = searchBox,

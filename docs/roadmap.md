@@ -331,10 +331,12 @@ The owner's must-haves, collected from the decisions above:
   `GetComparisonStatistic` returns the game's text (8 deaths, 6g 13s 78c on another player), with
   no range limit (owner, 2026-12-21). Not saved across `/reload` (privacy; the owner can say if
   he wants a short capped list of past comparisons).
-- Hardcore teaser and disabled Hardcore category (2026-12-21): see "Hardcore". The owner plans
-  the first release within two weeks (by about 2027-01-04), so before Hardcore.
-- "Coming next" page with planned stats and where to send feedback (2026-12-22): see
-  "Coming next" page; needs the CurseForge project's address.
+- Hardcore teaser and disabled Hardcore category (2026-12-21): built with the "Coming next"
+  page (PR `feat/coming-next`, 2026-12-22); checks 79–82 open. The owner plans the first release
+  within two weeks (by about 2027-01-04), so before Hardcore.
+- "Coming next" page with planned stats and where to send feedback (2026-12-22): built (same PR).
+  The CurseForge address is still missing: fill it in `ns.FEEDBACK` in `Coming.lua` after the
+  project exists.
 - Create the CurseForge project and connect its webhook to this repo (`docs/release-workflow.md`,
   "First release").
 - Upload the CurseForge icon (`docs/images/icon-curseforge.png`).
