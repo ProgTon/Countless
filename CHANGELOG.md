@@ -6,6 +6,11 @@ All notable changes to **Countless** are documented in this file.
 
 ### Added
 
+- Mail (Social): mails sent, who you mailed (this character to a name, at most 200), gold mailed,
+  cash on delivery mails and items mailed. Counted when the game confirms the mail or the
+  postage leaves your purse. Names stay on your computer.
+- Durability points lost and items broken (Deaths > Coming back). Repairs and changing gear don't
+  count.
 - Loot rolls (Rolls): need and greed rolls and how many you won, your 1s and 100s and the
   average loot roll; Need and Greed open to groups of ten. Counted once when the roll is over;
   passes stay under Loot. Loot rolls are included in All rolls.

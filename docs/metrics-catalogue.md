@@ -174,7 +174,8 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 | Deaths per level / per subzone, last 20 deaths | `PLAYER_DEAD` + `UnitLevel`, `GetSubZoneText` | ✅ | Rare | Built (C3, `Deaths.lua`). The log keeps time, level, zone, subzone and whether in an instance; the cause isn't known yet. |
 | Spirit releases / resurrections | `PLAYER_UNGHOST`, `PLAYER_ALIVE`, `RESURRECT_REQUEST` | ✅ | Rare | |
 | Time spent dead | `PLAYER_DEAD` → `PLAYER_ALIVE` / `PLAYER_UNGHOST` | ✅ | Rare | Built (C1). |
-| Times you lost durability | `UPDATE_INVENTORY_DURABILITY` | ✅ | Moderate | |
+| Durability points lost, items broken | `UPDATE_INVENTORY_DURABILITY` (one look after 1 s), `GetInventoryItemDurability` slots 1-19 | ✅ 🆕 | Moderate | Built (`Durability.lua`, check 103). Only while the same item stays in the slot. |
+| Mails sent, mailed to, gold mailed, COD mails, items mailed | `hooksecurefunc("SendMail")`, `GetSendMailMoney/COD/Price`, `HasSendMailItem`, `MAIL_SEND_SUCCESS`, loss of money | ✅ 🆕 🎮 | Rare | Built (`Mail.lua`, check 102). Success event never seen firing: the loss of postage + gold counts it too. Recipients "You > Name", at most 200, only in your SavedVariables. |
 
 ### Quests
 

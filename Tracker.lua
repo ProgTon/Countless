@@ -317,6 +317,7 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
   -- Money and XP start from nothing at login and /reload (fresh Lua state); after other
   -- loading screens this catches up on anything PLAYER_MONEY didn't report, with no cause.
   ns.ClearMoneyContexts()
+  ns.ClearMails()
   TrackMoney()
   if not lastXP then
     ResetXP()
@@ -925,6 +926,38 @@ if C_ChatInfo and C_ChatInfo.PerformEmote then
   hooksecurefunc(C_ChatInfo, "PerformEmote", function(token, _, suppressMoveError)
     ns.CountEmote(token, suppressMoveError)
   end)
+end
+
+-- Mails sent: the hook remembers the recipient and the form; the success event (never seen firing) or the
+-- loss of money (Money.lua) counts it once.
+if SendMail then
+  hooksecurefunc("SendMail", function(recipient)
+    ns.OnSendMail(recipient, GetTime())
+  end)
+end
+function handlers.MAIL_SEND_INFO_UPDATE()
+  ns.RememberMailForm()
+end
+function handlers.MAIL_SEND_SUCCESS()
+  ns.OnMailSent(GetTime())
+end
+function handlers.MAIL_FAILED()
+  ns.OnMailFailed(GetTime())
+end
+
+-- Durability: one look a second after the last change.
+local durabilityWait
+local function DurabilityLater()
+  if not durabilityWait then
+    durabilityWait = true
+    C_Timer.After(1, function()
+      durabilityWait = false
+      ns.DurabilityLook()
+    end)
+  end
+end
+function handlers.UPDATE_INVENTORY_DURABILITY()
+  DurabilityLater()
 end
 
 -- Quests abandoned: counted here as well as by the game's statistic.

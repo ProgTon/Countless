@@ -8,7 +8,7 @@ ns.ACTIVITY = {
 }
 
 -- Adds one to a keyed stat, unless the key is new and the table is already at `max` keys.
-local function AddCapped(id, key, max)
+function ns.AddCapped(id, key, max)
   local char = ns.char
   if not char then
     return
@@ -36,7 +36,7 @@ function ns.CountEmote(token, suppressMoveError)
   if token == "READ" and suppressMoveError == true then
     return
   end
-  AddCapped("emotes", token, ns.ACTIVITY.MAX_EMOTES)
+  ns.AddCapped("emotes", token, ns.ACTIVITY.MAX_EMOTES)
 end
 
 -- A place the player is in ("Subzone, Zone"). `first` is true for the first place after a login
@@ -51,7 +51,7 @@ function ns.CountPlace(place, first)
       return
     end
   end
-  AddCapped("subzones", place, ns.ACTIVITY.MAX_PLACES)
+  ns.AddCapped("subzones", place, ns.ACTIVITY.MAX_PLACES)
 end
 
 -- How an emote token is shown: "/dance".

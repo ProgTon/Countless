@@ -262,6 +262,8 @@ game" means an automated test proves it.
 | 99 | Movement cost (`/probe`, recorded: the recorder logs the game's profiler numbers for Countless once a minute while you play; by hand it is): run around for a minute, then `/run for _,m in ipairs({0,1,4}) do print(m,C_AddOnProfiler.GetAddOnMetric("Countless",m)) end` (session average, recent average and peak, in ms). Expect well under 1 ms average | open |
 | 100 | Distance and time (`/probe`, recorded): run, ride a mount, swim, take a flight and walk in a dungeon. Expect each way's distance and time to grow, none from the flight except Distance on flight paths, and nothing from standing still on a boat or zeppelin ride | open |
 | 101 | Loot roll results (`/probe`, recorded): in a group, roll need on one item, greed on another and pass on a third, win one of them. Expect Need and Greed rolls +1 each (and won +1 for the win), nothing for the pass, and each counted once even after a `/reload` before the drop is over. Records the loot history events and their data | open |
+| 102 | Mail sent (`/probe`, recorded): send a mail with gold and an item, one with only text, and one cash on delivery; fail one (a name that doesn't exist). Expect Mails sent +3 (never +6, whether or not `MAIL_SEND_SUCCESS` fires), Gold mailed + the gold, COD +1, Items mailed +2, and no gold at vendors | open |
+| 103 | Durability (`/probe`, recorded): die once and fight a while, repair, swap an item. Expect Durability points lost to grow by the death loss, and nothing from the repair or the swap | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat
