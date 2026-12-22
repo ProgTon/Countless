@@ -43,6 +43,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-21 | **Other players' statistics** (owner): the first release shows the game's statistics of an inspected player next to yours. Sharing Countless's own counters between Countless users comes in a later release. Plan: "Other players' statistics" under Next. |
 | 2026-12-21 | **Hardcore category** (owner): stats for Forever's Hardcore ruleset (live 2027-02-04), shown only on Hardcore characters. Health percentages are secret on Forever, so the owner's "below 5/10/20 % health" stats need an in-game workaround. Plan: "Hardcore" under Next. |
 | 2026-12-21 | **Hardcore teaser** (owner): before Hardcore goes live, the window shows the Hardcore category greyed out and a countdown teaser. Plan: "Hardcore" under Next. |
+| 2026-12-22 | **"Coming next" page** (owner): the window shows what's planned and how players can request stats or leave feedback (CurseForge comments, GitHub issues). First release. Plan: "Coming next" under Next. |
 
 ## Open questions
 
@@ -295,6 +296,24 @@ Checks once Hardcore is live (or on its PTR): the health workarounds, death reca
 a fall, drowning and fatigue, the Hardcore death and Duel to the Death messages, and whether
 Countless sees `IsHardcoreActive()` true on a Hardcore realm.
 
+### "Coming next" page and feedback (owner, 2026-12-22)
+
+A page in the window, like the summary page (its own entry at the bottom of the category list,
+"Coming next"), that shows players what's planned and how to ask for more. First release.
+
+- **Planned stats:** a short, player-facing list in plain words, grouped like the roadmap's
+  batches ("Coming soon: gold spent on repairs, time per level, distance by mount, flight path
+  and swimming...", "With Hardcore: close calls, deaths from falling, Hall of the fallen").
+  Kept in one small Lua table (`Coming.lua`), never dates or promises. This roadmap stays the
+  home of the plan; the release checklist (`docs/release-workflow.md`) gets a step to refresh
+  the table and drop what the release built.
+- **Feedback text:** "Missing a stat? Found a bug? Tell us." with the CurseForge project page
+  (comments) and the GitHub issues page. WoW can't open links, so each address sits in a
+  read-only box that selects its text on click, ready to copy (Ctrl+C).
+- The greyed-out Hardcore category's tooltip points here too.
+- Ideas for later (not planned): a GitHub issue template "Stat request", and a line in
+  `/countless help` pointing to the page.
+
 ### Before the first release
 
 The owner's must-haves, collected from the decisions above:
@@ -314,6 +333,8 @@ The owner's must-haves, collected from the decisions above:
   he wants a short capped list of past comparisons).
 - Hardcore teaser and disabled Hardcore category (2026-12-21): see "Hardcore". The owner plans
   the first release within two weeks (by about 2027-01-04), so before Hardcore.
+- "Coming next" page with planned stats and where to send feedback (2026-12-22): see
+  "Coming next" page; needs the CurseForge project's address.
 - Create the CurseForge project and connect its webhook to this repo (`docs/release-workflow.md`,
   "First release").
 - Upload the CurseForge icon (`docs/images/icon-curseforge.png`).
