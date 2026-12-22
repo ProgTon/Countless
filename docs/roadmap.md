@@ -250,7 +250,7 @@ category with stats that matter when one death ends the character. Aim: ready fo
 Shown for Hardcore characters (`C_GameRules.IsHardcoreActive()`, ✅; false on all four
 normal rulesets).
 
-**Before launch: a teaser and a disabled category** (owner, 2026-12-21). Ships before
+**Before launch: a teaser and a disabled category** (owner, 2026-12-21; built in PR #38). Ships before
 2027-02-04 so players see it coming:
 
 - The **Hardcore** category is in the category list but greyed out and can't be opened. Its
@@ -296,7 +296,7 @@ Checks once Hardcore is live (or on its PTR): the health workarounds, death reca
 a fall, drowning and fatigue, the Hardcore death and Duel to the Death messages, and whether
 Countless sees `IsHardcoreActive()` true on a Hardcore realm.
 
-### "Coming next" page and feedback (owner, 2026-12-22)
+### "Coming next" page and feedback (owner, 2026-12-22; built in PR #38)
 
 A page in the window, like the summary page (its own entry at the bottom of the category list,
 "Coming next"), that shows players what's planned and how to ask for more. First release.

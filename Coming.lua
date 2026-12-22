@@ -43,7 +43,7 @@ ns.COMING = {
       "Damage and healing",
       "Items looted",
       "Emotes",
-      "Distance on foot, mounted, swimming and flying",
+      "Distance on foot, mounted, swimming and on flight paths",
     },
   },
   {
