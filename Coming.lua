@@ -60,8 +60,7 @@ ns.COMING = {
 -- Places to send feedback. An entry without a url isn't shown.
 ns.FEEDBACK = {
   { label = "GitHub (bugs and stat requests)", url = "https://github.com/ProgTon/Countless/issues" },
-  -- Fill in the CurseForge address here once the project exists (docs/release-workflow.md).
-  { label = "CurseForge (comments)", url = nil },
+  { label = "CurseForge (comments)", url = "https://www.curseforge.com/wow/addons/countless" },
 }
 
 -- The feedback entries that have an address, in order.

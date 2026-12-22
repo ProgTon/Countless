@@ -12,7 +12,8 @@ since when it's been counted. `/cl help` lists the other commands.
 Target a player and type `/cl compare` to see that player's game statistics next to yours (not
 saved; boss kills need an English client).
 The "Coming next" page in the window lists the stats planned next. Missing a stat, or found a
-bug? Open an issue at https://github.com/ProgTon/Countless/issues.
+bug? Open an issue at https://github.com/ProgTon/Countless/issues, or comment on
+https://www.curseforge.com/wow/addons/countless.
 
 ## Client languages
 

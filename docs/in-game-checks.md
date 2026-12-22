@@ -235,7 +235,7 @@ merged 2026-12-21). `/probe` (kit KitProbe) lists the open ones.
 | 78 | Compare (step 4): `/reload`: the compared entry is gone, and `Countless.lua` in SavedVariables has no trace of the other player | open |
 | 79 | Coming next (PR #38 step 1): `/cl`: all 15 buttons fit without scrolling and the window looks right at your UI scale. The Summary shows the Hardcore countdown under the tagline and nothing overlaps it | open |
 | 80 | Coming next (step 2): hover Hardcore: tooltip with the date and the planned Hardcore stats. Click it: nothing happens and it never lights up | open |
-| 81 | Coming next (step 3): click Coming next: the page is readable on the parchment. Click the GitHub box, Ctrl+C, paste in a browser: the address is right. Type in the box: the address stays. Escape leaves the box; after closing the window, movement keys work | open |
+| 81 | Coming next (step 3): click Coming next: the page is readable on the parchment. Click the GitHub box, Ctrl+C, paste in a browser: the address is right. Same for the CurseForge box. Type in the box: the address stays. Escape leaves the box; after closing the window, movement keys work | open |
 | 82 | Coming next (step 4): on the page, type in the search box, then clear it: back on the page | open |
 | 83 | Time stats (PR #39 step 1): `/played`, then `/cl` > Time > click Time per level: it opens to one row per level, and your level's time matches "Time played this level". Hover a level: each character's time on it | open |
 | 84 | Time stats (step 2): die, wait 30 s, resurrect: Time dead rises by about 30 s and stops rising | open |
