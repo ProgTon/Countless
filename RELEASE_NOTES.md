@@ -10,6 +10,11 @@ How many times did I...? Countless counts everything your characters do. Full hi
   earned, spent and most owned, zones, fights and time in combat, deaths (and where), quests,
   instances and corpse runs, loot and need/greed rolls, mounts, groups, trades, whispers, time
   logged in and much more.
+- `/roll` results: your average, 1s, 77s and 100s, and how often each number came up.
+- Where your gold goes and comes from: repairs, vendors, training, the auction house, mail and
+  trades.
+- Time per level, dead, AFK, resting, in instances, mounted and on flight paths.
+- The levels and places you died at, and your last 20 deaths.
 - Shows the game's own lifetime statistics where it keeps them (kills, killing blows, bosses,
   gold looted, flights, food and potions...), including from before Countless was installed.
   A small World of Warcraft logo marks those values.
@@ -22,5 +27,9 @@ How many times did I...? Countless counts everything your characters do. Full hi
   row).
 - When you play: time played per day, hour of the day and weekday.
 - Every stat's tooltip says since when it's counted and for how much of your played time.
+- Compare with another player: target someone and type `/cl compare` to see their game
+  statistics next to yours. Not saved.
+- A "Coming next" page with the stats planned next and where to send requests and bug reports,
+  and a countdown to Hardcore on February 4.
 - Search the window, and hide stats that have no value yet.
 - Works in every client language; the few stats that depend on names say so in their tooltip.
