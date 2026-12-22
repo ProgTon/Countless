@@ -92,7 +92,7 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 | `ZONE_CHANGED_NEW_AREA` | `Tracker.lua` | Zone changes, zones visited (`GetZoneText`). |
 | `UNIT_SPELLCAST_SUCCEEDED` (player only, `RegisterUnitEvent` on a frame of its own) | `Tracker.lua` | Spells cast; hearthstone uses when the spell ID is readable and 8690. |
 | `PLAYER_TARGET_CHANGED`, `CHAT_MSG_SAY`, `CHAT_MSG_YELL` | `Tracker.lua` | Targets selected; messages said and yelled (own GUID, count only). |
-| `ZONE_CHANGED`, `ZONE_CHANGED_INDOORS`, `ZONE_CHANGED_NEW_AREA` | `Tracker.lua` | Places visited (`GetSubZoneText`, read again after 1 s); the last one also zone changes. |
+| `ZONE_CHANGED`, `ZONE_CHANGED_INDOORS`, `ZONE_CHANGED_NEW_AREA` | `Tracker.lua` | Places visited: the event only starts a 1 s wait (a newer event restarts it, the zone and subzone texts can each lag), then `GetZoneText` and `GetSubZoneText` are read and the zone visit is checked again; also at `PLAYER_ENTERING_WORLD`. The last event also counts zone changes at once. |
 | `hooksecurefunc(C_ChatInfo, "PerformEmote")`, `hooksecurefunc(C_QuestLog, "AbandonQuest")` | `Tracker.lua` | Emotes used; quests abandoned (beside the game's statistic). |
 | `PLAYER_REGEN_DISABLED` / `_ENABLED` | `Tracker.lua` | Fights, time in combat; `_ENABLED` also reads the damage meter (`Damage.lua`), again after 1 s. |
 | `DAMAGE_METER_RESET` | `Tracker.lua` | Forgets what was counted from the meter. `DAMAGE_METER_COMBAT_SESSION_UPDATED` is never registered (273,246 in the probe). |

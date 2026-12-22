@@ -40,9 +40,11 @@ t.test("emotes: counted by token, READ from the map's animation skipped", functi
   emote("DANCE", nil, false)
   emote("DANCE")
   emote("HUG", "Bob", false)
-  emote("READ", nil, true) -- the game's own animation when the map opens
+  emote("read", nil, true) -- the game's own animation when the map opens, in lower case too
   emote("READ", nil, false) -- the player typed /read
-  t.eq(ns.char.stats.emotes.DANCE, 2, "dance twice")
+  emote("dance") -- a macro or another addon may pass lower case
+  t.eq(ns.char.stats.emotes.DANCE, 3, "dance three times, however it was spelled")
+  t.eq(ns.char.stats.emotes.dance, nil, "no second row")
   t.eq(ns.char.stats.emotes.HUG, 1, "hug")
   t.eq(ns.char.stats.emotes.READ, 1, "only the typed one")
   t.eq(ns.METRIC_BY_ID.emotes.nameFormat("DANCE"), "/dance", "shown as /dance")
@@ -100,9 +102,11 @@ end)
 t.test("places: the subzone and zone, once per change, again a second later without double counting", function()
   game.zone, game.subzone = "Elwynn Forest", "Goldshire"
   wow.fire("ZONE_CHANGED")
+  t.eq(ns.char.stats.subzones, nil, "nothing is read at the event itself")
   C_Timer.RunPending()
   t.eq(ns.char.stats.subzones["Goldshire, Elwynn Forest"], 1, "first visit")
   wow.fire("ZONE_CHANGED")
+  C_Timer.RunPending()
   t.eq(ns.char.stats.subzones["Goldshire, Elwynn Forest"], 1, "the same place twice")
   game.subzone = "Northshire Valley"
   wow.fire("ZONE_CHANGED_INDOORS")
@@ -118,6 +122,7 @@ end)
 t.test("places: no subzone is the zone alone; secret names skipped; a stale read, then the fresh one", function()
   game.zone, game.subzone = "Stormwind City", ""
   wow.fire("ZONE_CHANGED_NEW_AREA")
+  C_Timer.RunPending()
   t.eq(ns.char.stats.subzones["Stormwind City"], 1, "the zone alone")
   secretValues(true)
   game.zone, game.subzone = SECRET, SECRET
@@ -132,7 +137,36 @@ t.test("places: no subzone is the zone alone; secret names skipped; a stale read
   wow.fire("ZONE_CHANGED")
   game.subzone = "Old Town"
   C_Timer.RunPending()
-  t.eq(ns.char.stats.subzones["Old Town, Stormwind City"], 1, "the re-read catches it")
+  t.eq(ns.char.stats.subzones["Old Town, Stormwind City"], 1, "the read a second later catches it")
+  t.eq(ns.char.stats.subzones["Trade District, Stormwind City"], 1, "the stale one isn't counted again")
+end)
+
+t.test("places: the zone changes first, the subzone text half a second later: only the real place is saved", function()
+  ns.char.stats.subzones = {}
+  game.zone, game.subzone = "Stormwind City", "Old Town"
+  wow.fire("ZONE_CHANGED_NEW_AREA") -- still the old subzone text
+  game.zone = "Duskwood" -- the zone text is already new, the subzone's still the old one
+  wow.fire("ZONE_CHANGED") -- a newer event restarts the wait
+  game.subzone = "Raven Hill"
+  C_Timer.RunPending()
+  local n = 0
+  for place in pairs(ns.char.stats.subzones) do
+    n = n + 1
+    t.eq(place, "Raven Hill, Duskwood", "only the real place")
+  end
+  t.eq(n, 1, "one place")
+end)
+
+t.test("a stale zone text at ZONE_CHANGED_NEW_AREA: the zone visit is counted by the later read", function()
+  game.zone, game.subzone = "Stormwind City", "Old Town"
+  wow.fire("ZONE_CHANGED_NEW_AREA")
+  C_Timer.RunPending() -- settled in Stormwind
+  ns.char.stats.zones, ns.char.stats.zoneChanges = { ["Stormwind City"] = 3 }, 0
+  wow.fire("ZONE_CHANGED_NEW_AREA") -- stale: the text still says Stormwind
+  game.zone, game.subzone = "Westfall", "Sentinel Hill"
+  C_Timer.RunPending()
+  t.eq(ns.char.stats.zones["Westfall"], 1, "Westfall counted")
+  t.eq(stat("zoneChanges"), 1, "one change")
 end)
 
 t.test("places: the first place after a /reload counts only if it's new; 1,500 places at most", function()

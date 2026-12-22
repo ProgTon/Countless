@@ -26,12 +26,13 @@ local function AddCapped(id, key, max)
   ns.AddKeyed(id, key)
 end
 
--- An emote the player used: its token ("DANCE"). `suppressMoveError` is true for the game's own
+-- An emote the player used: its token ("DANCE", saved in upper case). `suppressMoveError` is true for the game's own
 -- emotes (the map's reading animation, `READ`): those aren't the player's.
 function ns.CountEmote(token, suppressMoveError)
   if not (ns.IsReadable(token) and type(token) == "string" and token ~= "") then
     return
   end
+  token = token:upper() -- a macro or another addon may pass "dance"
   if token == "READ" and suppressMoveError == true then
     return
   end

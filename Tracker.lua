@@ -74,9 +74,12 @@ local function TrackZone()
   lastZone = zone
 end
 
--- Places visited: the zone's subzone, "Subzone, Zone". The text can lag the event (kit checks.md),
--- so it is read once more a second later; no polling. The first place after a login or /reload
--- counts only if it's new.
+-- Places visited: the zone's subzone, "Subzone, Zone". The zone text and the subzone text can each
+-- lag the event (kit checks.md: stale after a loading screen and at ZONE_CHANGED_NEW_AREA), and
+-- reading them early could save a place that doesn't exist ("Old subzone, New zone"). So the event
+-- only starts a wait: a second later both are read (the zone too: its own early read can miss a
+-- visit), and a newer event restarts the wait. No polling. The first place after a login or
+-- /reload counts only if it's new.
 local lastPlace
 local function TrackPlace()
   local place = ns.PlaceName(GetZoneText(), GetSubZoneText())
@@ -85,9 +88,16 @@ local function TrackPlace()
     lastPlace = place
   end
 end
+local placeWait = 0 -- counts the events; only the newest one's timer reads
 local function PlaceChanged()
-  TrackPlace()
-  C_Timer.After(1, TrackPlace)
+  placeWait = placeWait + 1
+  local mine = placeWait
+  C_Timer.After(1, function()
+    if mine == placeWait then
+      TrackZone()
+      TrackPlace()
+    end
+  end)
 end
 
 -- Counts entering an instance. CountlessCharDB.instanceID remembers which one the character
@@ -290,7 +300,7 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
     ResetXP()
   end
   TrackZone()
-  TrackPlace()
+  PlaceChanged()
   TrackInstance()
   TrackAlive()
   UpdateTimers()
@@ -358,8 +368,6 @@ function handlers.PLAYER_XP_UPDATE(unit)
 end
 
 handlers.PLAYER_MONEY = TrackMoney
-
-
 
 handlers.ZONE_CHANGED = PlaceChanged
 handlers.ZONE_CHANGED_INDOORS = PlaceChanged
@@ -672,8 +680,6 @@ function handlers.PLAYER_TARGET_CHANGED()
     ns.Add("targetsSelected")
   end
 end
-
-
 
 -- Need, greed, disenchant and pass, as the loot roll frame sends them (rollType 1, 2, 3, 0).
 local ROLL_METRIC = { [0] = "rollsPass", [1] = "rollsNeed", [2] = "rollsGreed", [3] = "rollsDisenchant" }
