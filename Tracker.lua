@@ -441,6 +441,28 @@ end
 
 function handlers.LOOT_OPENED()
   ns.Add("lootWindows")
+  if IsFishingLoot and Flag(IsFishingLoot()) then
+    ns.Add("fishingCatches")
+  end
+end
+
+-- Chat messages (Messages.lua): the player's own loot, skill-ups and reputation changes.
+function handlers.CHAT_MSG_LOOT(message)
+  ns.OnLootMessage(message)
+end
+
+function handlers.CHAT_MSG_SKILL(message)
+  ns.OnSkillMessage(message)
+end
+
+function handlers.CHAT_MSG_COMBAT_FACTION_CHANGE(message)
+  ns.OnReputationMessage(message)
+end
+
+-- data.quantity is how many were made; at least one.
+function handlers.TRADE_SKILL_ITEM_CRAFTED_RESULT(data)
+  local quantity = type(data) == "table" and data.quantity
+  ns.Add("itemsCrafted", ns.IsReadable(quantity) and type(quantity) == "number" and quantity >= 1 and quantity or 1)
 end
 
 function handlers.CHAT_MSG_OPENING()
@@ -573,6 +595,7 @@ end
 -- /roll results (Rolls.lua): the player's own roll messages.
 function handlers.CHAT_MSG_SYSTEM(message)
   ns.OnSystemMessage(message)
+  ns.OnDuelMessage(message) -- duels you're in (Messages.lua)
 end
 
 -- Counted only; the message is never read or stored.

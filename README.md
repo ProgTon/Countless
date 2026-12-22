@@ -23,6 +23,7 @@ the window says so:
 | Stat | In other languages |
 |---|---|
 | Different bosses killed (Dungeons and raids) | English client only: found by the English names of the game's boss statistics. |
+| Skill-ups, Reputation gained and lost (the rows that open by skill or faction) | Counted, with names in your client's language. Switching language starts new entries. |
 | Zones visited, Zones died in, Places died in, Instances | Counted, with names in your client's language. Switching language starts new entries. "Last deaths" shows the names as they were when you died. |
 
 Everything else works the same in every language.

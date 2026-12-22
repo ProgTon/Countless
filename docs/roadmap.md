@@ -77,9 +77,12 @@ Built: manual `/roll` results (PR #30, checks 71–74 open). Built: jumps (check
 interrupts, dispels, overkill and damage by spell (PR #45, `Damage.lua`; check 6 outdoors
 answered, dungeons are check 95).
 
-Still waiting: profession skill-ups (check 3, the skill-up message), items looted by quality
-(check 3; asked for by the owner 2026-12-19), loot roll numbers and wins (`C_LootHistory`, the rest
-of the 2026-12-17 `/roll` decision; needs its own checks), emotes per emote (check 9).
+Built (PR "Loot and skills", `Messages.lua`, check 3 format strings answered; real messages are
+check 96): items looted and by quality, fishing catches, skill-ups, items crafted, reputation
+gained and lost, duels fought and won (check 97).
+
+Still waiting: loot roll numbers and wins (`C_LootHistory`, the rest of the 2026-12-17 `/roll`
+decision; needs its own checks), emotes per emote (check 9).
 
 ### Batch B: rare-event counters (done, merged 2026-12-21)
 

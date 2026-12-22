@@ -76,7 +76,7 @@ where it adds something.
 | ★ XP gained | `PLAYER_XP_UPDATE` + `UnitXP` / `UnitXPMax` (diff, carry over at level-up) | ✅ | Moderate | |
 | Gear changes | `PLAYER_EQUIPMENT_CHANGED` | ✅ | Rare | |
 | Spells learned | `LEARNED_SPELL_IN_SKILL_LINE` | ✅ | Rare | |
-| Reputation changes | `CHAT_MSG_COMBAT_FACTION_CHANGE` | ✅ | Moderate | Parse the message; 🎮 global string. |
+| Reputation changes | `CHAT_MSG_COMBAT_FACTION_CHANGE` | ✅ | Moderate | Built: reputation gained and lost, per faction (`FACTION_STANDING_INCREASED` / `_DECREASED`, end of line not required). |
 | Barber shop visits | `BARBER_SHOP_OPEN` | ✅ | Rare | |
 | Hearthstone bound | `HEARTHSTONE_BOUND` | ✅ | Rare | |
 | Screenshots | `SCREENSHOT_SUCCEEDED` | ✅ | Rare | |
@@ -101,7 +101,7 @@ where it adds something.
 
 | Metric | How | API | Cost | Notes |
 |---|---|---|---|---|
-| ★ Items looted (by quality) | `CHAT_MSG_LOOT` (own loot), item link → quality | ✅ | Frequent | Filter to the player's own loot first; 🎮 global strings. |
+| ★ Items looted (by quality) | `CHAT_MSG_LOOT` (own loot), item link → quality | ✅ | Frequent | Built: `LOOT_ITEM_SELF_MULTIPLE` before `LOOT_ITEM_SELF`, the count is added, quality from `C_Item.GetItemQualityByID` (`unknown` if nil). Items pushed into the bags aren't looted. |
 | Loot windows opened | `LOOT_OPENED` | ✅ | Moderate | |
 | Need / greed / pass rolls | `START_LOOT_ROLL`, hook `RollOnLoot` | ✅ / 🆕 | Rare | |
 | Items destroyed | `hooksecurefunc("DeleteCursorItem")` | ✅ | Rare | `DELETE_ITEM_CONFIRM` only opens the dialog (it can be cancelled), so the delete itself is counted; the hook runs only on a confirmed destroy (check 61 OK, 2026-12-19). Built in PR #15 (owner, 2026-12-19). |
@@ -163,7 +163,7 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 | Targets selected | `PLAYER_TARGET_CHANGED` | ✅ | Frequent | |
 | Spells cast | `UNIT_SPELLCAST_SUCCEEDED` (unit "player") | ✅ | Frequent | 15,305 in the probe; spell ID can be secret; only count, don't look anything up in combat. |
 | Honorable kills | `PLAYER_PVP_KILLS_CHANGED`, `GetPVPLifetimeStats` | ✅ | Rare | Lifetime numbers from the game. |
-| Duels fought / won | `DUEL_REQUESTED`, `DUEL_FINISHED` + `CHAT_MSG_SYSTEM` winner text | ✅ 🎮 | Rare | |
+| Duels fought / won | `DUEL_REQUESTED`, `DUEL_FINISHED` + `CHAT_MSG_SYSTEM` winner text | ✅ 🎮 | Rare | Built from the winner text only (`DUEL_WINNER_KNOCKOUT`, `_RETREAT`; argument 1 is the winner, check 97), counted only when the player is the winner or loser. |
 
 ### Deaths
 
@@ -188,8 +188,8 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 
 | Metric | How | API | Cost | Notes |
 |---|---|---|---|---|
-| ★ Skill-ups | `CHAT_MSG_SKILL` | ✅ | Moderate | Message can be secret: skip those (a few skill-ups may be missed). |
-| Items crafted | `CHAT_MSG_TRADESKILLS` (own) | ✅ | Frequent | 4,402 in the probe (includes other players'): filter first. |
+| ★ Skill-ups | `CHAT_MSG_SKILL` | ✅ | Moderate | Built (`SKILL_RANK_UP`, weapon skills too, opens by skill). Message can be secret: skipped (a few may be missed). |
+| Items crafted | `TRADE_SKILL_ITEM_CRAFTED_RESULT` (✅, 4 seen) | ✅ | Rare | Built: `data.quantity`, at least 1; not the chat message (4,402 in the probe, other players' too). |
 | Fish caught, herbs, ore | `CHAT_MSG_LOOT` while gathering | ✅ 🎮 | Frequent | Needs a way to tell gathering loot from other loot. |
 
 ### Dungeons and raids
