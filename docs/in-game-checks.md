@@ -165,6 +165,9 @@ Result:
 Numbered feature checks. 1–38 started on build 71427, later ones on 71542. Results go here,
 also for checks first listed in a PR description (71–74 come from PR #30, 75–78 from PR #31; 62–68 come from PRs #15, #21, #22, #23,
 merged 2026-12-21). `/probe` (kit KitProbe) lists the open ones.
+Since 2026-12-22 most of them are recorded while playing instead of judged by hand, and some share
+a `/probe` row: 72 is in 71, 84 and 92 are in 91, the mount part of 86 is in 62. "Not needed in
+game" means an automated test proves it.
 
 | # | Check | Result |
 |---|---|---|
@@ -204,8 +207,8 @@ merged 2026-12-21). `/probe` (kit KitProbe) lists the open ones.
 | 47 | Times crowd-controlled (finding 6): note what a stun plus a silence at the same time counts (1 or 2) | open |
 | 48 | Corpse runs: die in a dungeon, release, run back in. Corpse runs back in +1, Instances entered unchanged. Hearth out, come back: Instances entered +1 | open |
 | 49 | Deaths after a resurrection: die, take a resurrection before releasing, die again out of combat (e.g. a fall): `deaths` +2 in all | open |
-| 50 | `/reload` within a second of logging in (before the /played line): a second /played line prints, and Time logged in keeps ticking | open |
-| 51 | Login zone: in a zone never visited before, log out and in: it shows 1 in the Zones visited tooltip | open |
+| 50 | `/reload` within a second of logging in (before the /played line): a second /played line prints, and Time logged in keeps ticking | not needed in game (2026-12-22): `tests/test_played.lua` covers a `/reload` before the answer |
+| 51 | Login zone: in a zone never visited before, log out and in: it shows 1 in the Zones visited tooltip | not needed in game (2026-12-22): `tests/test_stats.lua` covers the login zone |
 | 52 | Character menu with more than 16 rows (headers count): mouse wheel and the arrows scroll it; the scroll arrows show | OK (2026-12-19) |
 | 53 | Circles run (check 7 first): outdoors, run 3 small circles (hold W, turn with A or the mouse) without stopping. Circles run +3, Most circles in a row 3 (Travel → Movement) | OK (2026-12-19) |
 | 54 | Turn on the spot a few times, then strafe left and right (Q/E) for a while: no change | OK (2026-12-19) |
@@ -219,10 +222,10 @@ merged 2026-12-21). `/probe` (kit KitProbe) lists the open ones.
 | 62 | Mounts summoned (PR #15 step 2): mount up, dismount, take a flight: +1, not 2 | open |
 | 63 | Loot rolls (PR #15 step 4): open a loot window, roll need, greed and pass in a group, take a screenshot: each goes up by 1 | open |
 | 64 | Language note (PR #21 step 1): Dungeons and raids, hover Different bosses killed: "English game client only" | open |
-| 65 | Language note (PR #21 step 2): Travel, hover Zones visited: the language line, wrapped inside the tooltip | open |
-| 66 | Contrast (PR #22 step 6): the empty tiles' "+" and hint, the "Countless in numbers" heading, and the "(Normal)", realm/level and "(Alt)" notes in expanded rows are readable | open |
-| 67 | Coverage (PR #23 step 2): `/reload` and hover Logins again: the percentage is the same or slightly higher, never a jump | open |
-| 68 | Coverage (PR #23 step 3): All characters view: a percentage between the characters' own | open |
+| 65 | Language note (PR #21 step 2): Travel, hover Zones visited: the language line, wrapped inside the tooltip | OK (2026-12-21) |
+| 66 | Contrast (PR #22 step 6): the empty tiles' "+" and hint, the "Countless in numbers" heading, and the "(Normal)", realm/level and "(Alt)" notes in expanded rows are readable | OK (2026-12-21) |
+| 67 | Coverage (PR #23 step 2): `/reload` and hover Logins again: the percentage is the same or slightly higher, never a jump | OK (2026-12-21); the 2026-12-19 recording agrees: no jump over its `/reload`s |
+| 68 | Coverage (PR #23 step 3): All characters view: a percentage between the characters' own | OK (2026-12-21) |
 | 69 | Jumps (PR #28 steps 1 and 2): jump 10 times standing on the ground: Travel → Movement → Jumps +10. Press jump in the air, while swimming and during a flight path: no change | open |
 | 70 | Jumps (PR #28 step 3): hold the jump key while running: note how many Jumps it adds | open |
 | 71 | Rolls (PR #30 step 1): `/cl`: the Rolls category is the last button and all categories fit without scrolling. Type `/roll` 3 times out of combat: Rolls +3, All rolls +3. Click "Different numbers rolled": 100 rows, your numbers counted. If nothing counts, `/dump RANDOM_ROLL_RESULT` and send the line | open |
@@ -232,11 +235,11 @@ merged 2026-12-21). `/probe` (kit KitProbe) lists the open ones.
 | 75 | Compare (PR #31 step 1): target another player, `/cl compare`: the window opens on "Compared: <Name>"; Deaths, Quests, Gold acquired and kills show their numbers, hover shows "You: ..." | open |
 | 76 | Compare (step 2): a creature, yourself, or in combat: a chat line says why, nothing changes. Also "Compare with target" in the character menu appears only with a player targeted | open |
 | 77 | Compare (step 3): open the game's Achievement window and compare there, after Countless compared: it still works | open |
-| 78 | Compare (step 4): `/reload`: the compared entry is gone, and `Countless.lua` in SavedVariables has no trace of the other player | open |
+| 78 | Compare (step 4): `/reload`: the compared entry is gone, and `Countless.lua` in SavedVariables has no trace of the other player | not needed in game (2026-12-22): `tests/test_compare.lua` covers that nothing is saved |
 | 79 | Coming next (PR #38 step 1): `/cl`: all 15 buttons fit without scrolling and the window looks right at your UI scale. The Summary shows the Hardcore countdown under the tagline and nothing overlaps it | open |
-| 80 | Coming next (step 2): hover Hardcore: tooltip with the date and the planned Hardcore stats. Click it: nothing happens and it never lights up | open |
+| 80 | Coming next (step 2): hover Hardcore: tooltip with the date and the planned Hardcore stats. Click it: nothing happens and it never lights up | not needed in game (2026-12-22): `tests/test_window.lua` covers it; the tooltip is looked at in check 79 |
 | 81 | Coming next (step 3): click Coming next: the page is readable on the parchment. Click the GitHub box, Ctrl+C, paste in a browser: the address is right. Same for the CurseForge box. Type in the box: the address stays. Escape leaves the box; after closing the window, movement keys work | open |
-| 82 | Coming next (step 4): on the page, type in the search box, then clear it: back on the page | open |
+| 82 | Coming next (step 4): on the page, type in the search box, then clear it: back on the page | not needed in game (2026-12-22): `tests/test_window.lua` covers it |
 | 83 | Time stats (PR #39 step 1): `/played`, then `/cl` > Time > click Time per level: it opens to one row per level, and your level's time matches "Time played this level". Hover a level: each character's time on it | open |
 | 84 | Time stats (step 2): die, wait 30 s, resurrect: Time dead rises by about 30 s and stops rising | open |
 | 85 | Time stats (step 3): `/afk`, wait 30 s, `/afk` again: Time AFK +30 s (if it stays 0, the game hides the flag: note it). Stand in a city for 30 s: Time resting rises, and stops when you leave | open |
@@ -247,7 +250,7 @@ merged 2026-12-21). `/probe` (kit KitProbe) lists the open ones.
 | 90 | Gold stats (step 4): trade 1 copper to a player (and receive 1 back): Gold given / received in trades +1. Cancel a trade: nothing | open |
 | 91 | Death details (PR #41 step 1): die once: Deaths > Levels died at and Places died in each gain an entry (hover for "Level N" and "Subzone, Zone") | open |
 | 92 | Death details (step 2): click Last deaths: a row with your level, subzone and zone, and today's date. Die in a dungeon too: it shows there | open |
-| 93 | Death details (step 3): with "All characters" selected, Last deaths shows the deaths of every character, newest first, with the character's name | open |
+| 93 | Death details (step 3): with "All characters" selected, Last deaths shows the deaths of every character, newest first, with the character's name | not needed in game (2026-12-22): `tests/test_deaths.lua` covers the merged list |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat
