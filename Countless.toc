@@ -25,6 +25,7 @@ Deaths.lua
 Money.lua
 Timers.lua
 Damage.lua
+Activity.lua
 Coming.lua
 Tracker.lua
 Window.lua

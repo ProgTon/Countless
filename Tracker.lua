@@ -5,6 +5,19 @@ local _, ns = ...
 local frame = CreateFrame("Frame")
 local handlers = {}
 
+-- Spells cast: UNIT_SPELLCAST_SUCCEEDED for the player only (RegisterUnitEvent, so nearby units'
+-- casts never reach the addon), on a frame of its own: PLAYER_LOGIN registers `handlers` with
+-- RegisterEvent. The spell ID can be secret: counting doesn't read it; the hearthstone (8690) is
+-- counted only when the ID is readable.
+local HEARTHSTONE = 8690
+local spellFrame = CreateFrame("Frame")
+spellFrame:SetScript("OnEvent", function(_, _, _, _, spellID)
+  ns.Add("spellsCast")
+  if ns.IsReadable(spellID) and spellID == HEARTHSTONE then
+    ns.Add("hearthstones")
+  end
+end)
+
 -- State for differences between events. Starts empty at login and /reload.
 local lastXP, lastXPMax, lastMoney, lastZone, combatStart
 local mounted -- IsMounted() at the last check, so a mount is counted once
@@ -59,6 +72,22 @@ local function TrackZone()
     ns.AddKeyed("zones", zone)
   end
   lastZone = zone
+end
+
+-- Places visited: the zone's subzone, "Subzone, Zone". The text can lag the event (kit checks.md),
+-- so it is read once more a second later; no polling. The first place after a login or /reload
+-- counts only if it's new.
+local lastPlace
+local function TrackPlace()
+  local place = ns.PlaceName(GetZoneText(), GetSubZoneText())
+  if place and place ~= lastPlace then
+    ns.CountPlace(place, lastPlace == nil)
+    lastPlace = place
+  end
+end
+local function PlaceChanged()
+  TrackPlace()
+  C_Timer.After(1, TrackPlace)
 end
 
 -- Counts entering an instance. CountlessCharDB.instanceID remembers which one the character
@@ -226,6 +255,7 @@ end
 
 function handlers.PLAYER_LOGIN()
   ns.InitCharacter()
+  spellFrame:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
   deathResent = CountlessCharDB.dead or nil
   for event in pairs(handlers) do
     if event ~= "PLAYER_LOGIN" then
@@ -260,6 +290,7 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
     ResetXP()
   end
   TrackZone()
+  TrackPlace()
   TrackInstance()
   TrackAlive()
   UpdateTimers()
@@ -328,7 +359,15 @@ end
 
 handlers.PLAYER_MONEY = TrackMoney
 
-handlers.ZONE_CHANGED_NEW_AREA = TrackZone
+
+
+handlers.ZONE_CHANGED = PlaceChanged
+handlers.ZONE_CHANGED_INDOORS = PlaceChanged
+
+function handlers.ZONE_CHANGED_NEW_AREA()
+  TrackZone()
+  PlaceChanged()
+end
 
 function handlers.PLAYER_REGEN_DISABLED()
   combatStart = GetTime()
@@ -386,7 +425,7 @@ function handlers.PLAYER_DEAD()
     level = ns.char.level
   end
   local subzone = GetSubZoneText()
-  local place = ns.DeathPlace(zone, subzone)
+  local place = ns.PlaceName(zone, subzone)
   if level then
     ns.AddKeyed("deathLevels", tostring(level))
   end
@@ -609,14 +648,32 @@ function handlers.CHAT_MSG_WHISPER_INFORM()
 end
 handlers.CHAT_MSG_BN_WHISPER_INFORM = handlers.CHAT_MSG_WHISPER_INFORM
 
--- Own guild messages: the 12th argument is the sender's GUID. It can be a secret value
--- (in instances or combat), and then the message isn't counted.
-function handlers.CHAT_MSG_GUILD(...)
+-- Own guild, say and yell messages: the 12th argument is the sender's GUID. It can be a secret
+-- value (in instances or combat), and then the message isn't counted. Only counted, never read.
+local function OwnMessage(id, ...)
   local guid = select(12, ...)
   if ns.IsReadable(guid) and guid == UnitGUID("player") then
-    ns.Add("guildMessagesSent")
+    ns.Add(id)
   end
 end
+function handlers.CHAT_MSG_GUILD(...)
+  OwnMessage("guildMessagesSent", ...)
+end
+function handlers.CHAT_MSG_SAY(...)
+  OwnMessage("saysSent", ...)
+end
+function handlers.CHAT_MSG_YELL(...)
+  OwnMessage("yellsSent", ...)
+end
+
+-- A new target (9,115 in the probe: a check and an addition).
+function handlers.PLAYER_TARGET_CHANGED()
+  if UnitExists("target") then
+    ns.Add("targetsSelected")
+  end
+end
+
+
 
 -- Need, greed, disenchant and pass, as the loot roll frame sends them (rollType 1, 2, 3, 0).
 local ROLL_METRIC = { [0] = "rollsPass", [1] = "rollsNeed", [2] = "rollsGreed", [3] = "rollsDisenchant" }
@@ -768,6 +825,20 @@ end
 if DeleteCursorItem then
   hooksecurefunc("DeleteCursorItem", function()
     ns.Add("itemsDestroyed")
+  end)
+end
+
+-- Emotes: the game's emote function is used for typed and menu emotes alike (check 9).
+if C_ChatInfo and C_ChatInfo.PerformEmote then
+  hooksecurefunc(C_ChatInfo, "PerformEmote", function(token, _, suppressMoveError)
+    ns.CountEmote(token, suppressMoveError)
+  end)
+end
+
+-- Quests abandoned: counted here as well as by the game's statistic.
+if C_QuestLog and C_QuestLog.AbandonQuest then
+  hooksecurefunc(C_QuestLog, "AbandonQuest", function()
+    ns.Add("questsAbandoned")
   end)
 end
 
