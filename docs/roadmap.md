@@ -156,14 +156,13 @@ check.
   fish/herbs/ore gathered. Hearthstone uses need no check any more (spell 8690, check 5,
   2026-12-19). Quests abandoned and hearthstone uses already show the game's lifetime number;
   Countless's own count goes in the tooltip.
-- 🎮 **T-bags** (owner, 2026-12-23): sitting and standing over a dead target. Hook
-  `SitStandOrDescendStart` (the sit key, same hook as times sat down) and count only when the
-  target is dead (`UnitIsDead`) and close (`CheckInteractDistance`), and you're not swimming,
-  mounted or on a flight path. Two presses = one dip; two dips on the same target within 5
-  seconds = one t-bag. Rows: t-bags on players, t-bags on creatures, most dips in one go. Runs
-  only on a key press, so it costs nothing otherwise. The hook can't see `/sit`, and the corpse
-  must be your target. To check in game: the hook fires for the sit key (also in combat), a
-  dead player who released can still be targeted, and which distance index means "on top of it".
+- 🎮 **T-bags** (owner, 2026-12-23): sitting and standing rapidly, anywhere; no corpse or
+  target needed (owner, same day). Hook `SitStandOrDescendStart` (the sit key, same hook as
+  times sat down), not while swimming, mounted or on a flight path. Two presses = one dip. Four
+  presses in a row (two dips), each within 1 second of the last, = one t-bag; it goes on until a
+  longer pause, so a long one still counts once. Rows: t-bags, most dips in one go. Runs only on
+  a key press, so it costs nothing otherwise. The hook can't see `/sit`. To check in game: the
+  hook fires for every quick press, and whether 1 second is the right limit.
 - 🎮 Boat, zeppelin and tram trips (owner, 2026-12-18), one row each, plus the routes taken
   most. Between continents: a loading screen (`PLAYER_ENTERING_WORLD`, neither flag) that starts
   in a known dock or zeppelin tower subzone (`GetSubZoneText`, e.g. Menethil Harbor, Grom'gol)
