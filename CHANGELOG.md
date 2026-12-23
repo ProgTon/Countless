@@ -6,6 +6,11 @@ All notable changes to **Countless** are documented in this file.
 
 ### Added
 
+- Movement: distance travelled (Travel): on foot, mounted, swimming, in vehicles and on flight
+  paths, the total and estimated steps; time on foot, riding and swimming, and time standing
+  still (Time). Worked out from where you are a few times a second while you move; not counted
+  where the game hides your position (dungeons), and teleports are left out. Boats, zeppelins
+  and the tram aren't counted. Counted from now on.
 - Activity counters: emotes used (per emote, shown as /dance), messages said and yelled, spells
   cast and targets selected (Combat), places visited (Travel: the area names inside zones, in
   your client's language), and Countless's own count of quests abandoned and times hearthed next

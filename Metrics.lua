@@ -8,7 +8,7 @@
 --            "max"   a record; all characters: the highest, and whose it is
 --            "keyed" { [name] = count }; all characters: merged, counts added up
 --            "average" worked out (compute), never added up: all characters' rolls are merged first
---   format   "number", "money" (copper) or "time" (seconds)
+--   format   "number", "money" (copper), "time" (seconds), "decimal" or "distance" (yards)
 --   game     the game's own statistic for it (an ID for GetStatistic), read by GameStats.lua
 --            into the character's game table. Where the game has a value, the window shows
 --            it: a lifetime number, from before Countless was installed.
@@ -98,6 +98,14 @@ ns.METRICS = {
   M("hearthstones", "Travel", "Getting around", "Times hearthed", "sum", nil, 353),
   G("magePortals", "Travel", "Getting around", "Mage portals taken", "sum", nil, 350),
   M("mountsSummoned", "Travel", "Getting around", "Mounts summoned", "sum"),
+  -- Movement.lua. The total, steps and time standing are worked out when shown (compute).
+  M("distance", "Travel", "Distance", "Distance travelled", "sum", "distance"),
+  M("distanceOnFoot", "Travel", "Distance", "Distance on foot", "sum", "distance"),
+  M("distanceMounted", "Travel", "Distance", "Distance mounted", "sum", "distance"),
+  M("distanceSwimming", "Travel", "Distance", "Distance swimming", "sum", "distance"),
+  M("distanceInVehicles", "Travel", "Distance", "Distance in vehicles", "sum", "distance"),
+  M("distanceFlown", "Travel", "Distance", "Distance on flight paths", "sum", "distance"),
+  M("steps", "Travel", "Distance", "Steps (estimated)", "sum"),
   M("jumps", "Travel", "Movement", "Jumps", "sum"),
   M("circlesRun", "Travel", "Movement", "Circles run", "sum"),
   M("circlesInARow", "Travel", "Movement", "Most circles in a row", "max"),
@@ -191,6 +199,10 @@ ns.METRICS = {
   M("timeResting", "Time", "Time spent", "Time resting", "sum", "time"),
   M("timeInInstances", "Time", "Time spent", "Time in instances", "sum", "time"),
   M("timeMounted", "Time", "Time spent", "Time mounted", "sum", "time"),
+  M("timeOnFoot", "Time", "Time spent", "Time on foot", "sum", "time"),
+  M("timeRiding", "Time", "Time spent", "Time riding", "sum", "time"),
+  M("timeSwimming", "Time", "Time spent", "Time swimming", "sum", "time"),
+  M("timeStanding", "Time", "Time spent", "Time standing still", "sum", "time"),
   M("timeOnFlights", "Time", "Time spent", "Time on flight paths", "sum", "time"),
 
   M("rolls1to100", "Rolls", "Rolls (1-100)", "Rolls", "sum"), -- not "rolls": that's the saved table
@@ -240,6 +252,34 @@ end
 ns.METRIC_BY_ID.spellDamage.details = function(_, charKey)
   return ns.SpellDamageRows(charKey)
 end
+-- Movement (Movement.lua): distance by the way of travelling, time moving and standing.
+ns.METRIC_BY_ID.distance.compute = function(_, charKey)
+  return ns.TotalDistance(charKey)
+end
+ns.METRIC_BY_ID.steps.compute = function(_, charKey)
+  return ns.EstimatedSteps(charKey)
+end
+ns.METRIC_BY_ID.timeStanding.compute = function(_, charKey)
+  return ns.StandingTime(charKey)
+end
+for _, id in ipairs({ "distanceOnFoot", "distanceMounted", "distanceSwimming", "distanceInVehicles",
+  "distanceFlown" }) do
+  ns.METRIC_BY_ID[id].note = "Worked out from where you were a few times a second while moving. "
+    .. "Not counted where the game hides your position (dungeons), and teleports are left out."
+end
+ns.METRIC_BY_ID.distance.note = "All the ways added up."
+ns.METRIC_BY_ID.distanceMounted.note = "Moving on a mount, not counting flight paths."
+ns.METRIC_BY_ID.distanceInVehicles.note = "In a vehicle, as the game counts it."
+ns.METRIC_BY_ID.distanceFlown.note = "Flight paths, from where you were once a second. Boats and zeppelins "
+  .. "aren't counted."
+ns.METRIC_BY_ID.steps.note = "An estimate: the distance on foot over a stride of 0.83 yards. The game has no "
+  .. "step counter."
+ns.METRIC_BY_ID.timeOnFoot.note = "Time spent moving on foot, from starting to stopping."
+ns.METRIC_BY_ID.timeRiding.note = "Time spent moving on a mount, not counting flight paths."
+ns.METRIC_BY_ID.timeSwimming.note = "Time spent moving while swimming."
+ns.METRIC_BY_ID.timeStanding.note = "Time logged in, minus the time moving and on flight paths, from when Countless "
+  .. "started counting movement. Time in vehicles and on boats, zeppelins and the tram counts as standing still."
+
 -- Loot, skills, reputation and duels (Messages.lua).
 ns.METRIC_BY_ID.itemsLooted.note = "Your own loot messages: stacks count as the number of items. "
   .. "Quest rewards and crafted items aren't looted."

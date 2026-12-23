@@ -259,6 +259,8 @@ game" means an automated test proves it.
 | 96 | Loot and skill messages (`/probe`, recorded): loot a single item, a stack, a skill-up, some reputation, craft an item, catch a fish. Records which messages arrive, whether they're secret, and what `C_Item.GetItemQualityByID` says for a looted link | open |
 | 97 | Duel messages (`/probe`, recorded): duel someone twice, win once and lose once. Expect Duels +2 and Duels won +1, which confirms that argument 1 of `DUEL_WINNER_KNOCKOUT` and `DUEL_WINNER_RETREAT` is the winner | open |
 | 98 | Activity counters (`/probe`, recorded): say and yell something, cast a few spells, target a few things, walk through two areas of a zone, use an emote from the menu, hearth, abandon a quest, open the map. Expect: each counter +1 or more, and Emotes used has no READ from opening the map | open |
+| 99 | Movement cost (`/probe`, recorded: the recorder logs the game's profiler numbers for Countless once a minute while you play; by hand it is): run around for a minute, then `/run for _,m in ipairs({0,1,4}) do print(m,C_AddOnProfiler.GetAddOnMetric("Countless",m)) end` (session average, recent average and peak, in ms). Expect well under 1 ms average | open |
+| 100 | Distance and time (`/probe`, recorded): run, ride a mount, swim, take a flight and walk in a dungeon. Expect each way's distance and time to grow, none from the flight except Distance on flight paths, and nothing from standing still on a boat or zeppelin ride | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat

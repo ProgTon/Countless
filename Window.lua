@@ -138,6 +138,8 @@ function ns.FormatStat(metric, value, holder, noValue)
     text = ns.FormatCoins(value)
   elseif metric.format == "time" then
     text = ns.FormatDuration(value)
+  elseif metric.format == "distance" then
+    text = ns.FormatNumber(math.floor(value + 0.5)) .. " yd"
   elseif metric.format == "decimal" then
     text = string.format("%.1f", value)
   else

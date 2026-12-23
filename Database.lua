@@ -190,6 +190,11 @@ function ns.InitCharacter()
       char.sinceTime[id] = 0 -- counted from the start, like time logged in
     end
   end
+  -- Movement counting started now (Movement.lua): the time on flight paths is older, so remember
+  -- what it was, to work out the time standing still from the same moment.
+  if char.stats.movementFrom == nil then
+    char.stats.movementFrom = type(char.stats.timeOnFlights) == "number" and char.stats.timeOnFlights or 0
+  end
   ns.charKey, ns.char = key, char
 end
 

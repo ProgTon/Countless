@@ -21,6 +21,7 @@ Counts everything your character does, from jumps to /roll results.
 | `Messages.lua` | Counting from chat messages: own loot (`ns.OnLootMessage`: stack form first, count added, quality from `C_Item.GetItemQualityByID`, never names or links), skill-ups, reputation gained/lost (open end: only when the last argument is a number), duels (own only). Breakdowns by skill and faction are saved in `stats.skillNames`, `repGainedBy`, `repLostBy` and read by `ns.BreakdownRows`. Secret messages are skipped. |
 | `Activity.lua` | Emotes (`ns.CountEmote(token, suppressMoveError)`, saved in upper case, `READ` from the map's animation skipped, at most 300 tokens) and places visited (`ns.CountPlace(place, first)`, at most 1,500; the first place after a login or /reload counts only if new), both keyed; a new key over the cap isn't saved. `ns.EmoteName` shows "/dance". |
 | `Coming.lua` | Data and pure logic for the Hardcore teaser and the "Coming next" page, no frames: the launch time (`ns.HARDCORE_LAUNCH`, 2027-02-04 23:00 UTC), the summary's teaser line (`ns.HardcoreTeaser(now, hasHardcore)`: "Hardcore arrives in N days" until launch, "Hardcore is here" for 7 days after unless a saved character is Hardcore, then nothing), the planned-stats list (`ns.COMING`), the feedback addresses (`ns.FEEDBACK`, shown only when they have a `url`; `ns.FeedbackLinks`) and the Hardcore button's tooltip (`ns.HardcoreTooltipLines`). `ns.ServerNow` reads `GetServerTime`. |
+| `Movement.lua` | Distance by the way of travelling, time moving and standing, steps: `ns.MovementSample(x, y, way, now)` (adds the step to the way's distance unless it was too fast), `ns.MovementWay` / `ns.MovementStop` (the three moving timers), `ns.MovementForget`, and the readings `ns.TotalDistance`, `ns.EstimatedSteps`, `ns.StandingTime`. Pure logic; see "Movement samples". |
 | `Tracker.lua` | Counting: one event frame, one handler per game event. Also the movement samples (`SampleMovement`). |
 | `Window.lua` | The stats window (`ns.ToggleWindow`), styled like the game's Achievements > Statistics window: character picker and Remove button on top, a Summary page first, laid out unlike the other pages (the tagline, 8 large tiles in two columns for the stats the player picks by right-clicking a stat row, saved in `CountlessDB.settings.summary`, and, under the heading "Countless in numbers", three boxes counting the stats: unique stats counted, counted by Countless, from the game; `ns.SummaryIDs`, `ns.ToggleSummary`, `ns.MetricCounts`; a tile opens its stat's category on click, right-click removes it; searching shows the usual rows), categories on the left, scrolling rows of stats on the right, tooltips with top names and "Counted since". A search box above the categories and a "Hide stats with no value" checkbox below them (see "Search and empty stats"). Clicking a stat row expands it into one row per character (in every view, the viewed character highlighted); a metric with `details` (the /roll Results and Other ranges rows) opens to its own rows instead (numbers 1-100, one row per range with a tooltip), for the character in view or all characters merged. After the real categories come two more buttons: **Hardcore** (greyed out, does nothing when clicked, tooltip from `ns.HardcoreTooltipLines`; not a metric, so search, counts and category indices don't change) and **Coming next**, which opens a page like the summary's (`selectedCategory == COMING`): the planned stats from `ns.COMING`, then one read-only address box per feedback link (click selects all; typed or pasted text is undone; Escape, Enter, hiding the page and closing the window release the keyboard). `ns.RefreshWindow` shows exactly one of summary, "Coming next" and stats, and a search always shows stats. The summary shows the Hardcore teaser line under the tagline when `ns.HardcoreTeaser` returns text, moving the tiles and counts down while it shows. 720 × 562, so all 15 buttons (Summary, 12 categories, Hardcore, Coming next) fit. Built on first open. |
 | `Broker.lua` | Minimap button and LibDataBroker data source (Titan Panel). Needs `libs/`. |
@@ -99,7 +100,7 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 | `PLAYER_DEAD` | `Tracker.lua` | Deaths. Only the first `PLAYER_DEAD` after a login or `/reload` with `CountlessCharDB.dead` saved is skipped (the game resending that death); every other one counts, so a death right after a resurrection is counted even without an "alive" event. |
 | `PLAYER_ALIVE`, `PLAYER_UNGHOST` | `Tracker.lua` | Alive again: clears `CountlessCharDB.dead`, and the skip above. |
 | `QUEST_ACCEPTED`, `QUEST_TURNED_IN` | `Tracker.lua` | Quests accepted and completed. |
-| `PLAYER_STARTED_MOVING` / `_STOPPED_MOVING` | `Tracker.lua` | Movement samples, below. |
+| `PLAYER_STARTED_MOVING` / `_STOPPED_MOVING`, `PLAYER_LEAVING_WORLD` | `Tracker.lua` | Movement samples and the moving timers, below. |
 | `INSPECT_ACHIEVEMENT_READY` (registered only while waiting) | `GameStats.lua` | The other player's statistics are ready, see "Comparing with another player". Ignored unless the GUID is the one asked for. |
 | `PLAYER_ENTERING_WORLD` (neither flag) | `Tracker.lua` | Loading screens. |
 | `PLAYER_EQUIPMENT_CHANGED`, `LEARNED_SPELL_IN_SKILL_LINE`, `BARBER_SHOP_OPEN`, `HEARTHSTONE_BOUND`, `SCREENSHOT_SUCCEEDED`, `PLAYER_CAMPING` | `Tracker.lua` | Character counters, one per event. |
@@ -134,7 +135,7 @@ range limit was seen (step 0, 2026-12-21). Never saved: `ns.compared` lives unti
 part of "All characters". The picker lists it under "Compared (this session)"; its Remove button
 becomes "Stop comparing"; rows don't expand; a row's tooltip adds "You: <your value>".
 
-## Movement samples (Circles run)
+## Movement samples (Circles run, distance, time moving)
 
 From `PLAYER_STARTED_MOVING` until the first sample after `PLAYER_STOPPED_MOVING`, a
 `C_Timer.After` chain reads `UnitPosition("player")` and `GetPlayerFacing()` every 0.25 s (one
@@ -146,7 +147,26 @@ where the character moved at least 0.5 yards, it stayed within 30 yards of where
 started, is back within 10 yards of that spot, and took at most 30 seconds. A gap of over 2 s
 between samples or a new map ID starts over and ends the streak (on Forever the map ID is always
 0, check 7, so in practice the gap does it: a loading screen takes longer than 2 s). Stats: `circlesRun` (sum) and
-`circlesInARow` (max). Batch F (distance, steps) is meant to use the same samples.
+`circlesInARow` (max).
+
+The same samples feed `Movement.lua` (PR #48): the way of travelling is read
+per sample (`TravelWay`: flight path, vehicle, mounted, swimming, on foot, in that order), the
+step since the last sample is added to `distanceOnFoot` / `distanceMounted` / `distanceSwimming` /
+`distanceInVehicles` / `distanceFlown` unless it was faster than the way allows (15 yd/s on foot or
+swimming, 40 mounted or in a vehicle, 150 on a flight path: teleports and walking on a moving
+boat or zeppelin are dropped), and the way's timer runs (`timeOnFoot`, `timeRiding`,
+`timeSwimming` through `ns.SetTimer`; none for flight paths and vehicles). `PLAYER_STARTED_MOVING`
+starts the timer for the way at that moment (in an instance, where the samples stop, that's the
+only reading), `PLAYER_STARTED_MOVING` also takes a distance sample when the old chain is still pending (a stop and a start within 0.25 s), `PLAYER_STOPPED_MOVING` takes a last sample (so a short move counts), stops the
+three timers and forgets the last position (a boat may carry a standing player), and
+`PLAYER_LEAVING_WORLD` / `PLAYER_ENTERING_WORLD` stop and forget too. After a loading screen in the middle of a move, the times start again only once a sample sees another position: the stop event may never come (🎮). Flight paths have their own chain
+(`SampleFlight`): one sample a second from the flight timer's start until one sample after it
+stops, feeding `distanceFlown` only, never Circles run. Worked out when shown (`compute`): `distance`
+(the five added up), `steps` (distance on foot over 0.83 yards), `timeStanding` (time logged in
+since `sinceTime.timeOnFoot`, minus the three moving times and the flight time since
+`stats.movementFrom`, the flight timer's value when movement counting started; never below 0; time in vehicles has no timer and counts as standing still, which the tooltip says).
+Cost: about 2.4 µs per sample in a plain Lua run (no tables per sample), 4 samples a second only
+while moving; the in-game measure is check 99.
 
 ## Time played
 

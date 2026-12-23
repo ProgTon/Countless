@@ -67,6 +67,9 @@ t.test("every group of the coming list has items", function()
   t.eq(#ns.COMING > 0, true, "groups")
   for _, group in ipairs(ns.COMING) do
     t.eq(#group.items > 0, true, group.title)
+    for _, item in ipairs(group.items) do
+      t.eq(#item <= 70, true, "short enough to fit the page on one line: " .. item) -- the page is ~650 px wide
+    end
   end
 end)
 

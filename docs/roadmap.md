@@ -147,7 +147,8 @@ meaning of those entries isn't known; the kit's `/probe` records them, check 94)
 Frequent events (return early, allocate nothing) or chat messages that need a global-string
 check.
 
-- Movement time (owner, 2026-12-18): time moving, split into on foot (running), mounted,
+- Built (PR #48, `Movement.lua`; checks 99, 100): movement time (on foot, riding,
+  swimming) and time standing still, see batch F. Original plan: time moving, split into on foot (running), mounted,
   and swimming (`IsSwimming`), from `PLAYER_STARTED_MOVING` /
   `PLAYER_STOPPED_MOVING` (106,085 each in the probe). Each handler reads the clock once and
   checks a few flags: within the "very frequent" limit. The state is read at start and stop, so
@@ -182,6 +183,12 @@ check.
   tower names in game. English client only (names), see the language decision.
 
 ### Batch F: distance travelled, by how, and steps
+
+Built (PR #48; check 99 is the cost measure, 100 the numbers): distance on foot,
+mounted, swimming, in vehicles and on flight paths, the total, estimated steps (0.83 yards a step),
+time on foot, riding and swimming, and time standing still. Boats, zeppelins and the tram are
+not built (no way to tell a transport from walking; the kit's `/probe` records the dock subzones).
+A step faster than the way allows is dropped (that also drops walking on a boat).
 
 `UnitPosition` sampled with `C_Timer` only while moving: the samples Circles run already takes
 (`SampleMovement` in `Tracker.lua`, added 2026-12-18), so distance adds to them, not a second

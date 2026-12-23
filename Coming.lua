@@ -40,8 +40,12 @@ ns.COMING = {
   {
     title = "Planned",
     items = {
+      "Boat, zeppelin and tram trips",
+      "What killed you",
+      "A calendar of when you play",
+      "Your own stats, made from two others",
+      "Comparing Countless stats with other Countless players",
       "T-bags",
-      "Distance on foot, mounted, swimming and on flight paths",
     },
   },
   {

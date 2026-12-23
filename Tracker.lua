@@ -250,9 +250,31 @@ local function UpdateMounted()
   ns.SetTimer("timeMounted", Flag(IsMounted()) and not Flag(UnitOnTaxi("player")), GetTime())
 end
 
+-- Distance flown: one position sample a second while the flight timer runs, and one more after it
+-- stops. Feeds the distance only, never Circles run.
+local flightSampling
+local function SampleFlight()
+  local y, x = UnitPosition("player")
+  if ns.IsReadable(x) and ns.IsReadable(y) then
+    ns.MovementSample(x, y, "flight", GetTime())
+  end
+  if ns.TimerRunning("timeOnFlights") then
+    C_Timer.After(1, SampleFlight)
+  else
+    flightSampling = nil
+    ns.MovementForget()
+  end
+end
+
 local function UpdateFlight()
   ns.SetTimer("timeOnFlights", Flag(UnitOnTaxi("player")), GetTime())
   UpdateMounted()
+  if ns.TimerRunning("timeOnFlights") and not flightSampling then
+    flightSampling = true
+    ns.MovementStop(GetTime())
+    ns.MovementForget() -- the walk before the take-off isn't flight
+    SampleFlight()
+  end
 end
 
 local function UpdateTimers()
@@ -299,6 +321,7 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
   if not lastXP then
     ResetXP()
   end
+  ns.MovementForget()
   TrackZone()
   PlaceChanged()
   TrackInstance()
@@ -691,29 +714,70 @@ local function OnRollOnLoot(_, rollType)
 end
 
 -- Movement samples, a few a second and only while moving (PLAYER_STARTED_MOVING to
--- PLAYER_STOPPED_MOVING), never on a flight path. Each sample reads the position and facing
--- (nil inside instances, where the game blocks them: then it stops until the next start) and
--- feeds Circles.lua. One C_Timer.After
--- chain at a time; it ends on the first sample after the player stops.
+-- PLAYER_STOPPED_MOVING). Each sample reads the position and facing (nil inside instances, where
+-- the game blocks them: then it stops until the next start) and feeds Circles.lua (circles run)
+-- and Movement.lua (distance by the way of travelling, and the time moving). One C_Timer.After
+-- chain at a time; it ends on the first sample after the player stops. No tables per sample.
 local SAMPLE_EVERY = 0.25 -- seconds
 local moving, sampling
+-- After a loading screen in the middle of a move: true until a sample sees the player move, and the
+-- last position and time before that.
+local unsure, unsureX, unsureY, unsureTime
+
+-- How the player is travelling now, checked in this order.
+local function TravelWay()
+  if Flag(UnitOnTaxi("player")) then
+    return "flight"
+  elseif Flag(UnitInVehicle("player")) then
+    return "vehicle"
+  elseif Flag(IsMounted()) then
+    return "mounted"
+  elseif Flag(IsSwimming()) then
+    return "swimming"
+  end
+  return "foot"
+end
 
 local function SampleMovement()
-  if not moving or UnitOnTaxi("player") then
+  if not moving then
+    sampling = nil
+    return
+  end
+  local way = TravelWay()
+  if way == "flight" then
+    -- Flight paths have their own samples (SampleFlight): never Circles run, and no time moving.
+    ns.MovementWay(way, GetTime())
     sampling = nil
     return
   end
   local y, x, _, mapID = UnitPosition("player")
-  local facing = GetPlayerFacing()
-  if ns.IsReadable(x) and ns.IsReadable(y) and ns.IsReadable(facing) and ns.IsReadable(mapID) then
-    local inARow = ns.CircleSample(x, y, facing, mapID, GetTime())
-    if inARow then
-      ns.Add("circlesRun")
-      ns.SetMax("circlesInARow", inARow)
+  if ns.IsReadable(x) and ns.IsReadable(y) then
+    local now = GetTime()
+    ns.MovementSample(x, y, way, now)
+    if unsure and unsureX and (x ~= unsureX or y ~= unsureY) then
+      unsure = nil
+      ns.MovementWay(way, unsureTime)
+    end
+    if unsure then
+      unsureX, unsureY, unsureTime = x, y, now
+    else
+      ns.MovementWay(way, now)
+    end
+    local facing = GetPlayerFacing()
+    if ns.IsReadable(facing) and ns.IsReadable(mapID) then
+      local inARow = ns.CircleSample(x, y, facing, mapID, now)
+      if inARow then
+        ns.Add("circlesRun")
+        ns.SetMax("circlesInARow", inARow)
+      end
+    else
+      ns.ResetCircle()
     end
   else
-    -- Hidden here (an instance, or secret): stop until the next PLAYER_STARTED_MOVING.
+    -- Hidden here (an instance, or secret): stop until the next PLAYER_STARTED_MOVING. The
+    -- times keep running with the way read at the start, until the player stops.
     ns.ResetCircle()
+    ns.MovementForget()
     sampling = nil
     return
   end
@@ -721,18 +785,48 @@ local function SampleMovement()
 end
 
 function handlers.PLAYER_STARTED_MOVING()
-  moving = true
+  moving, unsure = true, nil
   if ns.TimerRunning("timeOnFlights") then
     UpdateFlight() -- in case UnitOnTaxi was still true at the check after landing
   end
+  local way, now = TravelWay(), GetTime()
+  ns.MovementWay(way, now) -- the way at the start; in an instance the only reading
   if not sampling then
     sampling = true
     SampleMovement()
+  elseif way ~= "flight" then
+    -- The chain from the last move is still pending (a stop and a start within 0.25 s): it will go on,
+    -- but the stop forgot the position, so start the distance from here. Not a Circles run sample.
+    local y, x = UnitPosition("player")
+    if ns.IsReadable(x) and ns.IsReadable(y) then
+      ns.MovementSample(x, y, way, now)
+    end
   end
 end
 
+-- A last sample, so that a short move counts too; then the times stop and the next move starts
+-- from where the player is then (a boat or an elevator may have carried a standing player).
 function handlers.PLAYER_STOPPED_MOVING()
-  moving = nil
+  moving, unsure = nil, nil
+  local now = GetTime()
+  local way = TravelWay()
+  if way ~= "flight" then
+    local y, x = UnitPosition("player")
+    if ns.IsReadable(x) and ns.IsReadable(y) then
+      ns.MovementSample(x, y, way, now)
+    end
+  end
+  ns.MovementStop(now)
+  ns.MovementForget()
+end
+
+-- A loading screen: the times stop, and the position before it isn't the start of the next move.
+-- Whether the player still moves after it isn't known (the stop event may never come): the times
+-- start again only once a sample sees another position.
+function handlers.PLAYER_LEAVING_WORLD()
+  unsure, unsureX = moving, nil
+  ns.MovementStop(GetTime())
+  ns.MovementForget()
 end
 
 function handlers.PLAYER_UNGHOST()
