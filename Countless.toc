@@ -18,7 +18,9 @@ GameStats.lua
 UI.lua
 Core.lua
 Circles.lua
+Patterns.lua
 Rolls.lua
+Messages.lua
 Deaths.lua
 Money.lua
 Timers.lua

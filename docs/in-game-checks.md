@@ -92,7 +92,7 @@ And the format strings the messages are built from:
 /run for _,k in ipairs({"COMBATLOG_XPGAIN_FIRSTPERSON","FACTION_STANDING_INCREASED","SKILL_RANK_UP"}) do print(k,_G[k]) end
 ```
 
-Result:
+Result (2026-12-19, build 71542, KitProbe, English client): `/roll` is readable **in** combat, outdoors (a roll of 81 recorded with the combat flag); dungeon not tested yet. Format strings: `LOOT_ITEM_SELF` "You receive loot: %s", `LOOT_ITEM_SELF_MULTIPLE` "You receive loot: %sx%d", `SKILL_RANK_UP` "Your skill in %s has increased to %d.", `FACTION_STANDING_INCREASED` "Reputation with %s increased by %d.", `COMBATLOG_XPGAIN_FIRSTPERSON` "%s dies, you gain %d experience." No real message of these kinds had been recorded yet when this was written (the strings are as printed, so the final full stop of the loot strings may differ: Countless reads the strings themselves, never copies them). Check 96 records real ones.
 
 ## 5. Hearthstone spell ID
 
@@ -253,6 +253,8 @@ game" means an automated test proves it.
 | 93 | Death details (step 3): with "All characters" selected, Last deaths shows the deaths of every character, newest first, with the character's name | not needed in game (2026-12-22): `tests/test_deaths.lua` covers the merged list |
 | 94 | Damage meter (batch A/D, `/probe`): fight twice and `/reload` between; Damage done grows by each fight once, a fight in a dungeon too. Recorded: session IDs, amounts, the first `EnemyDamageTaken` and `Deaths` entries | open |
 | 95 | Damage meter in a dungeon: after a dungeon fight the player's entry is readable (not secret) when `PLAYER_REGEN_ENABLED` fires | open |
+| 96 | Loot and skill messages (`/probe`, recorded): loot a single item, a stack, a skill-up, some reputation, craft an item, catch a fish. Records which messages arrive, whether they're secret, and what `C_Item.GetItemQualityByID` says for a looted link | open |
+| 97 | Duel messages (`/probe`, recorded): duel someone twice, win once and lose once. Expect Duels +2 and Duels won +1, which confirms that argument 1 of `DUEL_WINNER_KNOCKOUT` and `DUEL_WINNER_RETREAT` is the winner | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat

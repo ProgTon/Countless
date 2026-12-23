@@ -563,7 +563,8 @@ t.test("search shows matching stats from every category", function()
   search("kills")
   t.eq(value("Total kills") ~= nil, true, "stat names")
   t.eq(value("Different bosses killed"), nil, "no match: hidden")
-  t.eq(headers(), "Combat: Kills | Combat: PvP", "a section name match, and Honorable kills")
+  t.eq(headers(), "Character: Skills | Combat: Kills | Combat: PvP",
+    "a section name match (Skills too), and Honorable kills")
 
   search("%(|r[")
   t.eq(parts.lines[1].title:GetText(), "|cff888888No stats match|r", "pattern characters are plain text")

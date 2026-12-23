@@ -18,25 +18,10 @@ ns.ROLLS = {
 local R = ns.ROLLS
 
 -- The pattern for the roll message, from the client's own format string (every language):
--- "%s rolls %d (%d-%d)" -> captures name, roll, min, max. Positional forms ("%1$s") are
--- supported. Returns the pattern and the order of name, roll, min and max among the captures.
+-- "%s rolls %d (%d-%d)" -> captures name, roll, min, max. Built by ns.MessagePattern
+-- (Patterns.lua). Returns the pattern and the order of name, roll, min and max among the captures.
 function ns.RollPattern(format)
-  if type(format) ~= "string" or format == "" then
-    return nil
-  end
-  local order, nextArg = {}, 1
-  local pattern = format:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
-  -- Escaped specifiers now read "%%s", "%%d" or "%%1%$s".
-  pattern = pattern:gsub("%%%%(%d?)%%?%$?([sd])", function(index, kind)
-    local arg = tonumber(index) or nextArg
-    nextArg = nextArg + 1
-    order[#order + 1] = arg
-    return kind == "s" and "(.+)" or "(%d+)"
-  end)
-  if #order ~= 4 then
-    return nil
-  end
-  return "^" .. pattern .. "$", order
+  return ns.MessagePattern(format, 4)
 end
 
 local pattern, order -- built on the first roll message
@@ -74,6 +59,8 @@ local function IsPlayer(name)
   end
   return ns.IsReadable(surname) and surname ~= nil and surname ~= "" and name == first .. " " .. surname
 end
+
+ns.IsPlayerName = IsPlayer -- Messages.lua reads duel winners and losers
 
 -- Drops the least-used range other than "1-100" when a new one would go over MAX_RANGES.
 local function MakeRoom(rolls)

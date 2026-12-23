@@ -51,6 +51,11 @@ ns.METRICS = {
   M("spellsLearned", "Character", "Experience", "Spells learned", "sum"),
   M("gearChanges", "Character", "Appearance", "Gear slots changed", "sum"),
   M("barberVisits", "Character", "Appearance", "Barber shop visits", "sum"),
+  -- Messages.lua: skill and reputation messages, in the client's language.
+  M("skillUps", "Character", "Skills", "Skill-ups", "sum"),
+  M("itemsCrafted", "Character", "Skills", "Items crafted", "sum"),
+  M("repGained", "Character", "Reputation", "Reputation gained", "sum"),
+  M("repLost", "Character", "Reputation", "Reputation lost", "sum"),
   M("hearthBinds", "Character", "Other", "Hearthstone bound", "sum"),
   M("screenshots", "Character", "Other", "Screenshots taken", "sum"),
 
@@ -77,10 +82,13 @@ ns.METRICS = {
   M("lootWindows", "Loot", "Loot", "Loot windows opened", "sum"),
   M("containersOpened", "Loot", "Loot", "Things opened", "sum"),
   M("currencyRewards", "Loot", "Loot", "Currency rewards", "sum"),
+  M("fishingCatches", "Loot", "Loot", "Fishing catches", "sum"),
   M("rollsNeed", "Loot", "Group loot", "Need rolls", "sum"),
   M("rollsGreed", "Loot", "Group loot", "Greed rolls", "sum"),
   M("rollsDisenchant", "Loot", "Group loot", "Disenchant rolls", "sum"),
   M("rollsPass", "Loot", "Group loot", "Passed on loot", "sum"),
+  M("itemsLooted", "Loot", "Items", "Items looted", "sum"),
+  M("lootQuality", "Loot", "Items", "Items looted by quality", "keyed"),
   M("itemsDestroyed", "Loot", "Items", "Items destroyed", "sum"),
 
   M("zoneChanges", "Travel", "Zones", "Zone changes", "sum"),
@@ -117,6 +125,8 @@ ns.METRICS = {
   G("worldKillingBlows", "Combat", "Kills", "Killing blows in the world", "sum", nil, 1488),
   -- From GetPVPLifetimeStats (GameStats.lua), not GetStatistic.
   G("honorKills", "Combat", "PvP", "Honorable kills", "sum"),
+  M("duels", "Combat", "PvP", "Duels", "sum"),
+  M("duelsWon", "Combat", "PvP", "Duels won", "sum"),
 
   M("deaths", "Deaths", "Deaths", "Deaths", "sum", nil, 60),
   M("instanceDeaths", "Deaths", "Deaths", "Deaths in instances", "sum"),
@@ -224,6 +234,30 @@ end
 ns.METRIC_BY_ID.spellDamage.details = function(_, charKey)
   return ns.SpellDamageRows(charKey)
 end
+-- Loot, skills, reputation and duels (Messages.lua).
+ns.METRIC_BY_ID.itemsLooted.note = "Your own loot messages: stacks count as the number of items. "
+  .. "Quest rewards and crafted items aren't looted."
+ns.METRIC_BY_ID.lootQuality.nameFormat = function(key)
+  return ns.QualityName(key)
+end
+ns.METRIC_BY_ID.fishingCatches.note = "Loot windows opened while fishing."
+ns.METRIC_BY_ID.skillUps.language = "names" -- skill names in the client's language
+ns.METRIC_BY_ID.skillUps.note = "Professions and weapon skills. A few may be missed: the game hides some "
+  .. "messages in combat."
+ns.METRIC_BY_ID.skillUps.details = function(_, charKey)
+  return ns.BreakdownRows(charKey, "skillNames")
+end
+ns.METRIC_BY_ID.itemsCrafted.note = "Items made with a profession, by the number you get."
+ns.METRIC_BY_ID.repGained.language = "names" -- faction names in the client's language
+ns.METRIC_BY_ID.repGained.note = "From the game's reputation messages; open the row for each faction."
+ns.METRIC_BY_ID.repGained.details = function(_, charKey)
+  return ns.BreakdownRows(charKey, "repGainedBy")
+end
+ns.METRIC_BY_ID.repLost.language = "names"
+ns.METRIC_BY_ID.repLost.details = function(_, charKey)
+  return ns.BreakdownRows(charKey, "repLostBy")
+end
+ns.METRIC_BY_ID.duels.note = "Only duels you were in."
 ns.METRIC_BY_ID.deathZones.language = "names" -- zone names in the client's language
 ns.METRIC_BY_ID.deathSubzones.language = "names"
 ns.METRIC_BY_ID.deathLevels.nameFormat = "Level %s"
