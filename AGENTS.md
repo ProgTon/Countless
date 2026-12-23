@@ -32,6 +32,10 @@ Don't work around a missing kit by guessing its rules.
 Decisions, open questions and the next work are in `docs/roadmap.md`. Read it before
 starting any task, and update it when a decision is made.
 
+When a stat is planned, dropped or built, update the "Coming next" list players see in game
+(`ns.COMING` in `Coming.lua`) in the same pull request, also when another open pull request
+changes that list: resolve the conflict. Never put the line in an unrelated pull request.
+
 ## Checks
 
 ```sh
