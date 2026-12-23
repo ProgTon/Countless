@@ -280,4 +280,8 @@ t.test("a login or gear change schedules a look, so a missed event doesn't lose 
   t.eq(stat("durabilityLost"), 73, "counted without UPDATE_INVENTORY_DURABILITY")
 end)
 
+t.test("a recipient that starts with a hyphen shows as saved, without an error", function()
+  t.eq(ns.MailRecipientName("Prixzy > -x"), "Prixzy > -x", "as saved")
+end)
+
 t.done()

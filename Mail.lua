@@ -192,7 +192,7 @@ function ns.MailRecipientName(key)
   if not to then
     return key
   end
-  local name = to:match("^([^%-]+)"):lower()
+  local name = (to:match("^([^%-]+)") or to):lower()
   to = to:lower()
   for _, char in pairs(CountlessDB and CountlessDB.chars or {}) do
     local own = type(char) == "table" and type(char.name) == "string" and char.name:lower()
