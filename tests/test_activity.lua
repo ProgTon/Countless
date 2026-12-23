@@ -200,4 +200,23 @@ t.test("quests abandoned: Countless counts it too, next to the game's number", f
   ns.char.game = nil
 end)
 
+t.test("saved before the total of emotes existed: it starts at what the emotes add up to, once", function()
+  local char = ns.char
+  char.stats.emotes, char.stats.emotesUsed = { DANCE = 4, HUG = 1 }, nil
+  char.since.emotes, char.sinceTime.emotes = 500, 60
+  char.since.emotesUsed, char.sinceTime.emotesUsed = nil, nil
+  ns.InitCharacter()
+  t.eq(stat("emotesUsed"), 5, "the emotes added up")
+  t.eq(char.since.emotesUsed, 500, "counted since the same moment")
+  t.eq(char.sinceTime.emotesUsed, 60, "and the same coverage")
+  emote("DANCE")
+  char.stats.emotesUsed = 9 -- more than the kept emotes add up to (over the cap)
+  ns.InitCharacter()
+  t.eq(stat("emotesUsed"), 9, "not worked out again at the next login")
+  char.stats.emotes, char.stats.emotesUsed, char.since.emotesUsed = nil, nil, nil
+  ns.InitCharacter()
+  t.eq(char.stats.emotesUsed, nil, "no emotes yet: nothing to start from")
+  t.eq(char.since.emotesUsed ~= nil, true, "but counting has started")
+end)
+
 t.done()

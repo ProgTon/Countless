@@ -18,7 +18,8 @@ How many times did I...? Countless counts everything your characters do. Full hi
   tram.
 - Items looted by quality, fishing catches, skill-ups, items crafted, reputation and duels.
 - Loot rolls: need and greed, how many you won, and your average.
-- Emotes used and how many different ones, messages said and yelled, spells cast, targets selected and places visited.
+- Emotes used and how many different ones, messages said and yelled, spells cast, targets selected
+  and places visited.
 - Mails sent and to whom, gold and items mailed, durability lost and items broken.
 - Where your gold goes and comes from: repairs, vendors, training, the auction house, mail and
   trades.

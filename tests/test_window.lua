@@ -203,6 +203,11 @@ t.test("right-click adds a stat to the summary and removes it", function()
   t.eq(#ns.SummaryIDs(), 0, "emptied")
   ns.RefreshWindow()
   t.eq(parts.summary.tiles[1].label:GetText():find("Right-click any stat", 1, true) ~= nil, true, "first tile says how")
+  CountlessDB.settings.summary = { "mountsSummoned", "emotes" }
+  ns.RefreshWindow()
+  t.eq(tile("Mounts summoned") ~= nil, true, "a saved pick stays, also when it's no longer a default")
+  t.eq(tile("Different emotes used") ~= nil, true, "a renamed stat stays picked")
+  t.eq(tile("Jumps"), nil, "the new default isn't added to saved picks")
   CountlessDB.settings.summary = { "noSuchStat", "logins" }
   ns.RefreshWindow()
   t.eq(tile("Logins") ~= nil, true, "unknown IDs skipped")

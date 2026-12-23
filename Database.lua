@@ -186,6 +186,16 @@ function ns.InitCharacter()
   local now = time()
   local counted = type(char.stats.sessionTime) == "number" and char.stats.sessionTime or 0
   local sessionSince = char.since.sessionTime -- when time logged in started counting
+  -- The total of emotes came after the count per emote: start it at what those add up to, counted
+  -- since the same moment.
+  if char.since.emotesUsed == nil and type(char.stats.emotes) == "table" then
+    local used = 0
+    for _, count in pairs(char.stats.emotes) do
+      used = used + count
+    end
+    char.stats.emotesUsed = used
+    char.since.emotesUsed, char.sinceTime.emotesUsed = char.since.emotes, char.sinceTime.emotes
+  end
   for _, metric in ipairs(ns.METRICS) do
     local id = metric.id
     if char.since[id] == nil then
