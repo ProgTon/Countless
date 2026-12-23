@@ -45,6 +45,7 @@ ns.COMING = {
       "A calendar of when you play",
       "Your own stats, made from two others",
       "Comparing Countless stats with other Countless players",
+      "T-bags",
     },
   },
   {
