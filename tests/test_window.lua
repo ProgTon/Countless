@@ -150,7 +150,7 @@ t.test("the window opens on the summary: tiles and metric counts", function()
   t.eq(parts.scrollFrame:IsShown(), false, "stat rows hidden")
   t.eq(parts.summary.tagline:GetText(), "How many times did I...?", "tagline")
   t.eq(tile("Time logged in") ~= nil, true, "a default pick")
-  t.eq(tile("Mounts summoned").value:GetText(), "0", "picks are shown even without a value")
+  t.eq(tile("Jumps").value:GetText(), "0", "picks are shown even without a value")
   local total, own, fromGame = ns.MetricCounts()
   t.eq(total, #ns.METRICS, "total")
   t.eq(own + fromGame >= total, true, "every metric is one or the other (or both)")
@@ -203,6 +203,11 @@ t.test("right-click adds a stat to the summary and removes it", function()
   t.eq(#ns.SummaryIDs(), 0, "emptied")
   ns.RefreshWindow()
   t.eq(parts.summary.tiles[1].label:GetText():find("Right-click any stat", 1, true) ~= nil, true, "first tile says how")
+  CountlessDB.settings.summary = { "mountsSummoned", "emotes" }
+  ns.RefreshWindow()
+  t.eq(tile("Mounts summoned") ~= nil, true, "a saved pick stays, also when it's no longer a default")
+  t.eq(tile("Different emotes used") ~= nil, true, "a renamed stat stays picked")
+  t.eq(tile("Jumps"), nil, "the new default isn't added to saved picks")
   CountlessDB.settings.summary = { "noSuchStat", "logins" }
   ns.RefreshWindow()
   t.eq(tile("Logins") ~= nil, true, "unknown IDs skipped")
@@ -862,6 +867,27 @@ t.test("the summary shows the Hardcore teaser and moves the tiles down for it", 
   game.serverTime = nil
   ns.RefreshWindow()
   t.eq(summary.shift > 0, true, "and back before launch")
+end)
+
+t.test("a closed row with its own rows doesn't build them", function()
+  local metric = ns.METRIC_BY_ID.skillUps
+  local original, built = metric.details, 0
+  metric.details = function(...)
+    built = built + 1
+    return original(...)
+  end
+  ns.char.stats.skillUps, ns.char.stats.skillNames = 2, { Mining = 2 }
+  click(ns.GetWindowParts().categoryButtons[1])
+  ns.RefreshWindow()
+  t.eq(row("Skill-ups").canExpand, true, "can be opened")
+  t.eq(built, 0, "not built while closed")
+  click(row("Skill-ups"))
+  t.eq(built > 0, true, "built when opened")
+  t.eq(row("Mining").value:GetText(), "2", "its row shows")
+  click(row("Skill-ups"))
+  t.eq(row("Mining"), nil, "gone when closed")
+  metric.details = original
+  ns.char.stats.skillUps, ns.char.stats.skillNames = nil, nil
 end)
 
 t.test("moving the window saves its position", function()

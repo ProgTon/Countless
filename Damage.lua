@@ -5,9 +5,9 @@
 -- The meter keeps sessions (usually one per fight, but a session can cover several of the
 -- player's fights while a group still fights, and a fight may start no new session). So this
 -- counts each session's *growth*, not "the current session once per fight": for every session
--- not older than the last one counted, the player's amount now minus what was already counted
--- for that session ID. If an amount is lower than what was counted the meter was reset and the
--- ID reused: all of it is new.
+-- the meter still lists that isn't done yet, the player's amount now minus what was already
+-- counted for that session ID. If an amount is lower than what was counted the meter was reset
+-- and the ID reused: all of it is new.
 --
 -- Remembered in CountlessCharDB.meter (see ns.ReadDamageMeter) for every session the meter still
 -- lists, so a /reload doesn't count a session again and a session that was secret when read is
@@ -64,8 +64,8 @@ local function OwnAmount(sessionID, typeNumber)
   return 0
 end
 
--- The player's spells in a session's damage: { spellID = { total, overkill } } as a list of
--- { id, total, overkill } entries, nil if unreadable.
+-- The player's spells in a session's damage: the game's list of { spellID, totalAmount,
+-- overkillAmount, ... }, nil if unreadable.
 local function OwnSpells(sessionID, typeNumber)
   local guid = UnitGUID("player")
   if not ns.IsReadable(guid) then

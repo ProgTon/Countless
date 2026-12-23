@@ -2,10 +2,11 @@
 --
 -- Account-wide (CountlessDB):
 --   schemaVersion = number
---   settings = { debugMode = boolean, minimap = LibDBIcon table, window = position,
+--   settings = { minimap = LibDBIcon table, window = position,
 --     hideEmpty = boolean (the window hides stats with no value),
 --     summary = { metric id, ... } (up to 8, the summary page's stats; nil: the default pick) }
---   chars = { [player GUID] = { guid, name, realm, class (file name, e.g. "MAGE"), level, stats, since } }
+--   chars = { [player GUID] = { guid, name, realm, ruleset, class (file name, e.g. "MAGE"), level, stats,
+--     game, since, sinceTime, history, deathLog } }
 --     name = first name and surname ("First Last"; Forever characters have both).
 --     ruleset = "Normal", "PvP", "Roleplay" or "Roleplay PvP", the names on Forever's ruleset
 --       choice screen (ns.Ruleset); nil if unknown.
@@ -36,14 +37,18 @@
 --   session = { start = time(), counted = seconds already added to sessionTime }
 --   instanceID = the instance the character is in (nil outside), so a /reload or a login
 --     inside the same instance isn't counted as entering it again
+--   leftDeadFrom = the instance the character left dead (released outside): going back in is a
+--     corpse run, not a new entry
 --   playedAt = time() the /played total (game.sessionTime) was last brought up to date
+--   dead = true while a counted death isn't over, so the game sending it again doesn't count
+--   meter = what was counted per damage meter session (Damage.lua)
+--   lootDrops = the last 50 loot roll drops counted (LootRolls.lua)
 local _, ns = ...
 
 ns.SCHEMA_VERSION = 1
 
 local ACCOUNT_DEFAULTS = {
   settings = {
-    debugMode = false,
     minimap = { hide = false }, -- LibDBIcon position and visibility
     window = {}, -- stats window position: point, relativePoint, x, y
     hideEmpty = false, -- the window hides stats with no value ("--")
@@ -181,6 +186,16 @@ function ns.InitCharacter()
   local now = time()
   local counted = type(char.stats.sessionTime) == "number" and char.stats.sessionTime or 0
   local sessionSince = char.since.sessionTime -- when time logged in started counting
+  -- The total of emotes came after the count per emote: start it at what those add up to, counted
+  -- since the same moment.
+  if char.since.emotesUsed == nil and type(char.stats.emotes) == "table" then
+    local used = 0
+    for _, count in pairs(char.stats.emotes) do
+      used = used + count
+    end
+    char.stats.emotesUsed = used
+    char.since.emotesUsed, char.sinceTime.emotesUsed = char.since.emotes, char.sinceTime.emotes
+  end
   for _, metric in ipairs(ns.METRICS) do
     local id = metric.id
     if char.since[id] == nil then

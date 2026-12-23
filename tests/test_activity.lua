@@ -47,6 +47,7 @@ t.test("emotes: counted by token, READ from the map's animation skipped", functi
   t.eq(ns.char.stats.emotes.dance, nil, "no second row")
   t.eq(ns.char.stats.emotes.HUG, 1, "hug")
   t.eq(ns.char.stats.emotes.READ, 1, "only the typed one")
+  t.eq(ns.char.stats.emotesUsed, 5, "every emote in the total")
   t.eq(ns.METRIC_BY_ID.emotes.nameFormat("DANCE"), "/dance", "shown as /dance")
 end)
 
@@ -60,7 +61,9 @@ t.test("emotes: secret or empty tokens are ignored; 300 different at most", func
   for i = 1, 300 do
     ns.char.stats.emotes["E" .. i] = 1
   end
+  local used = ns.char.stats.emotesUsed
   emote("NEWONE")
+  t.eq(ns.char.stats.emotesUsed, used + 1, "but it counts in the total")
   t.eq(ns.char.stats.emotes.NEWONE, nil, "a new token over the cap isn't saved")
   emote("E5")
   t.eq(ns.char.stats.emotes.E5, 2, "an existing one still counts")
@@ -195,6 +198,25 @@ t.test("quests abandoned: Countless counts it too, next to the game's number", f
   t.eq(select(1, ns.GetStat(ns.charKey, "questsAbandoned")), 12, "the game's number shows first")
   t.eq(select(1, ns.GetOwnStat(ns.charKey, "questsAbandoned")), 1, "Countless's own is available")
   ns.char.game = nil
+end)
+
+t.test("saved before the total of emotes existed: it starts at what the emotes add up to, once", function()
+  local char = ns.char
+  char.stats.emotes, char.stats.emotesUsed = { DANCE = 4, HUG = 1 }, nil
+  char.since.emotes, char.sinceTime.emotes = 500, 60
+  char.since.emotesUsed, char.sinceTime.emotesUsed = nil, nil
+  ns.InitCharacter()
+  t.eq(stat("emotesUsed"), 5, "the emotes added up")
+  t.eq(char.since.emotesUsed, 500, "counted since the same moment")
+  t.eq(char.sinceTime.emotesUsed, 60, "and the same coverage")
+  emote("DANCE")
+  char.stats.emotesUsed = 9 -- more than the kept emotes add up to (over the cap)
+  ns.InitCharacter()
+  t.eq(stat("emotesUsed"), 9, "not worked out again at the next login")
+  char.stats.emotes, char.stats.emotesUsed, char.since.emotesUsed = nil, nil, nil
+  ns.InitCharacter()
+  t.eq(char.stats.emotesUsed, nil, "no emotes yet: nothing to start from")
+  t.eq(char.since.emotesUsed ~= nil, true, "but counting has started")
 end)
 
 t.done()

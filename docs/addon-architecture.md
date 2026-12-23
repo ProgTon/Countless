@@ -22,7 +22,7 @@ Counts everything your character does, from jumps to /roll results.
 | `Messages.lua` | Counting from chat messages: own loot (`ns.OnLootMessage`: stack form first, count added, quality from `C_Item.GetItemQualityByID`, never names or links), skill-ups, reputation gained/lost (open end: only when the last argument is a number), duels (own only). Breakdowns by skill and faction are saved in `stats.skillNames`, `repGainedBy`, `repLostBy` and read by `ns.BreakdownRows`. Secret messages are skipped. |
 | `Mail.lua` | Mails sent: `ns.OnSendMail` (from the `SendMail` hook: recipient, `GetSendMailMoney/COD/Price`, `HasSendMailItem`; falls back to the form remembered on `MAIL_SEND_INFO_UPDATE`), `ns.OnMailSent` (`MAIL_SEND_SUCCESS`), `ns.OnMailFailed`, `ns.MailMoneyLoss` (Money.lua asks it first: the loss of postage + gold is the mail's). A mail counts once, on whichever comes first within 5 s; a loss of money goes to the newest mail with that amount. Postage alone doesn't make the remembered form useful (only gold, COD and items do); `MAIL_SHOW` forgets it. Recipients typed in another case share one row. Recipients "Name > Name" capped at 200 (`ns.AddCapped`), saved only in SavedVariables. |
 | `Durability.lua` | `ns.DurabilityLook`: equipped slots 1-19, an item counts only while the same item ID is in the slot; going up (repair) and a swap only remember; a hidden value keeps what was remembered; a look is also scheduled at login/reload and on `PLAYER_EQUIPMENT_CHANGED`; reaching 0 is "broken". |
-| `Activity.lua` | Emotes (`ns.CountEmote(token, suppressMoveError)`, saved in upper case, `READ` from the map's animation skipped, at most 300 tokens) and places visited (`ns.CountPlace(place, first)`, at most 1,500; the first place after a login or /reload counts only if new), both keyed; a new key over the cap isn't saved. `ns.EmoteName` shows "/dance". |
+| `Activity.lua` | Emotes (`ns.CountEmote(token, suppressMoveError)`, saved in upper case, `READ` from the map's animation skipped, at most 300 tokens; `emotesUsed` counts every one, also past that cap; for a character saved before it existed, `ns.InitCharacter` starts it at the saved emotes added up) and places visited (`ns.CountPlace(place, first)`, at most 1,500; the first place after a login or /reload counts only if new), both keyed; a new key over the cap isn't saved. `ns.EmoteName` shows "/dance". |
 | `Coming.lua` | Data and pure logic for the Hardcore teaser and the "Coming next" page, no frames: the launch time (`ns.HARDCORE_LAUNCH`, 2027-02-04 23:00 UTC), the summary's teaser line (`ns.HardcoreTeaser(now, hasHardcore)`: "Hardcore arrives in N days" until launch, "Hardcore is here" for 7 days after unless a saved character is Hardcore, then nothing), the planned-stats list (`ns.COMING`), the feedback addresses (`ns.FEEDBACK`, shown only when they have a `url`; `ns.FeedbackLinks`) and the Hardcore button's tooltip (`ns.HardcoreTooltipLines`). `ns.ServerNow` reads `GetServerTime`. |
 | `Movement.lua` | Distance by the way of travelling, time moving and standing, steps: `ns.MovementSample(x, y, way, now)` (adds the step to the way's distance unless it was too fast), `ns.MovementWay` / `ns.MovementStop` (the three moving timers), `ns.MovementForget`, and the readings `ns.TotalDistance`, `ns.EstimatedSteps`, `ns.StandingTime`. Pure logic; see "Movement samples". |
 | `Tracker.lua` | Counting: one event frame, one handler per game event. Also the movement samples (`SampleMovement`). |
@@ -42,7 +42,7 @@ uploaded by hand. Change the icon by editing the script and rerunning it, not by
 
 ## SavedVariables
 
-- `CountlessDB` (account): `schemaVersion`, `settings.debugMode`, `settings.minimap` (LibDBIcon),
+- `CountlessDB` (account): `schemaVersion`, `settings.minimap` (LibDBIcon),
   `settings.window` (window position: `point`, `relativePoint`, `x`, `y`), `settings.hideEmpty`
   (the window hides stats with no value), `settings.summary` (the summary page's stat IDs),
   `chars[player GUID] = { guid, name, realm, ruleset, class, level, stats, game, since,
@@ -72,7 +72,9 @@ uploaded by hand. Change the icon by editing the script and rerunning it, not by
   run, not an entry; forgotten at a loading screen outside while alive), `playedAt` (when
   `game.sessionTime` was last brought up to date, so a `/reload` carries it on), `dead` (this death
   is counted and the character hasn't been seen alive since; the game sends `PLAYER_DEAD` again
-  when a character logs in as an unreleased corpse, in game check 28).
+  when a character logs in as an unreleased corpse, in game check 28), `meter` (what was counted
+  per damage meter session, `Damage.lua`) and `lootDrops` (the last 50 loot roll drops counted,
+  `LootRolls.lua`).
 
 Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the layout changes.
 
@@ -91,7 +93,7 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 | 5 s after login / `/reload` | `Tracker.lua` | Read the game's statistics (the server may send them a little after login). |
 | `PLAYER_LEVEL_UP` | `Tracker.lua` | Level-ups, and the saved level (lifetime level-ups). |
 | `PLAYER_XP_UPDATE` | `Tracker.lua` | XP gained (`UnitXP` difference; a drop means a level-up). |
-| `MAIL_SEND_SUCCESS`, `MAIL_FAILED`, `MAIL_SEND_INFO_UPDATE`, hook `SendMail` | `Tracker.lua` → `Mail.lua` | Never seen firing on Forever (the first two): the loss of money counts a mail as well. |
+| `MAIL_SEND_SUCCESS`, `MAIL_FAILED`, `MAIL_SHOW`, `MAIL_SEND_INFO_UPDATE`, hook `SendMail` | `Tracker.lua` → `Mail.lua` | Mails sent. The first two were never seen firing on Forever, so the loss of money counts a mail as well. The last two events forget and remember what the send form holds. |
 | `UPDATE_INVENTORY_DURABILITY` | `Tracker.lua` → `Durability.lua` | 1,288 seen; only schedules one look after 1 s (timer set once until it runs). |
 | `PLAYER_MONEY` | `Tracker.lua` | Gold earned, spent, most owned (`GetMoney` difference). Each difference also goes once to `ns.MoneyChanged` (`Money.lua`), which gives it to one cause or none: repairs, vendors, training, the auction house (spending), auction sales, mail (income). Contexts come from `MERCHANT_`, `TRAINER_` and `AUCTION_HOUSE_` `SHOW`/`CLOSED` (kept for 1 s after closing; mail has none, because `MAIL_CLOSED` was never seen firing); marks from `hooksecurefunc` on `RepairAllItems` (with `GetRepairAllCost`), `TakeInboxMoney`, `AutoLootMailItem` (matched by the mail's own amount, `GetInboxHeaderInfo`) and from `QUEST_TURNED_IN`'s money. The catch-up in `PLAYER_ENTERING_WORLD` clears them first, so it has no cause. |
 | `TRADE_MONEY_CHANGED`, `TRADE_ACCEPT_UPDATE` | `Tracker.lua` | The money both sides put in the trade (`ns.TradeAmounts`), kept in the trade's own table; added to "Gold given/received in trades" when the trade completes. |
@@ -198,10 +200,11 @@ with the sizes and texture coordinates of `Blizzard_AchievementUI.xml` (Retail s
 `StatsBackground` (right), `Stat-Buttons` (section banners and the light/dark row stripes),
 `PlusMinus` (expand toggle), `RecentHeader` (title banner). The rock background is the atlas
 `UI-Background-Rock-Brown` if `C_Texture.GetAtlasInfo` knows it, else a dark brown colour. A
-missing file draws nothing; it doesn't error. No art files ship with the addon.
+missing file draws nothing; it doesn't error. None of this window art ships with the addon (only `Media/icon.tga` does).
 
 Expanded stats (`expanded[metric id]`) last until `/reload`; they're not saved. With only one
-character there is nothing to compare, so rows don't expand.
+character there is nothing to compare, so only rows with their own `details` (rolls, levels,
+deaths, spells, ...) open. Those rows are built only while open: the window redraws every second.
 
 In the window, a row whose value came from the game shows the World of Warcraft logo after
 its name (`Interface\Glues\Common\Glues-WoW-Logo`, 28x14, a game texture referenced by path);

@@ -177,7 +177,8 @@ ns.METRICS = {
 
   M("groupsJoined", "Social", "Groups", "Groups joined", "sum"),
   M("partyInvites", "Social", "Groups", "Group invites received", "sum"),
-  M("emotes", "Social", "Chat", "Emotes used", "keyed"),
+  M("emotesUsed", "Social", "Chat", "Emotes used", "sum"),
+  M("emotes", "Social", "Chat", "Different emotes used", "keyed"),
   M("saysSent", "Social", "Chat", "Messages said", "sum"),
   M("yellsSent", "Social", "Chat", "Messages yelled", "sum"),
   M("whispersReceived", "Social", "Chat", "Whispers received", "sum"),
@@ -335,14 +336,17 @@ ns.METRIC_BY_ID.itemsBroken.note = "Each time an equipped item reached 0 durabil
 ns.METRIC_BY_ID.emotes.nameFormat = function(key)
   return ns.EmoteName(key)
 end
-ns.METRIC_BY_ID.emotes.note = "Emotes you used: typed, from the menu or from a button. At most 300 different ones."
+ns.METRIC_BY_ID.emotesUsed.note = "Every emote you used: typed, from the menu or from a button."
+ns.METRIC_BY_ID.emotes.note = "With how often you used each. At most 300 different ones."
 ns.METRIC_BY_ID.saysSent.note = "Only counted, never read. Not counted where the game hides who said it."
 ns.METRIC_BY_ID.yellsSent.note = ns.METRIC_BY_ID.saysSent.note
 ns.METRIC_BY_ID.spellsCast.note = "Every spell that went off, including instant and automatic ones."
 ns.METRIC_BY_ID.targetsSelected.note = "Each time you picked a new target."
 ns.METRIC_BY_ID.subzones.language = "names" -- place names in the client's language
 ns.METRIC_BY_ID.subzones.note = "Each time you entered a place: the area name in the zone, such as a town or a "
-  .. "valley. At most 1,500 different places."
+  .. "valley. Places you fly over count too. At most 1,500 different places."
+ns.METRIC_BY_ID.zones.note = "Zones you fly over count too."
+ns.METRIC_BY_ID.zoneChanges.note = ns.METRIC_BY_ID.zones.note
 ns.METRIC_BY_ID.hearthstones.note = "The game's own number, with Countless's count from when it started."
 ns.METRIC_BY_ID.questsAbandoned.note = "The game's own number, with Countless's count from when it started."
 ns.METRIC_BY_ID.deathZones.language = "names" -- zone names in the client's language

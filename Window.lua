@@ -157,7 +157,7 @@ end
 -- Until the player changes it, these. Unknown IDs (a metric removed later) are skipped.
 local SUMMARY_MAX = 8
 local SUMMARY_DEFAULT = {
-  "sessionTime", "levelUps", "questsCompleted", "deaths", "zones", "fights", "mostMoney", "mountsSummoned",
+  "sessionTime", "levelUps", "questsCompleted", "deaths", "zones", "fights", "mostMoney", "jumps",
 }
 
 -- The chosen metric IDs (a list, in order). Never nil.
@@ -516,7 +516,7 @@ local function SetCharacterLine(line, metric, entry)
   line.gameIcon:SetShown(entry.fromGame == true)
 end
 
--- One of a /roll row's own rows (a number, a range), indented like a character's row.
+-- One of a metric's own rows (a rolled number, a level, a death, a spell), indented like a character's row.
 local function SetDetailLine(line, metric, detail)
   line.metric, line.charKey, line.canExpand, line.viewed, line.detail = metric, nil, false, nil, detail
   ShowBanner(line, false)
@@ -668,12 +668,12 @@ local function RefreshStats()
         end
         shownInSection = shownInSection + 1
         n = n + 1
-        local details = metric.details and value ~= nil and value ~= 0 and metric.details(ns.GetRolls(key), key)
         if metric.details then
-          SetStat(GetLine(n), metric, shownInSection % 2 == 1, details and true or false, value, holder, fromGame,
-            noValue)
-          if details and expanded[metric.id] then
-            for _, detail in ipairs(details) do
+          local canOpen = value ~= nil and value ~= 0
+          SetStat(GetLine(n), metric, shownInSection % 2 == 1, canOpen, value, holder, fromGame, noValue)
+          -- Built only for an open row: this runs every second while the window is open.
+          if canOpen and expanded[metric.id] then
+            for _, detail in ipairs(metric.details(ns.GetRolls(key), key)) do
               n = n + 1
               SetDetailLine(GetLine(n), metric, detail)
             end

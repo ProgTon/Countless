@@ -8,21 +8,23 @@ wow.fire("ADDON_LOADED", "Countless")
 
 t.test("SavedVariables get defaults", function()
   t.eq(type(CountlessDB.settings), "table", "settings")
-  t.eq(CountlessDB.settings.debugMode, false, "debugMode")
+  t.eq(CountlessDB.settings.hideEmpty, false, "hideEmpty")
   t.eq(type(CountlessCharDB), "table", "char db")
 end)
 
 t.test("saved values survive a reload", function()
-  CountlessDB.settings.debugMode = true
+  CountlessDB.settings.hideEmpty = true
   wow.fire("ADDON_LOADED", "Countless") -- already unregistered: nothing changes
-  t.eq(CountlessDB.settings.debugMode, true, "debugMode")
+  t.eq(CountlessDB.settings.hideEmpty, true, "hideEmpty")
 end)
 
-t.test("/countless debug toggles debug mode", function()
-  CountlessDB.settings.debugMode = false
-  SlashCmdList["COUNTLESS"]("debug")
-  t.eq(CountlessDB.settings.debugMode, true, "debugMode")
-  t.eq(wow.chat[#wow.chat]:find("Debug on") ~= nil, true, "chat reply")
+t.test("/countless help lists the commands", function()
+  SlashCmdList["COUNTLESS"]("help")
+  local line = wow.chat[#wow.chat]
+  for _, command in ipairs({ "compare", "minimap", "help" }) do
+    t.eq(line:find(command, 1, true) ~= nil, true, command)
+  end
+  t.eq(line:find("debug", 1, true), nil, "no debug command")
 end)
 
 t.test("/cl is a short alias, and /countless minimap toggles the button", function()
