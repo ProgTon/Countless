@@ -284,6 +284,33 @@ t.test("a session secret at login stays old once it becomes readable", function(
   t.eq(stat("damageDone"), before + 12, "the new session counts")
 end)
 
+t.test("a healer's session without damage is complete, also when the game gives no spell list", function()
+  local spellSource = C_DamageMeter.GetCombatSessionSourceFromID
+  C_DamageMeter.GetCombatSessionSourceFromID = function() end
+  sessions = { [10] = { [2] = 500 } }
+  wow.fire("PLAYER_ENTERING_WORLD", true, false) -- it existed before this login
+  local before = stat("healingDone")
+  sessions[10][2] = 550
+  sessions[11] = { [2] = 100 }
+  fightEnds()
+  t.eq(stat("healingDone"), before + 150, "what both gained after the login counts")
+  t.eq(CountlessCharDB.meter.sessions[10].done, true, "the finished one isn't read again")
+  C_DamageMeter.GetCombatSessionSourceFromID = spellSource
+end)
+
+t.test("damage without a readable spell list is read again after the next fight", function()
+  local spellSource = C_DamageMeter.GetCombatSessionSourceFromID
+  C_DamageMeter.GetCombatSessionSourceFromID = function() end
+  sessions[12] = { [0] = 40, spells = { { 133, 40 } } }
+  sessions[13] = { [0] = 5 }
+  local before, spell = stat("damageDone"), ns.char.stats.spellDamage and ns.char.stats.spellDamage["133"] or 0
+  fightEnds()
+  C_DamageMeter.GetCombatSessionSourceFromID = spellSource
+  fightEnds()
+  t.eq(stat("damageDone"), before + 45, "the damage counts once")
+  t.eq(ns.char.stats.spellDamage["133"], spell + 40, "the spells are picked up later")
+end)
+
 t.test("DAMAGE_METER_COMBAT_SESSION_UPDATED is never registered", function()
   local f = io.open("Tracker.lua"):read("*a")
   t.eq(f:find("function handlers.DAMAGE_METER_COMBAT_SESSION_UPDATED", 1, true), nil, "no handler")
