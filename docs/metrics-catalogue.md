@@ -214,6 +214,7 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 | Trades (windows opened) | `TRADE_SHOW` | ✅ | Rare | |
 | Trades completed / cancelled | `UI_INFO_MESSAGE` equal to `ERR_TRADE_COMPLETE` = completed; `TRADE_CLOSED` with no such message within 1 s = cancelled | ✅ | Rare | Works in every client language (the game's own string). In game (2026-12-19): "Trade complete." comes as `UI_INFO_MESSAGE` after both `TRADE_CLOSED`s (check 60 OK). Built in PR #15 (owner, 2026-12-19). |
 | Times sat down | hook `SitStandOrDescendStart` | ✅ 🎮 | Rare | |
+| T-bags (on players, on creatures, most dips in one go) | hook `SitStandOrDescendStart` + dead, close target | ✅ 🎮 | Rare | Rules in the roadmap, batch E (owner, 2026-12-23). |
 
 ### Time
 
