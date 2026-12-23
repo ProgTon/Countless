@@ -8,9 +8,10 @@ local _, ns = ...
 
 ns.DEATH_LOG_MAX = 20
 
--- "Subzone, Zone", or the zone alone when there is no subzone (or it is the zone's name).
+-- The place name ("Places visited", deaths): "Subzone, Zone", or the zone alone when there is no
+-- subzone (or it is the zone's name).
 -- nil if the zone can't be read.
-function ns.DeathPlace(zone, subzone)
+function ns.PlaceName(zone, subzone)
   if not (ns.IsReadable(zone) and type(zone) == "string" and zone ~= "") then
     return nil
   end
@@ -88,7 +89,7 @@ function ns.DescribeDeath(death, withName)
   if death.level then
     parts[#parts + 1] = "level " .. death.level
   end
-  local place = ns.DeathPlace(death.zone, death.subzone)
+  local place = ns.PlaceName(death.zone, death.subzone)
   if place then
     parts[#parts + 1] = place
   end

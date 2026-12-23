@@ -93,8 +93,9 @@ ns.METRICS = {
 
   M("zoneChanges", "Travel", "Zones", "Zone changes", "sum"),
   M("zones", "Travel", "Zones", "Zones visited", "keyed"),
+  M("subzones", "Travel", "Zones", "Places visited", "keyed"),
   G("flights", "Travel", "Getting around", "Flight paths taken", "sum", nil, 349),
-  G("hearthstones", "Travel", "Getting around", "Times hearthed", "sum", nil, 353),
+  M("hearthstones", "Travel", "Getting around", "Times hearthed", "sum", nil, 353),
   G("magePortals", "Travel", "Getting around", "Mage portals taken", "sum", nil, 350),
   M("mountsSummoned", "Travel", "Getting around", "Mounts summoned", "sum"),
   M("jumps", "Travel", "Movement", "Jumps", "sum"),
@@ -105,6 +106,8 @@ ns.METRICS = {
   M("combatTime", "Combat", "Fights", "Time in combat", "sum", "time"),
   M("longestFight", "Combat", "Fights", "Longest fight", "max", "time"),
   M("lossOfControl", "Combat", "Fights", "Times crowd-controlled", "sum"),
+  M("spellsCast", "Combat", "Fights", "Spells cast", "sum"),
+  M("targetsSelected", "Combat", "Fights", "Targets selected", "sum"),
   -- From the game's damage meter (Damage.lua).
   M("damageDone", "Combat", "Damage and healing", "Damage done", "sum"),
   M("mostDamageFight", "Combat", "Damage and healing", "Most damage in one fight", "max"),
@@ -140,7 +143,7 @@ ns.METRICS = {
 
   M("questsAccepted", "Quests", "Quests", "Quests accepted", "sum"),
   M("questsCompleted", "Quests", "Quests", "Quests completed", "sum", nil, 98),
-  G("questsAbandoned", "Quests", "Quests", "Quests abandoned", "sum", nil, 94),
+  M("questsAbandoned", "Quests", "Quests", "Quests abandoned", "sum", nil, 94),
 
   M("instancesEntered", "Dungeons and raids", "Instances", "Instances entered", "sum"),
   M("instances", "Dungeons and raids", "Instances", "Instances", "keyed"),
@@ -164,6 +167,9 @@ ns.METRICS = {
 
   M("groupsJoined", "Social", "Groups", "Groups joined", "sum"),
   M("partyInvites", "Social", "Groups", "Group invites received", "sum"),
+  M("emotes", "Social", "Chat", "Emotes used", "keyed"),
+  M("saysSent", "Social", "Chat", "Messages said", "sum"),
+  M("yellsSent", "Social", "Chat", "Messages yelled", "sum"),
   M("whispersReceived", "Social", "Chat", "Whispers received", "sum"),
   M("whispersSent", "Social", "Chat", "Whispers sent", "sum"),
   M("guildMessagesSent", "Social", "Chat", "Guild messages sent", "sum"),
@@ -258,6 +264,20 @@ ns.METRIC_BY_ID.repLost.details = function(_, charKey)
   return ns.BreakdownRows(charKey, "repLostBy")
 end
 ns.METRIC_BY_ID.duels.note = "Only duels you were in."
+-- Activity counters (Activity.lua, Tracker.lua).
+ns.METRIC_BY_ID.emotes.nameFormat = function(key)
+  return ns.EmoteName(key)
+end
+ns.METRIC_BY_ID.emotes.note = "Emotes you used: typed, from the menu or from a button. At most 300 different ones."
+ns.METRIC_BY_ID.saysSent.note = "Only counted, never read. Not counted where the game hides who said it."
+ns.METRIC_BY_ID.yellsSent.note = ns.METRIC_BY_ID.saysSent.note
+ns.METRIC_BY_ID.spellsCast.note = "Every spell that went off, including instant and automatic ones."
+ns.METRIC_BY_ID.targetsSelected.note = "Each time you picked a new target."
+ns.METRIC_BY_ID.subzones.language = "names" -- place names in the client's language
+ns.METRIC_BY_ID.subzones.note = "Each time you entered a place: the area name in the zone, such as a town or a "
+  .. "valley. At most 1,500 different places."
+ns.METRIC_BY_ID.hearthstones.note = "The game's own number, with Countless's count from when it started."
+ns.METRIC_BY_ID.questsAbandoned.note = "The game's own number, with Countless's count from when it started."
 ns.METRIC_BY_ID.deathZones.language = "names" -- zone names in the client's language
 ns.METRIC_BY_ID.deathSubzones.language = "names"
 ns.METRIC_BY_ID.deathLevels.nameFormat = "Level %s"

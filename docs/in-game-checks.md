@@ -158,7 +158,10 @@ Result (2026-12-19, build 71542, KitProbe): the flight map is the classic `TaxiF
 Then `/dance`, `/hug` with a target, and an emote from the emote menu. Does `emote` print for
 each?
 
-Result:
+Result (2026-12-19, build 71542, KitProbe): the hook fires for `/dance` (`DANCE`) and `/hug` (`HUG`).
+`READ` was recorded too, twice, although nobody typed it: probably the game's own animation when
+the map opens, so Countless skips `READ` when `suppressMoveError` is true (not yet seen in game;
+check 98 shows it). The emote menu wasn't tested.
 
 ## Feature test
 
@@ -255,6 +258,7 @@ game" means an automated test proves it.
 | 95 | Damage meter in a dungeon: after a dungeon fight the player's entry is readable (not secret) when `PLAYER_REGEN_ENABLED` fires | open |
 | 96 | Loot and skill messages (`/probe`, recorded): loot a single item, a stack, a skill-up, some reputation, craft an item, catch a fish. Records which messages arrive, whether they're secret, and what `C_Item.GetItemQualityByID` says for a looted link | open |
 | 97 | Duel messages (`/probe`, recorded): duel someone twice, win once and lose once. Expect Duels +2 and Duels won +1, which confirms that argument 1 of `DUEL_WINNER_KNOCKOUT` and `DUEL_WINNER_RETREAT` is the winner | open |
+| 98 | Activity counters (`/probe`, recorded): say and yell something, cast a few spells, target a few things, walk through two areas of a zone, use an emote from the menu, hearth, abandon a quest, open the map. Expect: each counter +1 or more, and Emotes used has no READ from opening the map | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat

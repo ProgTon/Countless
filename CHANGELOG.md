@@ -6,6 +6,10 @@ All notable changes to **Countless** are documented in this file.
 
 ### Added
 
+- Activity counters: emotes used (per emote, shown as /dance), messages said and yelled, spells
+  cast and targets selected (Combat), places visited (Travel: the area names inside zones, in
+  your client's language), and Countless's own count of quests abandoned and times hearthed next
+  to the game's numbers. Counted from now on.
 - Loot and skills: items looted (Loot) and by quality, fishing catches; skill-ups (opens by
   skill, weapon skills too), items crafted and reputation gained and lost (opens by faction)
   under Character; duels and duels won under Combat. Counted from now on. Skill, faction and

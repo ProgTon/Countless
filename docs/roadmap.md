@@ -155,8 +155,11 @@ check.
   moving (derived, no events). Time on flight paths is its own stat, in batch C (owner, 2026-12-21: time and distance on
   flight paths are wanted; Forever has no flying mounts). 🎮 whether the events fire on
   flight paths and transports (they must not count as moving).
-- Frequent, no check: subzones discovered, items used, messages said/yelled (count only;
-  whispers sent and guild messages moved to batch B), items crafted (own only), spells cast, targets selected.
+- Built (PR "Activity counters", `Activity.lua`; check 98): places visited (subzones), messages
+  said/yelled (count only), spells cast, targets selected, emotes per emote, and own counts of quests
+  abandoned and hearthstone uses next to the game's numbers. Items crafted: built with the
+  loot and skills PR (#46). Not built: items used (the bag hook also fires for selling and misses the
+  action bar) and times sat down (the key toggles; no way to tell sitting from standing).
 - 🎮 checks needed: reputation changes (faction message format), kills that gave XP (XP
   message format), duels won (winner text), quests abandoned, times sat down,
   fish/herbs/ore gathered. Hearthstone uses need no check any more (spell 8690, check 5,

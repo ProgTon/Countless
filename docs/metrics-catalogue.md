@@ -117,10 +117,10 @@ where it adds something.
 | ★ Flights taken | `TakeTaxiNode`, counted once `UnitOnTaxi` turns true (buying can fail) | 🆕 / ✅ | Rare | The hook fires for every flight, also an addon's own call (check 8, 2026-12-19). |
 | Time on flights | take-off to `PLAYER_CONTROL_GAINED` | ✅ | Rare | Built (C1): `UnitOnTaxi` is read 0.5 s after control is lost and regained (it lags, findings 2026-12-16). |
 | ★ Zones visited / zone changes | `ZONE_CHANGED_NEW_AREA` + `GetZoneText` | ✅ | Moderate | Unique zones: a small set per character. |
-| Subzones discovered | `ZONE_CHANGED` + `GetSubZoneText` | ✅ | Moderate | Set can grow to a few hundred names. |
+| Subzones discovered | `ZONE_CHANGED` + `GetSubZoneText` | ✅ | Moderate | Built as "Places visited" ("Subzone, Zone", also `ZONE_CHANGED_INDOORS` and `_NEW_AREA`; read 1 s after the last event, because the zone and subzone texts can lag separately). At most 1,500 names. |
 | Mounts summoned | `PLAYER_MOUNT_DISPLAY_CHANGED` + `IsMounted` | ✅ | Rare | |
 | Time moving: on foot, mounted, swimming; time standing still | `IsMounted` / `IsSwimming` on movement start/stop; standing still = logged in − moving | ✅ | Very frequent | `PLAYER_STARTED_MOVING` fired 106,085 times in the probe: one clock read per event. Planned (roadmap, batch E). |
-| Hearthstone uses | `UNIT_SPELLCAST_SUCCEEDED` ("player", spell 8690) | ✅ | Frequent | Spell 8690, not secret (check 5, 2026-12-19). |
+| Hearthstone uses | `UNIT_SPELLCAST_SUCCEEDED` ("player", spell 8690) | ✅ | Frequent | Spell 8690, not secret (check 5, 2026-12-19). Built: Countless's own count beside the game's statistic. |
 | Distance travelled | `UnitPosition` from the samples Circles run already takes while moving | ✅ 🎮 | Polling | Works outdoors (check 7); dungeons still to check. The map ID is always 0, so a loading screen or zone change resets the last sample. Planned (roadmap, batch F). |
 | Circles run / most in a row | `UnitPosition` + `GetPlayerFacing` sampled 4 times a second while moving (`C_Timer.After` chain from `PLAYER_STARTED_MOVING`); a net 360° turn while moving, within 30 yd, back near the start, in 30 s | ✅ 🎮 | Polling, only while moving | Built (`Circles.lua`). Nil in instances (Retail since 7.1; the ForeverAPI probe got nil with the Map restriction on). Check 7. |
 | Distance by how: on foot, mounted, swimming, flight paths, boats/zeppelins/tram, vehicles | same samples, labelled by `UnitOnTaxi`, `UnitInVehicle`, `IsMounted`, `IsSwimming` (no flying mounts on Forever) | ✅ 🎮 | Polling | Transports have no API: guessed from moving while standing still. Planned (roadmap, batch F). |
@@ -160,8 +160,8 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 | Kills that gave XP | `CHAT_MSG_COMBAT_XP_GAIN` ("X dies, you gain …") | ✅ 🎮 | Moderate | Only while levelling; the combat log is closed, so no kill count at max level. |
 | Boss encounters / boss kills | `ENCOUNTER_START`, `ENCOUNTER_END` (success flag) | ✅ | Rare | |
 | Times crowd-controlled | `LOSS_OF_CONTROL_ADDED` | ✅ | Moderate | |
-| Targets selected | `PLAYER_TARGET_CHANGED` | ✅ | Frequent | |
-| Spells cast | `UNIT_SPELLCAST_SUCCEEDED` (unit "player") | ✅ | Frequent | 15,305 in the probe; spell ID can be secret; only count, don't look anything up in combat. |
+| Targets selected | `PLAYER_TARGET_CHANGED` | ✅ | Frequent | Built (only when a target exists). |
+| Spells cast | `UNIT_SPELLCAST_SUCCEEDED` (unit "player") | ✅ | Frequent | Built with `RegisterUnitEvent`, on its own frame. 15,305 in the probe; the spell ID can be secret: counting doesn't read it. |
 | Honorable kills | `PLAYER_PVP_KILLS_CHANGED`, `GetPVPLifetimeStats` | ✅ | Rare | Lifetime numbers from the game. |
 | Duels fought / won | `DUEL_REQUESTED`, `DUEL_FINISHED` + `CHAT_MSG_SYSTEM` winner text | ✅ 🎮 | Rare | Built from the winner text only (`DUEL_WINNER_KNOCKOUT`, `_RETREAT`; argument 1 is the winner, check 97), counted only when the player is the winner or loser. |
 
@@ -182,7 +182,7 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 |---|---|---|---|---|
 | ★ Quests accepted | `QUEST_ACCEPTED` | ✅ | Rare | |
 | ★ Quests completed | `QUEST_TURNED_IN` (quest ID, XP, money) | ✅ | Rare | Args give XP and money directly. |
-| Quests abandoned | hook `C_QuestLog.AbandonQuest` | ✅ 🎮 | Rare | `QUEST_REMOVED`'s flag means "replay quest", not "abandoned". |
+| Quests abandoned | hook `C_QuestLog.AbandonQuest` | ✅ 🎮 | Rare | Built beside the game's statistic. | `QUEST_REMOVED`'s flag means "replay quest", not "abandoned". |
 
 ### Professions
 
@@ -205,8 +205,8 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 | Metric | How | API | Cost | Notes |
 |---|---|---|---|---|
 | ★ `/roll` results: every number per range, 1s and 100s, loot rolls (roadmap, 2026-12-17) | `CHAT_MSG_SYSTEM`, own name, `RANDOM_ROLL_RESULT` pattern | ✅ 🎮 | Moderate | Manual rolls built (`Rolls.lua`, Rolls category); secret messages skipped. Checks 71–74. Loot roll numbers and wins: later. Only your own rolls. |
-| ★ Emotes used (per emote) | `CHAT_MSG_TEXT_EMOTE` from the player, or hook `C_ChatInfo.PerformEmote` | ✅ | Rare | `/dance`, `/hug`, ... |
-| Messages said / yelled | `CHAT_MSG_SAY`, `_YELL` (own) | ✅ | Moderate | Count only; never store message text. |
+| ★ Emotes used (per emote) | `CHAT_MSG_TEXT_EMOTE` from the player, or hook `C_ChatInfo.PerformEmote` | ✅ | Rare | Built from the hook (fires for `/dance` and `/hug`, check 9). `READ` with `suppressMoveError` is the game's own animation when the map opens: skipped. At most 300 different. |
+| Messages said / yelled | `CHAT_MSG_SAY`, `_YELL` (own) | ✅ | Moderate | Built. Count only; never store message text. Arg 12 (GUID) must be the player's and readable. |
 | Whispers received | `CHAT_MSG_WHISPER`, `CHAT_MSG_BN_WHISPER` | ✅ | Rare | |
 | Whispers sent | `CHAT_MSG_WHISPER_INFORM`, `CHAT_MSG_BN_WHISPER_INFORM` | ✅ | Rare | Count only. Built in PR #15 (owner, 2026-12-19). |
 | Guild messages sent | `CHAT_MSG_GUILD` where arg 12 (sender GUID) is the player's | ✅ 🎮 | Moderate | Count only. Arg 12 can be secret: then not counted. 🎮 that own messages carry the player's GUID and how often it's secret. Built in PR #15 (owner, 2026-12-19). |
