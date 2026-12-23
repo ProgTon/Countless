@@ -313,6 +313,23 @@ t.test("InitCharacter saves the flight time at the start of movement counting, o
   t.eq(ns.char.stats.movementFrom, 77, "not again")
 end)
 
+t.test("standing after a loading screen isn't moving, also when the stop event never comes", function()
+  reset()
+  startMoving()
+  run(7, 1)
+  wow.fire("PLAYER_LEAVING_WORLD")
+  wow.clock = wow.clock + 20
+  wow.fire("PLAYER_ENTERING_WORLD", false, false)
+  local before = stat("timeOnFoot")
+  run(0, 10) -- standing there
+  ns.FlushTimers(wow.clock)
+  t.eq(near(stat("timeOnFoot"), before), true, "standing isn't time on foot")
+  startMoving()
+  run(7, 1)
+  wow.fire("PLAYER_STOPPED_MOVING")
+  t.eq(near(stat("timeOnFoot"), before + 1), true, "the next move counts")
+end)
+
 t.test("all characters add up; a character without distance gives nothing", function()
   ns.char.stats.distanceOnFoot, ns.char.stats.distanceMounted = 100, 50
   ns.char.stats.distanceSwimming, ns.char.stats.distanceInVehicles, ns.char.stats.distanceFlown = 1, 2, 3

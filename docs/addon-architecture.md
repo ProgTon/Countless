@@ -159,12 +159,12 @@ boat or zeppelin are dropped), and the way's timer runs (`timeOnFoot`, `timeRidi
 starts the timer for the way at that moment (in an instance, where the samples stop, that's the
 only reading), `PLAYER_STARTED_MOVING` also takes a distance sample when the old chain is still pending (a stop and a start within 0.25 s), `PLAYER_STOPPED_MOVING` takes a last sample (so a short move counts), stops the
 three timers and forgets the last position (a boat may carry a standing player), and
-`PLAYER_LEAVING_WORLD` / `PLAYER_ENTERING_WORLD` stop and forget too. Flight paths have their own chain
+`PLAYER_LEAVING_WORLD` / `PLAYER_ENTERING_WORLD` stop and forget too. After a loading screen in the middle of a move, the times start again only once a sample sees another position: the stop event may never come (🎮). Flight paths have their own chain
 (`SampleFlight`): one sample a second from the flight timer's start until one sample after it
 stops, feeding `distanceFlown` only, never Circles run. Worked out when shown (`compute`): `distance`
 (the five added up), `steps` (distance on foot over 0.83 yards), `timeStanding` (time logged in
 since `sinceTime.timeOnFoot`, minus the three moving times and the flight time since
-`stats.movementFrom`, the flight timer's value when movement counting started; never below 0).
+`stats.movementFrom`, the flight timer's value when movement counting started; never below 0; time in vehicles has no timer and counts as standing still, which the tooltip says).
 Cost: about 2.4 µs per sample in a plain Lua run (no tables per sample), 4 samples a second only
 while moving; the in-game measure is check 99.
 

@@ -278,7 +278,7 @@ ns.METRIC_BY_ID.timeOnFoot.note = "Time spent moving on foot, from starting to s
 ns.METRIC_BY_ID.timeRiding.note = "Time spent moving on a mount, not counting flight paths."
 ns.METRIC_BY_ID.timeSwimming.note = "Time spent moving while swimming."
 ns.METRIC_BY_ID.timeStanding.note = "Time logged in, minus the time moving and on flight paths, from when Countless "
-  .. "started counting movement."
+  .. "started counting movement. Time in vehicles and on boats, zeppelins and the tram counts as standing still."
 
 -- Loot, skills, reputation and duels (Messages.lua).
 ns.METRIC_BY_ID.itemsLooted.note = "Your own loot messages: stacks count as the number of items. "
