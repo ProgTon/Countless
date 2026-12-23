@@ -7,12 +7,6 @@ function ns.Print(msg)
   DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. msg)
 end
 
-function ns.Debug(msg)
-  if CountlessDB and CountlessDB.settings.debugMode then
-    DEFAULT_CHAT_FRAME:AddMessage("|cffff55ff[Countless Debug]|r " .. msg)
-  end
-end
-
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("ADDON_LOADED")
 
@@ -30,10 +24,6 @@ SlashCmdList["COUNTLESS"] = function(msg)
   local cmd = strtrim(msg or ""):lower()
   if cmd == "" then
     ns.ToggleWindow()
-  elseif cmd == "debug" then
-    local cfg = CountlessDB.settings
-    cfg.debugMode = not cfg.debugMode
-    ns.Print("Debug " .. (cfg.debugMode and "on" or "off") .. ".")
   elseif cmd == "minimap" then
     local shown = CountlessDB.settings.minimap.hide
     ns.SetMinimapButtonShown(shown)
@@ -41,6 +31,6 @@ SlashCmdList["COUNTLESS"] = function(msg)
   elseif cmd == "compare" then
     ns.CompareWith("target")
   else
-    ns.Print("/countless or /cl: open the stats window. Also: compare (with your target), debug, minimap, help")
+    ns.Print("/countless or /cl: open the stats window. Also: compare (with your target), minimap, help")
   end
 end

@@ -2,7 +2,7 @@
 --
 -- Account-wide (CountlessDB):
 --   schemaVersion = number
---   settings = { debugMode = boolean, minimap = LibDBIcon table, window = position,
+--   settings = { minimap = LibDBIcon table, window = position,
 --     hideEmpty = boolean (the window hides stats with no value),
 --     summary = { metric id, ... } (up to 8, the summary page's stats; nil: the default pick) }
 --   chars = { [player GUID] = { guid, name, realm, ruleset, class (file name, e.g. "MAGE"), level, stats,
@@ -49,7 +49,6 @@ ns.SCHEMA_VERSION = 1
 
 local ACCOUNT_DEFAULTS = {
   settings = {
-    debugMode = false,
     minimap = { hide = false }, -- LibDBIcon position and visibility
     window = {}, -- stats window position: point, relativePoint, x, y
     hideEmpty = false, -- the window hides stats with no value ("--")

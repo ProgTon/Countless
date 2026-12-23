@@ -14,10 +14,11 @@ How many times did I...? Countless counts everything your characters do. Full hi
 - Damage, healing, absorbs, interrupts and dispels from the game's damage meter, your biggest fight
   and your damage by spell.
 - Distance on foot, mounted, swimming and on flight paths, an estimate of your steps, and time
-  moving and standing still.
+  moving and standing still. Distance isn't counted in dungeons, or on boats, zeppelins and the
+  tram.
 - Items looted by quality, fishing catches, skill-ups, items crafted, reputation and duels.
 - Loot rolls: need and greed, how many you won, and your average.
-- Emotes used, messages said and yelled, spells cast, targets selected and places visited.
+- Emotes used and how many different ones, messages said and yelled, spells cast, targets selected and places visited.
 - Mails sent and to whom, gold and items mailed, durability lost and items broken.
 - Where your gold goes and comes from: repairs, vendors, training, the auction house, mail and
   trades.

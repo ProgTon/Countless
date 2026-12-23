@@ -157,7 +157,7 @@ end
 -- Until the player changes it, these. Unknown IDs (a metric removed later) are skipped.
 local SUMMARY_MAX = 8
 local SUMMARY_DEFAULT = {
-  "sessionTime", "levelUps", "questsCompleted", "deaths", "zones", "fights", "mostMoney", "mountsSummoned",
+  "sessionTime", "levelUps", "questsCompleted", "deaths", "zones", "fights", "mostMoney", "jumps",
 }
 
 -- The chosen metric IDs (a list, in order). Never nil.

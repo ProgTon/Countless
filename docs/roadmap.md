@@ -45,6 +45,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-21 | **Hardcore teaser** (owner): before Hardcore goes live, the window shows the Hardcore category greyed out and a countdown teaser. Plan: "Hardcore" under Next. |
 | 2026-12-22 | **"Coming next" page** (owner): the window shows what's planned and how players can request stats or leave feedback (CurseForge comments, GitHub issues). First release. Plan: "Coming next" under Next. |
 | 2026-12-22 | **The remaining batches are built before the release if they fit** (owner: "We might be able to fit in more than intended before releasing"). Six stacked PRs, each shippable without the ones after it: damage stats, loot and skills, activity counters, movement and distance, loot roll results, mail and durability. The release (about 2027-01-04) doesn't wait for them. **All six merged 2026-12-23 (PRs #45–#50).** |
+| 2026-12-23 | **After the review of the whole repo** (recommended in the review, the owner can still say no; PR #55): "Emotes used" is the total and "Different emotes used" how many kinds; Jumps replaces Mounts summoned in the Summary's default pick; zones and places flown over keep counting, and the tooltip says so; `/cl debug` is gone (nothing used it). |
 | 2026-12-23 | **The first release is 1.0.0, not 0.1.0** (owner), if the owner's `/probe` checks (from 2026-12-25) pass. If some fail and time gets short, it's released as 0.9.0, and 1.0.0 comes when they're fixed. |
 
 ## Open questions
@@ -166,7 +167,7 @@ check.
   flight paths are wanted; Forever has no flying mounts). 🎮 whether the events fire on
   flight paths and transports (they must not count as moving).
 - Built (PR #47, `Activity.lua`; check 98): places visited (subzones), messages
-  said/yelled (count only), spells cast, targets selected, emotes per emote, and own counts of quests
+  said/yelled (count only), spells cast, targets selected, emotes (total and per emote), and own counts of quests
   abandoned and hearthstone uses next to the game's numbers. Items crafted: built with the
   loot and skills PR (#46). Not built: items used (the bag hook also fires for selling and misses the
   action bar) and times sat down (the key toggles; no way to tell sitting from standing).

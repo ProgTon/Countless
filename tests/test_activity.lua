@@ -47,6 +47,7 @@ t.test("emotes: counted by token, READ from the map's animation skipped", functi
   t.eq(ns.char.stats.emotes.dance, nil, "no second row")
   t.eq(ns.char.stats.emotes.HUG, 1, "hug")
   t.eq(ns.char.stats.emotes.READ, 1, "only the typed one")
+  t.eq(ns.char.stats.emotesUsed, 5, "every emote in the total")
   t.eq(ns.METRIC_BY_ID.emotes.nameFormat("DANCE"), "/dance", "shown as /dance")
 end)
 
@@ -60,7 +61,9 @@ t.test("emotes: secret or empty tokens are ignored; 300 different at most", func
   for i = 1, 300 do
     ns.char.stats.emotes["E" .. i] = 1
   end
+  local used = ns.char.stats.emotesUsed
   emote("NEWONE")
+  t.eq(ns.char.stats.emotesUsed, used + 1, "but it counts in the total")
   t.eq(ns.char.stats.emotes.NEWONE, nil, "a new token over the cap isn't saved")
   emote("E5")
   t.eq(ns.char.stats.emotes.E5, 2, "an existing one still counts")

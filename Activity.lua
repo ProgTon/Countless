@@ -36,6 +36,7 @@ function ns.CountEmote(token, suppressMoveError)
   if token == "READ" and suppressMoveError == true then
     return
   end
+  ns.Add("emotesUsed")
   ns.AddCapped("emotes", token, ns.ACTIVITY.MAX_EMOTES)
 end
 
