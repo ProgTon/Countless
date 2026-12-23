@@ -171,6 +171,17 @@ t.test("duels: own duels only, as winner or loser, both ways to win", function()
   t.eq(stat("duelsWon"), 2, "two won")
 end)
 
+t.test("a hidden or missing craft result still counts one item, without an error", function()
+  local hidden = setmetatable({}, { __index = function() error("read a secret value") end })
+  local saved = issecretvalue
+  issecretvalue = function(v) return v == hidden end
+  local before = stat("itemsCrafted")
+  wow.fire("TRADE_SKILL_ITEM_CRAFTED_RESULT", hidden)
+  wow.fire("TRADE_SKILL_ITEM_CRAFTED_RESULT", nil)
+  issecretvalue = saved
+  t.eq(stat("itemsCrafted"), before + 2, "one each")
+end)
+
 t.test("the roll pattern still works through the shared builder", function()
   RANDOM_ROLL_RESULT = "%s rolls %d (%d-%d)"
   ns.ResetRollPattern()

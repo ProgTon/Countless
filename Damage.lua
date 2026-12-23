@@ -114,12 +114,16 @@ end
 -- (secret values) is picked up the next time.
 local function ReadSession(sessionID, counted, baseline)
   local complete = true
+  local noDamage = false -- the player did no damage in it (a healer)
   for _, entry in ipairs(TYPES) do
     local metric = entry[1]
     local now = OwnAmount(sessionID, TypeNumber(entry))
     if now then
       local before = counted[metric] or 0
       counted[metric] = now
+      if metric == "damageDone" and now == 0 then
+        noDamage = true
+      end
       if not baseline then
         local added = Growth(before, now)
         if added > 0 then
@@ -167,8 +171,8 @@ local function ReadSession(sessionID, counted, baseline)
     else
       complete = false
     end
-  else
-    complete = false
+  elseif not noDamage then
+    complete = false -- with no damage, no spells is the whole answer
   end
   return complete
 end

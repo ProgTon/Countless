@@ -531,7 +531,7 @@ end
 
 -- data.quantity is how many were made; at least one.
 function handlers.TRADE_SKILL_ITEM_CRAFTED_RESULT(data)
-  local quantity = type(data) == "table" and data.quantity
+  local quantity = ns.IsReadable(data) and type(data) == "table" and data.quantity
   ns.Add("itemsCrafted", ns.IsReadable(quantity) and type(quantity) == "number" and quantity >= 1 and quantity or 1)
 end
 
