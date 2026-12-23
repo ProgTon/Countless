@@ -1,0 +1,306 @@
+-- Damage, healing and the rest of the game's damage meter (C_DamageMeter): the player's own
+-- numbers, added up per character. The combat log is closed to addons, so the meter is the only
+-- source. Logic apart from the C_DamageMeter calls; Tracker.lua calls ns.ReadDamageMeter.
+--
+-- The meter keeps sessions (usually one per fight, but a session can cover several of the
+-- player's fights while a group still fights, and a fight may start no new session). So this
+-- counts each session's *growth*, not "the current session once per fight": for every session
+-- not older than the last one counted, the player's amount now minus what was already counted
+-- for that session ID. If an amount is lower than what was counted the meter was reset and the
+-- ID reused: all of it is new.
+--
+-- Remembered in CountlessCharDB.meter (see ns.ReadDamageMeter) for every session the meter still
+-- lists, so a /reload doesn't count a session again and a session that was secret when read is
+-- counted later. A reset (DAMAGE_METER_RESET) and a fresh login forget it; at a fresh login the
+-- sessions that already exist are marked as counted.
+-- DAMAGE_METER_COMBAT_SESSION_UPDATED is never registered (273,246 times in the probe).
+local _, ns = ...
+
+ns.DAMAGE = {
+  MAX_SPELLS = 100, -- spells kept in "Damage by spell"; a new one drops the lowest
+}
+
+-- Metric, Enum.DamageMeterType name and the number it has on Forever (reference).
+local TYPES = {
+  { "damageDone", "DamageDone", 0 },
+  { "healingDone", "HealingDone", 2 },
+  { "absorbs", "Absorbs", 4 },
+  { "interrupts", "Interrupts", 5 },
+  { "dispels", "Dispels", 6 },
+  { "damageTaken", "DamageTaken", 7 },
+  { "avoidableDamage", "AvoidableDamageTaken", 8 },
+}
+
+local pendingBaseline = false -- fresh login: the next read marks existing sessions as counted
+
+local function TypeNumber(entry)
+  local enum = Enum and Enum.DamageMeterType
+  return enum and enum[entry[2]] or entry[3]
+end
+
+-- The player's amount in one session for one type: nil if it can't be read (secret, or an
+-- error), 0 if the player isn't in the session.
+local function OwnAmount(sessionID, typeNumber)
+  local ok, session = pcall(C_DamageMeter.GetCombatSessionFromID, sessionID, typeNumber)
+  if not ok or type(session) ~= "table" or type(session.combatSources) ~= "table" then
+    return nil
+  end
+  local unreadable = false
+  for _, source in ipairs(session.combatSources) do
+    local own = source.isLocalPlayer
+    if not ns.IsReadable(own) then
+      unreadable = true
+    elseif own then
+      local total = source.totalAmount
+      if ns.IsReadable(total) and type(total) == "number" then
+        return total
+      end
+      return nil
+    end
+  end
+  if unreadable then
+    return nil
+  end
+  return 0
+end
+
+-- The player's spells in a session's damage: { spellID = { total, overkill } } as a list of
+-- { id, total, overkill } entries, nil if unreadable.
+local function OwnSpells(sessionID, typeNumber)
+  local guid = UnitGUID("player")
+  if not ns.IsReadable(guid) then
+    return nil
+  end
+  local ok, source = pcall(C_DamageMeter.GetCombatSessionSourceFromID, sessionID, typeNumber, guid)
+  if not ok or type(source) ~= "table" or type(source.combatSpells) ~= "table" then
+    return nil
+  end
+  return source.combatSpells
+end
+
+-- What is new since `before`: the amount now minus what was counted, or all of it after a reset.
+local function Growth(before, now)
+  if now >= before then
+    return now - before
+  end
+  return now
+end
+
+-- Adds to "Damage by spell"; at the cap a new spell drops the lowest one.
+local function AddSpellDamage(key, amount)
+  local char = ns.char
+  local spells = char.stats.spellDamage
+  if type(spells) ~= "table" then
+    spells = {}
+    char.stats.spellDamage = spells
+  end
+  if spells[key] == nil then
+    local count, lowestKey, lowest = 0, nil, nil
+    for k, v in pairs(spells) do
+      count = count + 1
+      if lowest == nil or v < lowest then
+        lowestKey, lowest = k, v
+      end
+    end
+    if count >= ns.DAMAGE.MAX_SPELLS then
+      spells[lowestKey] = nil
+    end
+  end
+  spells[key] = (spells[key] or 0) + amount
+end
+
+-- Reads one session into `counted` (what was counted for it) and, unless `baseline`, adds the
+-- growth to the character's stats. Returns true if everything could be read; what couldn't
+-- (secret values) is picked up the next time.
+local function ReadSession(sessionID, counted, baseline)
+  local complete = true
+  local noDamage = false -- the player did no damage in it (a healer)
+  for _, entry in ipairs(TYPES) do
+    local metric = entry[1]
+    local now = OwnAmount(sessionID, TypeNumber(entry))
+    if now then
+      local before = counted[metric] or 0
+      counted[metric] = now
+      if metric == "damageDone" and now == 0 then
+        noDamage = true
+      end
+      if not baseline then
+        local added = Growth(before, now)
+        if added > 0 then
+          ns.Add(metric, added)
+        end
+        if metric == "damageDone" then
+          ns.SetMax("mostDamageFight", now)
+        end
+      end
+    else
+      complete = false
+    end
+  end
+  -- Per spell and overkill, from the damage done.
+  local spellList = OwnSpells(sessionID, TypeNumber(TYPES[1]))
+  if spellList then
+    counted.spells = counted.spells or {}
+    local overkill, overkillReadable = 0, true
+    for _, spell in ipairs(spellList) do
+      local id, total, over = spell.spellID, spell.totalAmount, spell.overkillAmount
+      if ns.IsReadable(id) and ns.IsReadable(total) and type(id) == "number" and type(total) == "number" then
+        local key = tostring(id)
+        local before = counted.spells[key] or 0
+        counted.spells[key] = total
+        local added = Growth(before, total)
+        if not baseline and added > 0 then
+          AddSpellDamage(key, added)
+        end
+      else
+        complete = false
+      end
+      if ns.IsReadable(over) and type(over) == "number" then
+        overkill = overkill + over
+      else
+        overkillReadable = false
+      end
+    end
+    if overkillReadable then
+      local before = counted.overkill or 0
+      counted.overkill = overkill
+      local added = Growth(before, overkill)
+      if not baseline and added > 0 then
+        ns.Add("overkill", added)
+      end
+    else
+      complete = false
+    end
+  elseif not noDamage then
+    complete = false -- with no damage, no spells is the whole answer
+  end
+  return complete
+end
+
+-- Session IDs, oldest first. nil if the list can't be read.
+local function SessionIDs()
+  local ok, sessions = pcall(C_DamageMeter.GetAvailableCombatSessions)
+  if not ok or type(sessions) ~= "table" then
+    return nil
+  end
+  local ids = {}
+  for _, session in ipairs(sessions) do
+    local id = session.sessionID
+    if ns.IsReadable(id) and type(id) == "number" then
+      ids[#ids + 1] = id
+    end
+  end
+  table.sort(ids)
+  return ids
+end
+
+-- Forget what was counted (the meter was reset, or a fresh login): the next read starts over.
+function ns.ForgetMeter()
+  if CountlessCharDB then
+    CountlessCharDB.meter = nil
+  end
+end
+
+-- A fresh login: sessions that already exist are marked as counted at the next read.
+function ns.MeterFreshLogin()
+  ns.ForgetMeter()
+  pendingBaseline = true
+end
+
+-- Counts what the damage meter gained since the last read. Safe to call any time and as often
+-- as wanted: it adds only growth.
+--
+-- CountlessCharDB.meter = { top = highest session ID seen, sessions = { [id] = counted } }.
+-- Every session the meter still lists is remembered with what was counted for it. A session
+-- that couldn't be read completely (secret values) is read again next time, so no fight is
+-- lost; one that was read completely and isn't the newest any more is done and never read again.
+-- A `baseline` session existed before this login: its amounts are only marked as counted, and
+-- stay so until it could be read completely once.
+function ns.ReadDamageMeter()
+  if not (ns.char and CountlessCharDB and C_DamageMeter and C_DamageMeter.GetAvailableCombatSessions) then
+    return
+  end
+  if C_DamageMeter.IsDamageMeterAvailable and not C_DamageMeter.IsDamageMeterAvailable() then
+    pendingBaseline = false -- no meter at login: nothing exists to mark
+    return
+  end
+  local ids = SessionIDs()
+  if not ids then
+    return
+  end
+  local meter = CountlessCharDB.meter
+  if type(meter) ~= "table" or type(meter.sessions) ~= "table" then
+    meter = { top = 0, sessions = {} }
+    CountlessCharDB.meter = meter
+  end
+  local newest = ids[#ids]
+  if newest and newest < (meter.top or 0) then
+    meter = { top = 0, sessions = {} } -- the IDs started over: the meter was reset
+    CountlessCharDB.meter = meter
+  end
+  local sessions = meter.sessions
+  if pendingBaseline then
+    pendingBaseline = false
+    for _, id in ipairs(ids) do
+      sessions[id] = { baseline = true }
+    end
+  end
+  if InCombatLockdown() then
+    return -- the amounts are secret: the list was enough to mark old sessions
+  end
+  local seen = {}
+  for _, id in ipairs(ids) do
+    seen[id] = true
+    local counted = sessions[id]
+    if not counted then
+      counted = {}
+      sessions[id] = counted
+    end
+    if not counted.done then
+      if ReadSession(id, counted, counted.baseline) then
+        counted.baseline = nil
+        if id ~= newest then
+          -- Finished: keep only that it is (the per-spell amounts take the most room).
+          sessions[id] = { done = true }
+        end
+      end
+    end
+  end
+  for id in pairs(sessions) do
+    if not seen[id] then
+      sessions[id] = nil -- the meter dropped that session
+    end
+  end
+  if newest and newest > (meter.top or 0) then
+    meter.top = newest
+  end
+end
+
+-- Reading: names for the spell rows.
+function ns.SpellName(key)
+  local id = tonumber(key)
+  local name = id and C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(id)
+  if ns.IsReadable(name) and type(name) == "string" and name ~= "" then
+    return name
+  end
+  return "Spell " .. tostring(key)
+end
+
+-- "Damage by spell" opens to one row per spell, biggest first.
+function ns.SpellDamageRows(charKey)
+  local entries = {}
+  for key, amount in pairs(ns.GetStat(charKey, "spellDamage") or {}) do
+    entries[#entries + 1] = { key = key, amount = amount }
+  end
+  table.sort(entries, function(a, b)
+    if a.amount ~= b.amount then
+      return a.amount > b.amount
+    end
+    return a.key < b.key
+  end)
+  local rows = {}
+  for i, entry in ipairs(entries) do
+    rows[i] = { label = ns.SpellName(entry.key), value = ns.FormatNumber(entry.amount) }
+  end
+  return rows
+end

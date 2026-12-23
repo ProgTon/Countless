@@ -607,9 +607,9 @@ t.test("hiding stats with no value keeps zeros", function()
   t.eq(headers(), "", "an empty section loses its banner")
   t.eq(parts.lines[1].title:GetText(), "|cff888888No stats with a value yet|r", "says so")
 
-  search("kill")
-  t.eq(value("Total kills"), nil, "search hides them too")
-  t.eq(value("Killing blows"), nil, "all of them")
+  search("killing")
+  t.eq(value("Killing blows"), nil, "search hides them too")
+  t.eq(value("Killing blows in the world"), nil, "all of them")
   t.eq(parts.lines[1].title:GetText(), "|cff888888No matching stats have a value yet|r", "nothing left")
 
   search("")

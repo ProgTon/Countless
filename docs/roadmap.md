@@ -44,6 +44,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-21 | **Hardcore category** (owner): stats for Forever's Hardcore ruleset (live 2027-02-04), shown only on Hardcore characters. Health percentages are secret on Forever, so the owner's "below 5/10/20 % health" stats need an in-game workaround. Plan: "Hardcore" under Next. |
 | 2026-12-21 | **Hardcore teaser** (owner): before Hardcore goes live, the window shows the Hardcore category greyed out and a countdown teaser. Plan: "Hardcore" under Next. |
 | 2026-12-22 | **"Coming next" page** (owner): the window shows what's planned and how players can request stats or leave feedback (CurseForge comments, GitHub issues). First release. Plan: "Coming next" under Next. |
+| 2026-12-22 | **The remaining batches are built before the release if they fit** (owner: "We might be able to fit in more than intended before releasing"). Six stacked PRs, each shippable without the ones after it: damage stats, loot and skills, activity counters, movement and distance, loot roll results, mail and durability. The release (about 2027-01-04) doesn't wait for them. |
 
 ## Open questions
 
@@ -72,8 +73,9 @@ ive rolled 77. The more metrics, the better."
 
 ### Batch A: rest of the ★ batch
 
-Built: manual `/roll` results (PR #30, checks 71–74 open). Built: jumps (check 2: skip presses while falling or swimming; holding the key still to check, 70). Ready to build (checks answered 2026-12-19): damage done, healing
-and absorbs, damage taken and avoidable damage taken (check 6, outdoors; dungeons to check).
+Built: manual `/roll` results (PR #30, checks 71–74 open). Built: jumps (check 2: skip presses while falling or swimming; holding the key still to check, 70). Built: damage done, healing and absorbs, damage taken and avoidable damage taken, plus batch D's
+interrupts, dispels, overkill and damage by spell (PR #45, `Damage.lua`; check 6 outdoors
+answered, dungeons are check 95).
 
 Still waiting: profession skill-ups (check 3, the skill-up message), items looted by quality
 (check 3; asked for by the owner 2026-12-19), loot roll numbers and wins (`C_LootHistory`, the rest
@@ -133,8 +135,9 @@ Start/stop timers and money diffs around rare events.
 
 ### Batch D: damage meter extras (after batch A's damage meter stats)
 
-Same one read per fight on `PLAYER_REGEN_ENABLED`, more types: interrupts, dispels, top spell,
-overkill damage, enemies damaged by name (capped table), group members' deaths seen. 🎮 check 6.
+Built with batch A's damage stats (`Damage.lua`): interrupts, dispels, overkill, and damage by
+spell (the 100 biggest). Not built: enemies damaged by name and group members' deaths seen (the
+meaning of those entries isn't known; the kit's `/probe` records them, check 94).
 
 ### Batch E: busier events and message parsing
 

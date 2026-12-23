@@ -23,7 +23,7 @@
 --            ranges, levels, deaths) instead of one row per character: returns { { label, value, tooltip } }.
 --   noZero   true if no value shows "--", not 0 (an average of nothing).
 --   note     extra tooltip line (a caveat the player should know).
---   nameFormat  how a "keyed" name is shown, if not as saved (string.format, e.g. "Level %s").
+--   nameFormat  how a "keyed" name is shown, if not as saved (string.format, e.g. "Level %s", or a function).
 --   language "english" if it only works in an English game client (it matches English names);
 --            "names" if it stores names in the client's language (zones). The window's tooltip
 --            says so. Metrics without it work the same in every language.
@@ -97,6 +97,17 @@ ns.METRICS = {
   M("combatTime", "Combat", "Fights", "Time in combat", "sum", "time"),
   M("longestFight", "Combat", "Fights", "Longest fight", "max", "time"),
   M("lossOfControl", "Combat", "Fights", "Times crowd-controlled", "sum"),
+  -- From the game's damage meter (Damage.lua).
+  M("damageDone", "Combat", "Damage and healing", "Damage done", "sum"),
+  M("mostDamageFight", "Combat", "Damage and healing", "Most damage in one fight", "max"),
+  M("overkill", "Combat", "Damage and healing", "Overkill damage", "sum"),
+  M("spellDamage", "Combat", "Damage and healing", "Damage by spell", "keyed"),
+  M("healingDone", "Combat", "Damage and healing", "Healing done", "sum"),
+  M("absorbs", "Combat", "Damage and healing", "Damage absorbed", "sum"),
+  M("damageTaken", "Combat", "Damage and healing", "Damage taken", "sum"),
+  M("avoidableDamage", "Combat", "Damage and healing", "Avoidable damage taken", "sum"),
+  M("interrupts", "Combat", "Damage and healing", "Spells interrupted", "sum"),
+  M("dispels", "Combat", "Damage and healing", "Dispels", "sum"),
   G("kills", "Combat", "Kills", "Total kills", "sum", nil, 1197),
   G("xpKills", "Combat", "Kills", "Kills that gave experience or honor", "sum", nil, 1198),
   G("creatureKills", "Combat", "Kills", "Creatures killed", "sum", nil, 107),
@@ -200,6 +211,19 @@ ns.METRIC_BY_ID.timeDead.note = "Dead or a ghost."
 ns.METRIC_BY_ID.timeAFK.note = "Not counted where the game hides your AFK flag."
 ns.METRIC_BY_ID.timeResting.note = "In an inn or a city, where you rest."
 ns.METRIC_BY_ID.timeMounted.note = "On a mount, not counting flight paths."
+-- Damage and healing: the game's damage meter, the player's own entry.
+for _, id in ipairs({ "damageDone", "mostDamageFight", "overkill", "spellDamage", "healingDone", "absorbs",
+  "damageTaken", "avoidableDamage", "interrupts", "dispels" }) do
+  ns.METRIC_BY_ID[id].note = "From the game's damage meter. Pets may or may not be included."
+end
+ns.METRIC_BY_ID.mostDamageFight.note = "From the game's damage meter: the biggest total in one of its fights."
+ns.METRIC_BY_ID.spellDamage.note = "The 100 spells with the most damage; spell names show in your client's language."
+ns.METRIC_BY_ID.spellDamage.nameFormat = function(key)
+  return ns.SpellName(key)
+end
+ns.METRIC_BY_ID.spellDamage.details = function(_, charKey)
+  return ns.SpellDamageRows(charKey)
+end
 ns.METRIC_BY_ID.deathZones.language = "names" -- zone names in the client's language
 ns.METRIC_BY_ID.deathSubzones.language = "names"
 ns.METRIC_BY_ID.deathLevels.nameFormat = "Level %s"

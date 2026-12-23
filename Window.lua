@@ -256,7 +256,12 @@ local function ShowStatTooltip(line)
     end)
     for i = 1, math.min(TOOLTIP_TOP, #entries) do
       local count = metric.format == "time" and ns.FormatDuration(entries[i].count) or ns.FormatNumber(entries[i].count)
-      local name = metric.nameFormat and metric.nameFormat:format(entries[i].name) or entries[i].name
+      local name = entries[i].name
+      if type(metric.nameFormat) == "function" then
+        name = metric.nameFormat(name)
+      elseif metric.nameFormat then
+        name = metric.nameFormat:format(name)
+      end
       GameTooltip:AddDoubleLine(name, count, 1, 0.82, 0, 1, 1, 1)
     end
     if #entries > TOOLTIP_TOP then

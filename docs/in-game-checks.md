@@ -251,6 +251,8 @@ game" means an automated test proves it.
 | 91 | Death details (PR #41 step 1): die once: Deaths > Levels died at and Places died in each gain an entry (hover for "Level N" and "Subzone, Zone") | open |
 | 92 | Death details (step 2): click Last deaths: a row with your level, subzone and zone, and today's date. Die in a dungeon too: it shows there | open |
 | 93 | Death details (step 3): with "All characters" selected, Last deaths shows the deaths of every character, newest first, with the character's name | not needed in game (2026-12-22): `tests/test_deaths.lua` covers the merged list |
+| 94 | Damage meter (batch A/D, `/probe`): fight twice and `/reload` between; Damage done grows by each fight once, a fight in a dungeon too. Recorded: session IDs, amounts, the first `EnemyDamageTaken` and `Deaths` entries | open |
+| 95 | Damage meter in a dungeon: after a dungeon fight the player's entry is readable (not secret) when `PLAYER_REGEN_ENABLED` fires | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat
