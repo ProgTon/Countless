@@ -5,7 +5,8 @@
 --   settings = { debugMode = boolean, minimap = LibDBIcon table, window = position,
 --     hideEmpty = boolean (the window hides stats with no value),
 --     summary = { metric id, ... } (up to 8, the summary page's stats; nil: the default pick) }
---   chars = { [player GUID] = { guid, name, realm, class (file name, e.g. "MAGE"), level, stats, since } }
+--   chars = { [player GUID] = { guid, name, realm, ruleset, class (file name, e.g. "MAGE"), level, stats,
+--     game, since, sinceTime, history, deathLog } }
 --     name = first name and surname ("First Last"; Forever characters have both).
 --     ruleset = "Normal", "PvP", "Roleplay" or "Roleplay PvP", the names on Forever's ruleset
 --       choice screen (ns.Ruleset); nil if unknown.
@@ -36,7 +37,12 @@
 --   session = { start = time(), counted = seconds already added to sessionTime }
 --   instanceID = the instance the character is in (nil outside), so a /reload or a login
 --     inside the same instance isn't counted as entering it again
+--   leftDeadFrom = the instance the character left dead (released outside): going back in is a
+--     corpse run, not a new entry
 --   playedAt = time() the /played total (game.sessionTime) was last brought up to date
+--   dead = true while a counted death isn't over, so the game sending it again doesn't count
+--   meter = what was counted per damage meter session (Damage.lua)
+--   lootDrops = the last 50 loot roll drops counted (LootRolls.lua)
 local _, ns = ...
 
 ns.SCHEMA_VERSION = 1

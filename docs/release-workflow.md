@@ -39,7 +39,8 @@ An agent may prepare steps 1–5 and suggest the version; the owner does 6–8.
 6. Commit: `chore: release vx.y.z`, merge to `main`.
 7. Tag and push: `git tag vx.y.z && git push origin vx.y.z`. **This publishes.**
 8. On CurseForge: check the new file (type, game version, changelog), download it, and confirm
-   the ZIP holds one `Countless/` folder with only `Countless.toc`, `*.lua`, any images,
+   the ZIP holds one `Countless/` folder with only `Countless.toc`, `*.lua`, `Media/`, `libs/`
+   (the four libraries in `.pkgmeta`; without them there is no minimap button),
    `CHANGELOG.md`, `RELEASE_NOTES.md`, `LICENSE`.
 
 ## First release
@@ -47,4 +48,7 @@ An agent may prepare steps 1–5 and suggest the version; the owner does 6–8.
 1. Connect the CurseForge project's webhook to this GitHub repo. The project was created
    2026-12-22: https://www.curseforge.com/wow/addons/countless (also in `ns.FEEDBACK` in
    `Coming.lua`).
-2. Follow the release steps above for `v1.0.0` (or `v0.9.0`, see the roadmap decision of 2026-12-23).
+2. On the project page, upload the icon (`docs/images/icon-curseforge.png`) and paste the
+   description (owner; the text is in the project files, `countless/curseforge-overview.md`).
+3. Go through "Before the first release" in `docs/roadmap.md`.
+4. Follow the release steps above for `v1.0.0` (or `v0.9.0`, see the roadmap decision of 2026-12-23).

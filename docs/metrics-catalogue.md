@@ -61,8 +61,8 @@ profession skills. The rest read `--`. List with IDs: `docs/game-statistics.md`.
 Categories follow the Statistics view the owner likes (categories on the left, sections with
 right-aligned values). ★ = the first batch. Everything else is planned too, in the batches in
 `docs/roadmap.md` (owner, 2026-12-16: track everything that can be tracked cheaply). Which rows
-are built: the roadmap's batches (batch B is all built); a "Built" note in a row is only there
-where it adds something.
+are built: the roadmap's batches. A row that isn't built says so ("Not built", or a later batch);
+a "Built" note is only there where it adds something.
 
 ### Character
 
@@ -87,15 +87,15 @@ where it adds something.
 |---|---|---|---|---|
 | ★ Gold earned / spent (total) | `PLAYER_MONEY` + `GetMoney` diff | ✅ | Moderate | The base for everything below. |
 | ★ Most gold ever owned | `GetMoney` on `PLAYER_MONEY` | ✅ | Moderate | |
-| ★ Gold looted | `CHAT_MSG_MONEY`, or money diff while a loot window is open | ✅ | Moderate | 🎮 message format. |
+| ★ Gold looted | `CHAT_MSG_MONEY`, or money diff while a loot window is open | ✅ | Moderate | Not counted by Countless: the window shows the game's statistic (333). Own count: roadmap, open question 6. |
 | Gold spent at vendors | any loss that isn't a repair while a merchant window is open (or closed less than 1 s ago) | ✅ | Rare | Built (C2, `Money.lua`). |
 | Gold spent on repairs | `hooksecurefunc("RepairAllItems")` (not when the guild pays) marks the next loss for 2 s; `InRepairMode()` with a merchant open | 🆕 | Rare | Built (C2). 🎮 the hook fires and the guild argument. |
 | Gold spent on training / at the auction house | a loss with a trainer / the auction house open | ✅ | Rare | Built (C2). Auction: bids, buyouts and deposits. |
-| Gold spent on flights | money diff after `TakeTaxiNode` | 🆕 | Rare | Taxi window open (`TAXIMAP_OPENED`). |
-| Gold from quests | money diff on `QUEST_TURNED_IN` | ✅ | Rare | |
+| Gold spent on flights | money diff after `TakeTaxiNode` | 🆕 | Rare | Not built: the game's "Gold spent on travel" (1146) covers it. |
+| Gold from quests | money diff on `QUEST_TURNED_IN` | ✅ | Rare | Not built: the game's statistic (326) covers it. |
 | Gold from auction sales / from mail | a gain after `TakeInboxMoney` / `AutoLootMailItem` on a mail whose `GetInboxInvoiceInfo` is `"seller"` / any other mail; each gain is matched to the mail's amount (`GetInboxHeaderInfo`), never to an open mailbox (`MAIL_CLOSED` was never seen firing) | 🆕 | Rare | Built (C2). 🎮 the invoice's return values on Forever. A quest reward (`QUEST_TURNED_IN` money) is never mail. |
 | Gold given / received in trades | `GetPlayerTradeMoney()` / `GetTargetTradeMoney()` read on `TRADE_MONEY_CHANGED` and `TRADE_ACCEPT_UPDATE` , added when the trade completes: what both last accepted | 🆕 | Rare | Built (C2). Never from the money difference. |
-| Average gold per day | derived | | | |
+| Average gold per day | derived | | | Not built. |
 
 ### Loot and items
 
@@ -105,7 +105,7 @@ where it adds something.
 | Loot windows opened | `LOOT_OPENED` | ✅ | Moderate | |
 | Need / greed / pass rolls | `START_LOOT_ROLL`, hook `RollOnLoot` | ✅ / 🆕 | Rare | |
 | Items destroyed | `hooksecurefunc("DeleteCursorItem")` | ✅ | Rare | `DELETE_ITEM_CONFIRM` only opens the dialog (it can be cancelled), so the delete itself is counted; the hook runs only on a confirmed destroy (check 61 OK, 2026-12-19). Built in PR #15 (owner, 2026-12-19). |
-| Items used | hook `C_Container.UseContainerItem` | ✅ | Moderate | Includes food, potions, hearthstone. |
+| Items used | hook `C_Container.UseContainerItem` | ✅ | Moderate | Not built: the hook also fires for selling and misses the action bar. |
 | Lockboxes and containers opened | `CHAT_MSG_OPENING` | ✅ | Rare | |
 | Currency gained | `CHAT_MSG_CURRENCY` | ✅ | Rare | |
 
@@ -114,7 +114,7 @@ where it adds something.
 | Metric | How | API | Cost | Notes |
 |---|---|---|---|---|
 | ★ Jumps | `hooksecurefunc("JumpOrAscendStart")`, skip while falling, swimming, flying, on a flight path or in a vehicle | ✅ 🎮 | Moderate | Built. Fires on the key press: skip `IsFalling()` (mid-air) and `IsSwimming()` presses (check 2, 2026-12-19); `IsFlying()` is only a safety guard (no flying mounts on Forever). Holding the key: check 70. |
-| ★ Flights taken | `TakeTaxiNode`, counted once `UnitOnTaxi` turns true (buying can fail) | 🆕 / ✅ | Rare | The hook fires for every flight, also an addon's own call (check 8, 2026-12-19). |
+| ★ Flights taken | `TakeTaxiNode`, counted once `UnitOnTaxi` turns true (buying can fail) | 🆕 / ✅ | Rare | Not counted by Countless: the window shows the game's statistic (349). The hook fires for every flight, also an addon's own call (check 8, 2026-12-19). |
 | Time on flights | take-off to `PLAYER_CONTROL_GAINED` | ✅ | Rare | Built (C1): `UnitOnTaxi` is read 0.5 s after control is lost and regained (it lags, findings 2026-12-16). |
 | ★ Zones visited / zone changes | `ZONE_CHANGED_NEW_AREA` + `GetZoneText` | ✅ | Moderate | Unique zones: a small set per character. |
 | Subzones discovered | `ZONE_CHANGED` + `GetSubZoneText` | ✅ | Moderate | Built as "Places visited" ("Subzone, Zone", also `ZONE_CHANGED_INDOORS` and `_NEW_AREA`; read 1 s after the last event, because the zone and subzone texts can lag separately). At most 1,500 names. |
@@ -133,7 +133,7 @@ The game records every fight as a session; its numbers are **secret during comba
 them live through widgets that accept secret values, without reading them) and **plain numbers
 out of combat** (probe: `totalAmount=number` out of combat, `secret` in combat). So Countless
 reads the meter on `PLAYER_REGEN_ENABLED` (and once more a second later): for each session
-not older than the last one counted, `C_DamageMeter.GetCombatSessionFromID(id, type)` per
+the meter still lists that isn't done yet, `C_DamageMeter.GetCombatSessionFromID(id, type)` per
 `Enum.DamageMeterType` it counts, the player's own entry (`isLocalPlayer`), and adds the
 *growth* since that session was last read (a session can span several fights, and a fight may
 start no new session). One read per fight, per type: cheap. Built in `Damage.lua`.
@@ -153,11 +153,11 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 | Interrupts, dispels | `Interrupts`, `Dispels` | ✅ 🎮 | Rare | Built. |
 | Top spell (by damage) | `combatSpells` of the player's source | ✅ 🎮 | Rare | Built as "Damage by spell": the 100 biggest, by spell ID, opens to one row per spell. |
 | Overkill damage | `overkillAmount` per spell | ✅ 🎮 | Rare | Built (sum over the spells). |
-| Enemies damaged by name | `EnemyDamageTaken`, per-target `unitName`, `isMob` | ✅ 🎮 | Rare | Close to "creatures fought"; not kills. Keyed by name: cap the table. |
-| Group members' deaths seen | `Deaths` | ✅ 🎮 | Rare | |
+| Enemies damaged by name | `EnemyDamageTaken`, per-target `unitName`, `isMob` | ✅ 🎮 | Rare | Close to "creatures fought"; not kills. Keyed by name: cap the table. Not built: what the entries mean isn't known (check 94). |
+| Group members' deaths seen | `Deaths` | ✅ 🎮 | Rare | Not built, same reason. |
 | ★ Time in combat / fights | `PLAYER_REGEN_DISABLED` → `PLAYER_REGEN_ENABLED` | ✅ | Moderate | |
 | Longest fight | same | ✅ | Moderate | |
-| Kills that gave XP | `CHAT_MSG_COMBAT_XP_GAIN` ("X dies, you gain …") | ✅ 🎮 | Moderate | Only while levelling; the combat log is closed, so no kill count at max level. |
+| Kills that gave XP | `CHAT_MSG_COMBAT_XP_GAIN` ("X dies, you gain …") | ✅ 🎮 | Moderate | Only while levelling; the combat log is closed, so no kill count at max level. Not built; the game's "Total kills" (1197) is shown. |
 | Boss encounters / boss kills | `ENCOUNTER_START`, `ENCOUNTER_END` (success flag) | ✅ | Rare | |
 | Times crowd-controlled | `LOSS_OF_CONTROL_ADDED` | ✅ | Moderate | |
 | Targets selected | `PLAYER_TARGET_CHANGED` | ✅ | Frequent | Built (only when a target exists). |
@@ -191,7 +191,7 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 |---|---|---|---|---|
 | ★ Skill-ups | `CHAT_MSG_SKILL` | ✅ | Moderate | Built (`SKILL_RANK_UP`, weapon skills too, opens by skill). Message can be secret: skipped (a few may be missed). |
 | Items crafted | `TRADE_SKILL_ITEM_CRAFTED_RESULT` (✅, 4 seen) | ✅ | Rare | Built: `data.quantity`, at least 1; not the chat message (4,402 in the probe, other players' too). |
-| Fish caught, herbs, ore | `CHAT_MSG_LOOT` while gathering | ✅ 🎮 | Frequent | Needs a way to tell gathering loot from other loot. |
+| Fish caught, herbs, ore | `CHAT_MSG_LOOT` while gathering | ✅ 🎮 | Frequent | Fishing catches built (`LOOT_OPENED` + `IsFishingLoot`). Herbs and ore not built: needs a way to tell gathering loot from other loot. |
 
 ### Dungeons and raids
 
@@ -211,11 +211,11 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 | Whispers received | `CHAT_MSG_WHISPER`, `CHAT_MSG_BN_WHISPER` | ✅ | Rare | |
 | Whispers sent | `CHAT_MSG_WHISPER_INFORM`, `CHAT_MSG_BN_WHISPER_INFORM` | ✅ | Rare | Count only. Built in PR #15 (owner, 2026-12-19). |
 | Guild messages sent | `CHAT_MSG_GUILD` where arg 12 (sender GUID) is the player's | ✅ 🎮 | Moderate | Count only. Arg 12 can be secret: then not counted. 🎮 that own messages carry the player's GUID and how often it's secret. Built in PR #15 (owner, 2026-12-19). |
-| Groups joined / left | `GROUP_JOINED`, `GROUP_LEFT` | ✅ | Rare | |
+| Groups joined / left | `GROUP_JOINED`, `GROUP_LEFT` | ✅ | Rare | Joined only: leaving isn't counted (roadmap, batch B). |
 | Party invites received | `PARTY_INVITE_REQUEST` | ✅ | Rare | |
 | Trades (windows opened) | `TRADE_SHOW` | ✅ | Rare | |
 | Trades completed / cancelled | `UI_INFO_MESSAGE` equal to `ERR_TRADE_COMPLETE` = completed; `TRADE_CLOSED` with no such message within 1 s = cancelled | ✅ | Rare | Works in every client language (the game's own string). In game (2026-12-19): "Trade complete." comes as `UI_INFO_MESSAGE` after both `TRADE_CLOSED`s (check 60 OK). Built in PR #15 (owner, 2026-12-19). |
-| Times sat down | hook `SitStandOrDescendStart` | ✅ 🎮 | Rare | |
+| Times sat down | hook `SitStandOrDescendStart` | ✅ 🎮 | Rare | Not built: the key toggles, no way to tell sitting from standing. |
 | T-bags, most t-bags in a row | hook `SitStandOrDescendStart`, rapid presses | ✅ 🎮 | Rare | Rules in the roadmap, batch E (owner, 2026-12-23). |
 
 ### Time
@@ -232,8 +232,9 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 
 ## Not possible on Forever (as far as we know)
 
-- Crits, dodges, misses, killing blows and kills per creature: the combat log is closed and the
-  damage meter only has totals.
+- Crits, dodges, misses and kills per creature: the combat log is closed and the damage meter
+  only has totals per fight and per spell. (Total kills and killing blows come from the game's
+  statistics.)
 - Anything from unit health or power (always secret).
 - Other players' private data. Their game statistics are shown for the session only
   (`/cl compare`, never saved); shared Countless counters are a later release: roadmap, "Other
@@ -242,8 +243,9 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 ## Storage and performance rules for every metric
 
 - Counters and small keyed tables (`rolls[77] = n`, `emotes.dance = n`), never unbounded logs of
-  events. The only lists are capped: one login-history entry per day (`char.history`) and the
-  last 20 deaths (`char.deathLog`).
+  events. The only lists: the login history, one small entry per day played
+  (`char.history`, not capped), the last 20 deaths (`char.deathLog`) and the last 50 loot drops
+  counted (`CountlessCharDB.lootDrops`).
 - Stats live in the **account-wide** `CountlessDB`, one entry per character (keyed by GUID).
   Per-character SavedVariables (`CountlessCharDB`) are only loaded for the character that's
   logged in, so they can't feed an all-characters view; keep them for state that only matters

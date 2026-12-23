@@ -72,7 +72,9 @@ uploaded by hand. Change the icon by editing the script and rerunning it, not by
   run, not an entry; forgotten at a loading screen outside while alive), `playedAt` (when
   `game.sessionTime` was last brought up to date, so a `/reload` carries it on), `dead` (this death
   is counted and the character hasn't been seen alive since; the game sends `PLAYER_DEAD` again
-  when a character logs in as an unreleased corpse, in game check 28).
+  when a character logs in as an unreleased corpse, in game check 28), `meter` (what was counted
+  per damage meter session, `Damage.lua`) and `lootDrops` (the last 50 loot roll drops counted,
+  `LootRolls.lua`).
 
 Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the layout changes.
 
@@ -91,7 +93,7 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 | 5 s after login / `/reload` | `Tracker.lua` | Read the game's statistics (the server may send them a little after login). |
 | `PLAYER_LEVEL_UP` | `Tracker.lua` | Level-ups, and the saved level (lifetime level-ups). |
 | `PLAYER_XP_UPDATE` | `Tracker.lua` | XP gained (`UnitXP` difference; a drop means a level-up). |
-| `MAIL_SEND_SUCCESS`, `MAIL_FAILED`, `MAIL_SEND_INFO_UPDATE`, hook `SendMail` | `Tracker.lua` → `Mail.lua` | Never seen firing on Forever (the first two): the loss of money counts a mail as well. |
+| `MAIL_SEND_SUCCESS`, `MAIL_FAILED`, `MAIL_SHOW`, `MAIL_SEND_INFO_UPDATE`, hook `SendMail` | `Tracker.lua` → `Mail.lua` | Mails sent. The first two were never seen firing on Forever, so the loss of money counts a mail as well. The last two events forget and remember what the send form holds. |
 | `UPDATE_INVENTORY_DURABILITY` | `Tracker.lua` → `Durability.lua` | 1,288 seen; only schedules one look after 1 s (timer set once until it runs). |
 | `PLAYER_MONEY` | `Tracker.lua` | Gold earned, spent, most owned (`GetMoney` difference). Each difference also goes once to `ns.MoneyChanged` (`Money.lua`), which gives it to one cause or none: repairs, vendors, training, the auction house (spending), auction sales, mail (income). Contexts come from `MERCHANT_`, `TRAINER_` and `AUCTION_HOUSE_` `SHOW`/`CLOSED` (kept for 1 s after closing; mail has none, because `MAIL_CLOSED` was never seen firing); marks from `hooksecurefunc` on `RepairAllItems` (with `GetRepairAllCost`), `TakeInboxMoney`, `AutoLootMailItem` (matched by the mail's own amount, `GetInboxHeaderInfo`) and from `QUEST_TURNED_IN`'s money. The catch-up in `PLAYER_ENTERING_WORLD` clears them first, so it has no cause. |
 | `TRADE_MONEY_CHANGED`, `TRADE_ACCEPT_UPDATE` | `Tracker.lua` | The money both sides put in the trade (`ns.TradeAmounts`), kept in the trade's own table; added to "Gold given/received in trades" when the trade completes. |
@@ -198,10 +200,11 @@ with the sizes and texture coordinates of `Blizzard_AchievementUI.xml` (Retail s
 `StatsBackground` (right), `Stat-Buttons` (section banners and the light/dark row stripes),
 `PlusMinus` (expand toggle), `RecentHeader` (title banner). The rock background is the atlas
 `UI-Background-Rock-Brown` if `C_Texture.GetAtlasInfo` knows it, else a dark brown colour. A
-missing file draws nothing; it doesn't error. No art files ship with the addon.
+missing file draws nothing; it doesn't error. None of this window art ships with the addon (only `Media/icon.tga` does).
 
 Expanded stats (`expanded[metric id]`) last until `/reload`; they're not saved. With only one
-character there is nothing to compare, so rows don't expand.
+character there is nothing to compare, so only rows with their own `details` (rolls, levels,
+deaths, spells, ...) open. Those rows are built only while open: the window redraws every second.
 
 In the window, a row whose value came from the game shows the World of Warcraft logo after
 its name (`Interface\Glues\Common\Glues-WoW-Logo`, 28x14, a game texture referenced by path);

@@ -83,7 +83,8 @@ check 96): items looted and by quality, fishing catches, skill-ups, items crafte
 gained and lost, duels fought and won (check 97).
 
 Built (PR #49, `LootRolls.lua`): loot roll numbers and wins (`C_LootHistory`, the rest of the
-2026-12-17 `/roll` decision; check 101).
+2026-12-17 `/roll` decision; check 101). Disenchant has no state of its own in the loot history, so
+only the choice is counted (under Loot); transmog counts in the 1s, 100s and the average.
 
 Still waiting: nothing in this batch.
 

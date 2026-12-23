@@ -231,11 +231,11 @@ game" means an automated test proves it.
 | 68 | Coverage (PR #23 step 3): All characters view: a percentage between the characters' own | OK (2026-12-21) |
 | 69 | Jumps (PR #28 steps 1 and 2): jump 10 times standing on the ground: Travel → Movement → Jumps +10. Press jump in the air, while swimming and during a flight path: no change | open |
 | 70 | Jumps (PR #28 step 3): hold the jump key while running: note how many Jumps it adds | open |
-| 71 | Rolls (PR #30 step 1): `/cl`: the Rolls category is the last button and all categories fit without scrolling. Type `/roll` 3 times out of combat: Rolls +3, All rolls +3. Click "Different numbers rolled": 100 rows, your numbers counted. If nothing counts, `/dump RANDOM_ROLL_RESULT` and send the line | open |
+| 71 | Rolls (PR #30 step 1): `/cl`: Rolls is the last category, just above Hardcore and Coming next, and all buttons fit without scrolling. Type `/roll` 3 times out of combat: Rolls +3, All rolls +3. Click "Different numbers rolled": 100 rows, your numbers counted. If nothing counts, `/dump RANDOM_ROLL_RESULT` and send the line | open |
 | 72 | Rolls (step 2): `/roll 1000` and `/roll 5-5`: Other ranges used +2, Rolls (1-100) unchanged. Click it: "/roll 1000" and "/roll 5-5" rows; hover one for average, highest, lowest | open |
 | 73 | Rolls (step 3): `/roll` during a fight: Rolls +1? If not, the game hid the message in combat (note it) | open |
 | 74 | Rolls (step 4): `/roll` inside a dungeon: Rolls +1? If not, the message is hidden there (note it) | open |
-| 75 | Compare (PR #31 step 1): target another player, `/cl compare`: the window opens on "Compared: <Name>"; Deaths, Quests, Gold acquired and kills show their numbers, hover shows "You: ..." | open |
+| 75 | Compare (PR #31 step 1): target another player, `/cl compare`: the window opens on "Compared: <Name>"; Deaths, Quests completed, Total gold acquired and Total kills show their numbers, hover shows "You: ..." | open |
 | 76 | Compare (step 2): a creature, yourself, or in combat: a chat line says why, nothing changes. Also "Compare with target" in the character menu appears only with a player targeted | open |
 | 77 | Compare (step 3): open the game's Achievement window and compare there, after Countless compared: it still works | open |
 | 78 | Compare (step 4): `/reload`: the compared entry is gone, and `Countless.lua` in SavedVariables has no trace of the other player | not needed in game (2026-12-22): `tests/test_compare.lua` covers that nothing is saved |

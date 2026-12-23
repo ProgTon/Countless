@@ -864,6 +864,27 @@ t.test("the summary shows the Hardcore teaser and moves the tiles down for it", 
   t.eq(summary.shift > 0, true, "and back before launch")
 end)
 
+t.test("a closed row with its own rows doesn't build them", function()
+  local metric = ns.METRIC_BY_ID.skillUps
+  local original, built = metric.details, 0
+  metric.details = function(...)
+    built = built + 1
+    return original(...)
+  end
+  ns.char.stats.skillUps, ns.char.stats.skillNames = 2, { Mining = 2 }
+  click(ns.GetWindowParts().categoryButtons[1])
+  ns.RefreshWindow()
+  t.eq(row("Skill-ups").canExpand, true, "can be opened")
+  t.eq(built, 0, "not built while closed")
+  click(row("Skill-ups"))
+  t.eq(built > 0, true, "built when opened")
+  t.eq(row("Mining").value:GetText(), "2", "its row shows")
+  click(row("Skill-ups"))
+  t.eq(row("Mining"), nil, "gone when closed")
+  metric.details = original
+  ns.char.stats.skillUps, ns.char.stats.skillNames = nil, nil
+end)
+
 t.test("moving the window saves its position", function()
   local w = ns.GetWindowParts().window
   w:GetScript("OnDragStop")(w)
