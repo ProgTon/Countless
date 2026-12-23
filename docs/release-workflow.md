@@ -11,7 +11,7 @@ a pushed tag needs the owner's explicit approval (see `../wow-addon-kit/AGENTS.m
   agent and tool config, dotfiles).
 - The CurseForge changelog for each file is `RELEASE_NOTES.md` (`manual-changelog` in `.pkgmeta`):
   the notes for that version only. `CHANGELOG.md` keeps the full history.
-- A plain version tag (`v0.2.0`) is expected to become a **release** file. Tags containing
+- A plain version tag (`v1.1.0`) is expected to become a **release** file. Tags containing
   `alpha` or `beta` are expected to become alpha/beta files (not used so far; verify the file
   type on CurseForge after first use).
 - The CurseForge project description is edited on the site by hand. Keep its "Client languages"
@@ -20,9 +20,9 @@ a pushed tag needs the owner's explicit approval (see `../wow-addon-kit/AGENTS.m
 
 ## Versioning
 
-- Tags: `vMAJOR.MINOR.PATCH`, e.g. `v0.1.0`.
+- Tags: `vMAJOR.MINOR.PATCH`, e.g. `v1.0.0`.
 - `## Version:` in `Countless.toc` is updated by hand to match (without the `v`).
-- Before 1.0: minor for new features or behavior changes, patch for fixes only.
+- Minor for new features or behavior changes, patch for fixes only.
 
 ## Release steps
 
@@ -47,4 +47,4 @@ An agent may prepare steps 1–5 and suggest the version; the owner does 6–8.
 1. Connect the CurseForge project's webhook to this GitHub repo. The project was created
    2026-12-22: https://www.curseforge.com/wow/addons/countless (also in `ns.FEEDBACK` in
    `Coming.lua`).
-2. Follow the release steps above for `v0.1.0`.
+2. Follow the release steps above for `v1.0.0` (or `v0.9.0`, see the roadmap decision of 2026-12-23).
