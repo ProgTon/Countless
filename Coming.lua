@@ -42,6 +42,7 @@ ns.COMING = {
     items = {
       "Items looted",
       "Emotes",
+      "T-bags",
       "Distance on foot, mounted, swimming and on flight paths",
     },
   },

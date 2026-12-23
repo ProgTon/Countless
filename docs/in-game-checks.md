@@ -221,7 +221,7 @@ game" means an automated test proves it.
 | 61 | Items destroyed (PR #15 step 11): destroy one junk item, then start destroying another and cancel the dialog: Loot > Items destroyed +1 | OK (2026-12-19) |
 | 62 | Mounts summoned (PR #15 step 2): mount up, dismount, take a flight: +1, not 2 | open |
 | 63 | Loot rolls (PR #15 step 4): open a loot window, roll need, greed and pass in a group, take a screenshot: each goes up by 1 | open |
-| 64 | Language note (PR #21 step 1): Dungeons and raids, hover Different bosses killed: "English game client only" | open |
+| 64 | Language note (PR #21 step 1): Dungeons and raids, hover Different bosses killed: "English game client only" | OK (2026-12-21, build 71542): the line is in the recorded tooltip |
 | 65 | Language note (PR #21 step 2): Travel, hover Zones visited: the language line, wrapped inside the tooltip | OK (2026-12-21) |
 | 66 | Contrast (PR #22 step 6): the empty tiles' "+" and hint, the "Countless in numbers" heading, and the "(Normal)", realm/level and "(Alt)" notes in expanded rows are readable | OK (2026-12-21) |
 | 67 | Coverage (PR #23 step 2): `/reload` and hover Logins again: the percentage is the same or slightly higher, never a jump | OK (2026-12-21); the 2026-12-19 recording agrees: no jump over its `/reload`s |
