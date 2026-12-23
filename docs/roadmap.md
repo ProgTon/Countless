@@ -44,7 +44,8 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-21 | **Hardcore category** (owner): stats for Forever's Hardcore ruleset (live 2027-02-04), shown only on Hardcore characters. Health percentages are secret on Forever, so the owner's "below 5/10/20 % health" stats need an in-game workaround. Plan: "Hardcore" under Next. |
 | 2026-12-21 | **Hardcore teaser** (owner): before Hardcore goes live, the window shows the Hardcore category greyed out and a countdown teaser. Plan: "Hardcore" under Next. |
 | 2026-12-22 | **"Coming next" page** (owner): the window shows what's planned and how players can request stats or leave feedback (CurseForge comments, GitHub issues). First release. Plan: "Coming next" under Next. |
-| 2026-12-22 | **The remaining batches are built before the release if they fit** (owner: "We might be able to fit in more than intended before releasing"). Six stacked PRs, each shippable without the ones after it: damage stats, loot and skills, activity counters, movement and distance, loot roll results, mail and durability. The release (about 2027-01-04) doesn't wait for them. |
+| 2026-12-22 | **The remaining batches are built before the release if they fit** (owner: "We might be able to fit in more than intended before releasing"). Six stacked PRs, each shippable without the ones after it: damage stats, loot and skills, activity counters, movement and distance, loot roll results, mail and durability. The release (about 2027-01-04) doesn't wait for them. **All six merged 2026-12-23 (PRs #45–#50).** |
+| 2026-12-23 | **The first release is 1.0.0, not 0.1.0** (owner), if the owner's `/probe` checks (from 2026-12-25) pass. If some fail and time gets short, it's released as 0.9.0, and 1.0.0 comes when they're fixed. |
 
 ## Open questions
 
@@ -66,8 +67,8 @@ ive rolled 77. The more metrics, the better."
 
 1. In game: the open checks in `docs/in-game-checks.md`, run with the kit's dev-only KitProbe
    addon (`/probe`). Answered 2026-12-19: 2 (jumps), 5 (hearthstone),
-   6 (damage meter, outdoors), 7 (position, outdoors), 8 (flights). Still open: 3 and 4 (message
-   formats, which block items looted and gold looted) and 9 (emotes).
+   6 (damage meter, outdoors), 7 (position, outdoors), 8 (flights). Still open: 3 and 4 (which
+   messages arrive; the stats that read them are built, check 96) and 9 (the emote menu, check 98).
 2. The rest of the catalogue, in the batches below, in this order (approved by the owner,
    2026-12-16). 🎮 = needs an in-game check before it's built.
 
@@ -163,7 +164,7 @@ check.
   moving (derived, no events). Time on flight paths is its own stat, in batch C (owner, 2026-12-21: time and distance on
   flight paths are wanted; Forever has no flying mounts). 🎮 whether the events fire on
   flight paths and transports (they must not count as moving).
-- Built (PR "Activity counters", `Activity.lua`; check 98): places visited (subzones), messages
+- Built (PR #47, `Activity.lua`; check 98): places visited (subzones), messages
   said/yelled (count only), spells cast, targets selected, emotes per emote, and own counts of quests
   abandoned and hearthstone uses next to the game's numbers. Items crafted: built with the
   loot and skills PR (#46). Not built: items used (the bag hook also fires for selling and misses the
@@ -345,19 +346,21 @@ A page in the window, like the summary page (its own entry at the bottom of the 
 - Ideas for later (not planned): a GitHub issue template "Stat request", and a line in
   `/countless help` pointing to the page.
 
-### Before the first release
+### Before the first release (1.0.0)
 
 The owner's must-haves, collected from the decisions above:
 
 - ~~Search box and "Hide stats with no value" (2026-12-17)~~: done (checks 39–43 OK).
 - ~~The Achievements > Statistics look (2026-12-16)~~: done, looks right in game.
 - Client-language notes in the README, CurseForge description and stat tooltips (2026-12-18):
-  merged (PR #21); one tooltip to check (64). The CurseForge description has them too
+  merged (PR #21), checked in game (64, 65). The CurseForge description has them too
   (written 2026-12-22).
 - Summary page step 1 (2026-12-18; step 2 is a later release): done, checked in game.
 - Jumps and `/roll` results (2026-12-21): both merged (PRs #28, #30); `/roll` checks 71–74 open.
 - All open checks in `docs/in-game-checks.md` answered.
-- Anything that polls (Circles run now, batch F later): measure the cost in game.
+- Anything that polls (Circles run and the distance stats): measure the cost in game (check 99).
+- The remaining batches (2026-12-22): merged 2026-12-23 (PRs #45–#50); checks 94–103 open. Nothing
+  in them has been tested in the game yet.
 - Other players' statistics, the game's statistics part (2026-12-21): merged (PR
   #31), needs checks 75–77. In game: the event fires with the target's GUID and
   `GetComparisonStatistic` returns the game's text (8 deaths, 6g 13s 78c on another player), with

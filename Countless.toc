@@ -2,7 +2,7 @@
 ## Title: Countless
 ## Notes: How many times did I...? Counts everything your characters do, from jumps to rolls of 1 and 100.
 ## Author: Anton Karlsson (Prixzy)
-## Version: 0.1.0
+## Version: 1.0.0
 ## IconTexture: Interface\AddOns\Countless\Media\icon
 ## SavedVariables: CountlessDB
 ## SavedVariablesPerCharacter: CountlessCharDB

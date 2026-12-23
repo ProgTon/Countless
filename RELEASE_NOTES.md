@@ -1,4 +1,4 @@
-# Countless 0.1.0
+# Countless 1.0.0
 
 How many times did I...? Countless counts everything your characters do. Full history: CHANGELOG.md
 
@@ -11,6 +11,14 @@ How many times did I...? Countless counts everything your characters do. Full hi
   instances and corpse runs, loot and need/greed rolls, mounts, groups, trades, whispers, time
   logged in and much more.
 - `/roll` results: your average, 1s, 77s and 100s, and how often each number came up.
+- Damage, healing, absorbs, interrupts and dispels from the game's damage meter, your biggest fight
+  and your damage by spell.
+- Distance on foot, mounted, swimming and on flight paths, an estimate of your steps, and time
+  moving and standing still.
+- Items looted by quality, fishing catches, skill-ups, items crafted, reputation and duels.
+- Loot rolls: need and greed, how many you won, and your average.
+- Emotes used, messages said and yelled, spells cast, targets selected and places visited.
+- Mails sent and to whom, gold and items mailed, durability lost and items broken.
 - Where your gold goes and comes from: repairs, vendors, training, the auction house, mail and
   trades.
 - Time per level, dead, AFK, resting, in instances, mounted and on flight paths.
