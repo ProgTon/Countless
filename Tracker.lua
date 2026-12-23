@@ -531,7 +531,7 @@ end
 
 -- data.quantity is how many were made; at least one.
 function handlers.TRADE_SKILL_ITEM_CRAFTED_RESULT(data)
-  local quantity = type(data) == "table" and data.quantity
+  local quantity = ns.IsReadable(data) and type(data) == "table" and data.quantity
   ns.Add("itemsCrafted", ns.IsReadable(quantity) and type(quantity) == "number" and quantity >= 1 and quantity or 1)
 end
 
@@ -726,6 +726,9 @@ end
 -- chain at a time; it ends on the first sample after the player stops. No tables per sample.
 local SAMPLE_EVERY = 0.25 -- seconds
 local moving, sampling
+-- After a loading screen in the middle of a move: true until a sample sees the player move, and the
+-- last position and time before that.
+local unsure, unsureX, unsureY, unsureTime
 
 -- How the player is travelling now, checked in this order.
 local function TravelWay()
@@ -757,7 +760,15 @@ local function SampleMovement()
   if ns.IsReadable(x) and ns.IsReadable(y) then
     local now = GetTime()
     ns.MovementSample(x, y, way, now)
-    ns.MovementWay(way, now)
+    if unsure and unsureX and (x ~= unsureX or y ~= unsureY) then
+      unsure = nil
+      ns.MovementWay(way, unsureTime)
+    end
+    if unsure then
+      unsureX, unsureY, unsureTime = x, y, now
+    else
+      ns.MovementWay(way, now)
+    end
     local facing = GetPlayerFacing()
     if ns.IsReadable(facing) and ns.IsReadable(mapID) then
       local inARow = ns.CircleSample(x, y, facing, mapID, now)
@@ -780,7 +791,7 @@ local function SampleMovement()
 end
 
 function handlers.PLAYER_STARTED_MOVING()
-  moving = true
+  moving, unsure = true, nil
   if ns.TimerRunning("timeOnFlights") then
     UpdateFlight() -- in case UnitOnTaxi was still true at the check after landing
   end
@@ -802,7 +813,7 @@ end
 -- A last sample, so that a short move counts too; then the times stop and the next move starts
 -- from where the player is then (a boat or an elevator may have carried a standing player).
 function handlers.PLAYER_STOPPED_MOVING()
-  moving = nil
+  moving, unsure = nil, nil
   local now = GetTime()
   local way = TravelWay()
   if way ~= "flight" then
@@ -816,7 +827,10 @@ function handlers.PLAYER_STOPPED_MOVING()
 end
 
 -- A loading screen: the times stop, and the position before it isn't the start of the next move.
+-- Whether the player still moves after it isn't known (the stop event may never come): the times
+-- start again only once a sample sees another position.
 function handlers.PLAYER_LEAVING_WORLD()
+  unsure, unsureX = moving, nil
   ns.MovementStop(GetTime())
   ns.MovementForget()
 end
