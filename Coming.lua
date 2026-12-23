@@ -40,6 +40,7 @@ ns.COMING = {
   {
     title = "Planned",
     items = {
+      "T-bags",
       "Distance on foot, mounted, swimming and on flight paths",
     },
   },
