@@ -99,6 +99,9 @@ end
 function ns.MoneyChanged(diff, now)
   if diff < 0 then
     local spent = -diff
+    if ns.MailMoneyLoss and ns.MailMoneyLoss(spent, now) then
+      return -- postage and gold of a mail just sent: counted there
+    end
     if repairUntil and now <= repairUntil and (not repairCost or repairCost == spent) then
       repairUntil, repairCost = nil, nil
       ns.Add("goldOnRepairs", spent)

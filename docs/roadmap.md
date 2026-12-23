@@ -124,8 +124,13 @@ Start/stop timers and money diffs around rare events.
   vendors, on training and at the auction house, gold from auction sales and from mail, gold
   given and received in trades. Not built: gold on flights (the game counts "Gold spent on
   travel"), from quests (the game counts it), average gold per day (derived).
-- Deaths: times durability was lost.
-- Postage (owner, 2026-12-18; the game only keeps "Gold spent on postage"): mails sent, per
+- Deaths: durability points lost and items broken (**built, PR #50, `Durability.lua`; check 103**).
+  `UPDATE_INVENTORY_DURABILITY` schedules one look a second later; an item counts only while the
+  same item is in the slot, repairs and swaps only remember.
+- Postage (**built, PR #50, `Mail.lua`; check 102.** `MAIL_SEND_SUCCESS` was never seen firing, so a
+  mail counts once on the success event or on the loss of postage + gold, whichever comes first;
+  that loss is the mail's, never "Gold spent at vendors"; postage paid stays the game's statistic)
+  (owner, 2026-12-18; the game only keeps "Gold spent on postage"): mails sent, per
   recipient as "Character A > Character B" (own characters marked), gold sent, COD mails, items
   attached, postage paid. `hooksecurefunc("SendMail")` (🆕) remembers the recipient and
   `GetSendMailMoney`/`GetSendMailCOD`/`GetSendMailPrice` before sending; counted on

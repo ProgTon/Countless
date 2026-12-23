@@ -148,6 +148,8 @@ ns.METRICS = {
   M("deathLog", "Deaths", "Deaths", "Last deaths", "sum"),
   M("spiritReleases", "Deaths", "Coming back", "Spirit releases", "sum"),
   M("resurrectOffers", "Deaths", "Coming back", "Resurrections offered", "sum"),
+  M("durabilityLost", "Deaths", "Coming back", "Durability points lost", "sum"),
+  M("itemsBroken", "Deaths", "Coming back", "Items broken", "sum"),
 
   M("questsAccepted", "Quests", "Quests", "Quests accepted", "sum"),
   M("questsCompleted", "Quests", "Quests", "Quests completed", "sum", nil, 98),
@@ -181,6 +183,11 @@ ns.METRICS = {
   M("whispersReceived", "Social", "Chat", "Whispers received", "sum"),
   M("whispersSent", "Social", "Chat", "Whispers sent", "sum"),
   M("guildMessagesSent", "Social", "Chat", "Guild messages sent", "sum"),
+  M("mailsSent", "Social", "Mail", "Mails sent", "sum"),
+  M("mailRecipients", "Social", "Mail", "Mails sent to", "keyed"),
+  M("goldMailed", "Social", "Mail", "Gold mailed", "sum", "money"),
+  M("codMails", "Social", "Mail", "Cash on delivery mails sent", "sum"),
+  M("mailItems", "Social", "Mail", "Items mailed", "sum"),
   M("trades", "Social", "Trading", "Trade windows opened", "sum"),
   M("tradesCompleted", "Social", "Trading", "Trades completed", "sum"),
   M("tradesCancelled", "Social", "Trading", "Trades cancelled", "sum"),
@@ -312,6 +319,18 @@ ns.METRIC_BY_ID.repLost.details = function(_, charKey)
   return ns.BreakdownRows(charKey, "repLostBy")
 end
 ns.METRIC_BY_ID.duels.note = "Only duels you were in."
+-- Mail and durability (Mail.lua, Durability.lua).
+ns.METRIC_BY_ID.mailRecipients.nameFormat = function(key)
+  return ns.MailRecipientName(key)
+end
+ns.METRIC_BY_ID.mailRecipients.note = "Who you mailed, from this character: at most 200 different pairs. Names stay "
+  .. "in your own SavedVariables."
+ns.METRIC_BY_ID.mailsSent.note = "Counted when the game confirms the mail or the postage leaves your purse."
+ns.METRIC_BY_ID.goldMailed.note = "Gold attached to mails. Cash on delivery isn't gold you sent; postage is in the "
+  .. "game's own gold statistic."
+ns.METRIC_BY_ID.durabilityLost.note = "Points your equipped items lost, from deaths and from fighting. Repairs and "
+  .. "changing gear don't count."
+ns.METRIC_BY_ID.itemsBroken.note = "Each time an equipped item reached 0 durability."
 -- Activity counters (Activity.lua, Tracker.lua).
 ns.METRIC_BY_ID.emotes.nameFormat = function(key)
   return ns.EmoteName(key)

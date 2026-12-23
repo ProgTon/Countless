@@ -28,6 +28,8 @@ Timers.lua
 Damage.lua
 Activity.lua
 Movement.lua
+Mail.lua
+Durability.lua
 Coming.lua
 Tracker.lua
 Window.lua

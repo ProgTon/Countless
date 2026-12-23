@@ -27,6 +27,19 @@ local died -- true from PLAYER_DEAD until the character is alive again (this log
 -- death when a dead character logs in. Any other PLAYER_DEAD is a new death.
 local deathResent
 
+-- Durability: one look a second after the last change (also at login and when gear changes, in case
+-- the event doesn't fire then).
+local durabilityWait
+local function DurabilityLater()
+  if not durabilityWait then
+    durabilityWait = true
+    C_Timer.After(1, function()
+      durabilityWait = false
+      ns.DurabilityLook()
+    end)
+  end
+end
+
 local function TrackMoney()
   local money = GetMoney()
   if not ns.IsReadable(money) then
@@ -317,6 +330,8 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
   -- Money and XP start from nothing at login and /reload (fresh Lua state); after other
   -- loading screens this catches up on anything PLAYER_MONEY didn't report, with no cause.
   ns.ClearMoneyContexts()
+  ns.ClearMails()
+  DurabilityLater()
   TrackMoney()
   if not lastXP then
     ResetXP()
@@ -486,6 +501,7 @@ end
 -- Fires once per equipment slot that changed.
 function handlers.PLAYER_EQUIPMENT_CHANGED()
   ns.Add("gearChanges")
+  DurabilityLater()
 end
 
 function handlers.LEARNED_SPELL_IN_SKILL_LINE()
@@ -939,6 +955,30 @@ if C_ChatInfo and C_ChatInfo.PerformEmote then
   hooksecurefunc(C_ChatInfo, "PerformEmote", function(token, _, suppressMoveError)
     ns.CountEmote(token, suppressMoveError)
   end)
+end
+
+-- Mails sent: the hook remembers the recipient and the form; the success event (never seen firing) or the
+-- loss of money (Money.lua) counts it once.
+if SendMail then
+  hooksecurefunc("SendMail", function(recipient)
+    ns.OnSendMail(recipient, GetTime())
+  end)
+end
+function handlers.MAIL_SHOW()
+  ns.ForgetMailForm()
+end
+function handlers.MAIL_SEND_INFO_UPDATE()
+  ns.RememberMailForm()
+end
+function handlers.MAIL_SEND_SUCCESS()
+  ns.OnMailSent(GetTime())
+end
+function handlers.MAIL_FAILED()
+  ns.OnMailFailed(GetTime())
+end
+
+function handlers.UPDATE_INVENTORY_DURABILITY()
+  DurabilityLater()
 end
 
 -- Quests abandoned: counted here as well as by the game's statistic.
