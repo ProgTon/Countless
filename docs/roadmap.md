@@ -156,6 +156,14 @@ check.
   fish/herbs/ore gathered. Hearthstone uses need no check any more (spell 8690, check 5,
   2026-12-19). Quests abandoned and hearthstone uses already show the game's lifetime number;
   Countless's own count goes in the tooltip.
+- 🎮 **T-bags** (owner, 2026-12-23): sitting and standing rapidly, anywhere; no corpse or
+  target needed. Hook `SitStandOrDescendStart` (the sit key, same hook as times sat down), not
+  while swimming, mounted or on a flight path. Two presses (down and up) = one t-bag, and every
+  one counts: 10 quick ones = 10. Presses belong together when each is within 2 seconds of the
+  last. Counting starts at the second t-bag in a row (four presses) and then includes the
+  first, so sitting down once and getting up isn't one. Rows: t-bags, most t-bags in a row.
+  Runs only on a key press, so it costs nothing otherwise. The hook can't see `/sit`. To check
+  in game: the hook fires for every quick press, and whether 2 seconds is the right limit.
 - 🎮 Boat, zeppelin and tram trips (owner, 2026-12-18), one row each, plus the routes taken
   most. Between continents: a loading screen (`PLAYER_ENTERING_WORLD`, neither flag) that starts
   in a known dock or zeppelin tower subzone (`GetSubZoneText`, e.g. Menethil Harbor, Grom'gol)
