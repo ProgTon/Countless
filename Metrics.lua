@@ -212,6 +212,14 @@ ns.METRICS = {
   M("rolled77", "Rolls", "Rolls (1-100)", "77s rolled", "sum"),
   M("rollResults", "Rolls", "Rolls (1-100)", "Different numbers rolled", "sum"),
   M("rollRanges", "Rolls", "Other ranges", "Other ranges used", "sum"),
+  -- Group loot, from the game's loot history (LootRolls.lua); worked out when shown (compute).
+  M("lootRollNeed", "Rolls", "Loot rolls", "Need rolls", "sum"),
+  M("lootRollNeedWon", "Rolls", "Loot rolls", "Need rolls won", "sum"),
+  M("lootRollGreed", "Rolls", "Loot rolls", "Greed rolls", "sum"),
+  M("lootRollGreedWon", "Rolls", "Loot rolls", "Greed rolls won", "sum"),
+  M("lootRoll1", "Rolls", "Loot rolls", "Loot rolls of 1", "sum"),
+  M("lootRoll100", "Rolls", "Loot rolls", "Loot rolls of 100", "sum"),
+  M("lootRollAverage", "Rolls", "Loot rolls", "Average loot roll", "average", "decimal"),
   M("rollsAll", "Rolls", "All rolls", "All rolls", "sum"),
 }
 
@@ -365,12 +373,14 @@ local ROLL_COMPUTE = {
   rollRanges = function(rolls)
     return rolls and #ns.OtherRanges(rolls)
   end,
-  rollsAll = function(rolls)
-    if not rolls then
+  -- /roll and loot rolls together (the second argument is the character key, as for every compute).
+  rollsAll = function(rolls, charKey)
+    local loot = ns.LootRollTotals(ns.GetLootRolls(charKey))
+    if not rolls and loot == 0 then
       return nil
     end
-    local n = 0
-    for _, range in pairs(rolls) do
+    local n = loot
+    for _, range in pairs(rolls or {}) do
       n = n + range.n
     end
     return n
@@ -380,6 +390,60 @@ for id, compute in pairs(ROLL_COMPUTE) do
   ns.METRIC_BY_ID[id].compute = compute
 end
 ns.METRIC_BY_ID.rollAverage.noZero = true
+ns.METRIC_BY_ID.rollsAll.note = "Your /roll results and the loot rolls (need, greed and transmog) added up."
+
+-- Loot rolls (LootRolls.lua): what you rolled on group loot, from the game's loot history, once a
+-- drop is finished. Passes are never counted here (they're under Loot).
+local function LootCompute(read)
+  return function(_, charKey)
+    local rolls = ns.GetLootRolls(charKey)
+    local value = read(rolls)
+    return value
+  end
+end
+local LOOT_COMPUTE = {
+  lootRollNeed = LootCompute(function(rolls)
+    local rolled = ns.LootRollTotals(rolls, "need")
+    return rolled > 0 and rolled or nil
+  end),
+  lootRollNeedWon = LootCompute(function(rolls)
+    local rolled, won = ns.LootRollTotals(rolls, "need")
+    return rolled > 0 and won or nil
+  end),
+  lootRollGreed = LootCompute(function(rolls)
+    local rolled = ns.LootRollTotals(rolls, "greed")
+    return rolled > 0 and rolled or nil
+  end),
+  lootRollGreedWon = LootCompute(function(rolls)
+    local rolled, won = ns.LootRollTotals(rolls, "greed")
+    return rolled > 0 and won or nil
+  end),
+  lootRoll1 = LootCompute(function(rolls)
+    return ns.LootRollTotals(rolls) > 0 and ns.LootRollsOf(rolls, 1) or nil
+  end),
+  lootRoll100 = LootCompute(function(rolls)
+    return ns.LootRollTotals(rolls) > 0 and ns.LootRollsOf(rolls, 100) or nil
+  end),
+  lootRollAverage = LootCompute(function(rolls)
+    return ns.LootRollAverage(rolls)
+  end),
+}
+for id, compute in pairs(LOOT_COMPUTE) do
+  ns.METRIC_BY_ID[id].compute = compute
+end
+ns.METRIC_BY_ID.lootRollAverage.noZero = true
+-- Need and Greed open to groups of ten: "Rolled 1-10: won 1 of 4".
+ns.METRIC_BY_ID.lootRollNeed.details = function(_, charKey)
+  return ns.LootRollRows(ns.GetLootRolls(charKey), "need")
+end
+ns.METRIC_BY_ID.lootRollGreed.details = function(_, charKey)
+  return ns.LootRollRows(ns.GetLootRolls(charKey), "greed")
+end
+for _, id in ipairs({ "lootRollNeed", "lootRollNeedWon", "lootRollGreed", "lootRollGreedWon", "lootRoll1",
+  "lootRoll100", "lootRollAverage" }) do
+  ns.METRIC_BY_ID[id].note = "Group loot rolls, counted when the roll is over. Need includes main and off spec; "
+    .. "transmog counts in the 1s, 100s and the average only. Passes are under Loot."
+end
 
 local function Average(sum, n)
   return string.format("%.1f", sum / n)

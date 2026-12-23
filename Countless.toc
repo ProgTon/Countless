@@ -20,6 +20,7 @@ Core.lua
 Circles.lua
 Patterns.lua
 Rolls.lua
+LootRolls.lua
 Messages.lua
 Deaths.lua
 Money.lua

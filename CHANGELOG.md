@@ -6,6 +6,9 @@ All notable changes to **Countless** are documented in this file.
 
 ### Added
 
+- Loot rolls (Rolls): need and greed rolls and how many you won, your 1s and 100s and the
+  average loot roll; Need and Greed open to groups of ten. Counted once when the roll is over;
+  passes stay under Loot. Loot rolls are included in All rolls.
 - Movement: distance travelled (Travel): on foot, mounted, swimming, in vehicles and on flight
   paths, the total and estimated steps; time on foot, riding and swimming, and time standing
   still (Time). Worked out from where you are a few times a second while you move; not counted
@@ -63,7 +66,7 @@ All notable changes to **Countless** are documented in this file.
 - Rolls: a new category for your `/roll` results. Rolls of 1-100: how many, the average, 1s,
   100s and 77s, and how often each number came up (click "Different numbers rolled"). Other
   ranges (`/roll 1000`, `/roll 5-5`, ...) get a row each with their average, highest and lowest.
-  Works in every client language. Only your own rolls; loot rolls come later.
+  Works in every client language. Only your own rolls.
 - Jumps: counts every jump from the ground (Travel → Movement). Presses in the air, in water,
   on a flight path and in a vehicle don't count.
 - Circles run: counts how many times you run in a circle, and the most circles in a row

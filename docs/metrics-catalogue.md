@@ -204,7 +204,7 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 
 | Metric | How | API | Cost | Notes |
 |---|---|---|---|---|
-| ★ `/roll` results: every number per range, 1s and 100s, loot rolls (roadmap, 2026-12-17) | `CHAT_MSG_SYSTEM`, own name, `RANDOM_ROLL_RESULT` pattern | ✅ 🎮 | Moderate | Manual rolls built (`Rolls.lua`, Rolls category); secret messages skipped. Checks 71–74. Loot roll numbers and wins: later. Only your own rolls. |
+| ★ `/roll` results: every number per range, 1s and 100s, loot rolls (roadmap, 2026-12-17) | `CHAT_MSG_SYSTEM`; loot rolls: `LOOT_HISTORY_UPDATE_DROP`, `C_LootHistory.GetSortedInfoForDrop`, own name, `RANDOM_ROLL_RESULT` pattern | ✅ 🎮 | Moderate | Manual rolls built (`Rolls.lua`, Rolls category); secret messages skipped. Checks 71–74. Loot roll numbers and wins built (`LootRolls.lua`, check 101): need, greed (transmog counts in 1s, 100s and the average only), counted once when the drop is over. Only your own rolls. |
 | ★ Emotes used (per emote) | `CHAT_MSG_TEXT_EMOTE` from the player, or hook `C_ChatInfo.PerformEmote` | ✅ | Rare | Built from the hook (fires for `/dance` and `/hug`, check 9). `READ` with `suppressMoveError` is the game's own animation when the map opens: skipped. At most 300 different. |
 | Messages said / yelled | `CHAT_MSG_SAY`, `_YELL` (own) | ✅ | Moderate | Built. Count only; never store message text. Arg 12 (GUID) must be the player's and readable. |
 | Whispers received | `CHAT_MSG_WHISPER`, `CHAT_MSG_BN_WHISPER` | ✅ | Rare | |
