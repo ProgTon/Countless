@@ -76,6 +76,18 @@ local function Purge(now)
   end
 end
 
+-- Mails whose confirm dialog must be gone, because the player sends another mail or opened another
+-- window: a purchase of the same amount isn't their postage. One asked about just now stays (the event
+-- can belong to the mail being sent, not to the one it was noted on).
+function ns.DropUnconfirmedMails(now)
+  for i = #pending, 1, -1 do
+    local mail = pending[i]
+    if mail.askedAt and mail.askedAt < now and not mail.counted then
+      table.remove(pending, i)
+    end
+  end
+end
+
 local function Count(mail)
   if mail.counted then
     return
@@ -116,6 +128,7 @@ function ns.OnMailConfirm(now)
   Purge(now)
   local newest = pending[#pending]
   if newest and not newest.counted then
+    newest.askedAt = now
     newest.untilTime = now + ns.MAIL.CONFIRM_FOR
   end
   if not (newest and newest.sentAt == now) then
@@ -139,19 +152,23 @@ function ns.OnSendMail(recipient, now)
   else
     recipient = nil
   end
+  if form.price + form.money > 0 then -- an emptied form may be the confirmed mail itself going out
+    ns.DropUnconfirmedMails(now)
+  end
   if #pending >= ns.MAIL.MAX_PENDING then
     table.remove(pending, 1)
   end
-  local wait = confirmAt == now and ns.MAIL.CONFIRM_FOR or ns.MAIL.MAIL_FOR
+  local asked = confirmAt == now
   confirmAt = nil
   pending[#pending + 1] = {
     sentAt = now,
+    askedAt = asked and now or nil, -- when the game asked to confirm it
     recipient = recipient,
     money = form.money,
     cod = form.cod,
     expected = form.price + form.money, -- what leaves the purse: postage, and the gold if not COD
     items = form.items,
-    untilTime = now + wait,
+    untilTime = now + (asked and ns.MAIL.CONFIRM_FOR or ns.MAIL.MAIL_FOR),
   }
 end
 
@@ -179,10 +196,10 @@ function ns.OnMailSent(now)
   end
 end
 
--- MAIL_FAILED: the oldest mail that wasn't counted didn't go.
+-- MAIL_FAILED: the newest mail that wasn't counted didn't go. An older one can still be there after its
+-- confirm dialog was cancelled.
 function ns.OnMailFailed(now)
   Purge(now)
-  -- The newest: an older one can still be there after its confirm dialog was cancelled.
   for i = #pending, 1, -1 do
     if not pending[i].counted then
       table.remove(pending, i)

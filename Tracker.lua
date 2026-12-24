@@ -508,10 +508,8 @@ function handlers.PLAYER_DEAD()
   ns.RecordDeath(time(), level, zone, subzone, IsInInstance())
 end
 
--- Fires when the spirit is released, and when a resurrection is taken before releasing (then
--- the character isn't a ghost). Also at other times, so only after a death seen this login.
--- Whether the unit functions already give the new answer when these events fire isn't known on
--- Forever, so both look again a second later: a stale answer would leave Time dead running.
+-- Whether the unit functions already give the new answer when PLAYER_ALIVE and PLAYER_UNGHOST fire
+-- isn't known on Forever, so both look again a second later: a stale answer would leave Time dead running.
 local function AliveLater(released)
   C_Timer.After(1, function()
     if released and UnitIsGhost("player") then
@@ -522,6 +520,8 @@ local function AliveLater(released)
   end)
 end
 
+-- Fires when the spirit is released, and when a resurrection is taken before releasing (then
+-- the character isn't a ghost). Also at other times, so only after a death seen this login.
 function handlers.PLAYER_ALIVE()
   local unsureRelease = false
   if died then
@@ -643,7 +643,11 @@ end
 -- only sets a flag, so that's harmless.
 local function MoneyWindow(context, isOpen)
   return function()
-    ns.MoneyContext(context, isOpen, GetTime())
+    local now = GetTime()
+    if isOpen then
+      ns.DropUnconfirmedMails(now) -- the mailbox is closed, and its confirm dialog with it
+    end
+    ns.MoneyContext(context, isOpen, now)
   end
 end
 handlers.MERCHANT_SHOW = MoneyWindow("merchant", true)
@@ -687,8 +691,18 @@ handlers.TRADE_MONEY_CHANGED = ReadTradeMoney
 
 function handlers.TRADE_ACCEPT_UPDATE(player, target)
   ReadTradeMoney()
-  if trade and (player == 1 or player == true or target == 1 or target == true) then
-    trade.agreed = { give = trade.give or 0, get = trade.get or 0 }
+  if not trade then
+    return
+  end
+  if player == 1 or player == true or target == 1 or target == true then
+    local give, get = trade.give or 0, trade.get or 0
+    -- Empty while an acceptance still stands: the trade went through, nobody took the money back.
+    if not (trade.accepted and give == 0 and get == 0) then
+      trade.agreed = { give = give, get = get }
+    end
+    trade.accepted = true
+  else
+    trade.accepted = nil
   end
 end
 
