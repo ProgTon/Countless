@@ -94,7 +94,7 @@ a "Built" note is only there where it adds something.
 | Gold spent on flights | money diff after `TakeTaxiNode` | 🆕 | Rare | Not built: the game's "Gold spent on travel" (1146) covers it. |
 | Gold from quests | money diff on `QUEST_TURNED_IN` | ✅ | Rare | Not built: the game's statistic (326) covers it. |
 | Gold from auction sales / from mail | a gain after `TakeInboxMoney` / `AutoLootMailItem` on a mail whose `GetInboxInvoiceInfo` is `"seller"` / any other mail; each gain is matched to the mail's amount (`GetInboxHeaderInfo`), never to an open mailbox (`MAIL_CLOSED` was never seen firing) | 🆕 | Rare | Built (C2). 🎮 the invoice's return values on Forever. A quest reward (`QUEST_TURNED_IN` money) is never mail. |
-| Gold given / received in trades | `GetPlayerTradeMoney()` / `GetTargetTradeMoney()` read on `TRADE_MONEY_CHANGED` and `TRADE_ACCEPT_UPDATE` , added when the trade completes: what both last accepted | 🆕 | Rare | Built (C2). Never from the money difference. |
+| Gold given / received in trades | `GetPlayerTradeMoney()` / `GetTargetTradeMoney()` read on `TRADE_MONEY_CHANGED` and `TRADE_ACCEPT_UPDATE` , added when the trade completes: what was there when either side last accepted | 🆕 | Rare | Built (C2). Never from the money difference. |
 | Average gold per day | derived | | | Not built. |
 
 ### Loot and items
@@ -102,7 +102,7 @@ a "Built" note is only there where it adds something.
 | Metric | How | API | Cost | Notes |
 |---|---|---|---|---|
 | ★ Items looted (by quality) | `CHAT_MSG_LOOT` (own loot), item link → quality | ✅ | Frequent | Built: `LOOT_ITEM_SELF_MULTIPLE` before `LOOT_ITEM_SELF`, the count is added, quality from `C_Item.GetItemQualityByID` (`unknown` if nil). Items pushed into the bags aren't looted. |
-| Loot windows opened | `LOOT_OPENED` | ✅ | Moderate | |
+| Loot windows opened | `LOOT_READY` or `LOOT_OPENED`, once until `LOOT_CLOSED` | ✅ 🎮 | Moderate | With auto loot `LOOT_OPENED` may not fire (check 104). |
 | Need / greed / pass rolls | `START_LOOT_ROLL`, hook `RollOnLoot` | ✅ / 🆕 | Rare | |
 | Items destroyed | `hooksecurefunc("DeleteCursorItem")` | ✅ | Rare | `DELETE_ITEM_CONFIRM` only opens the dialog (it can be cancelled), so the delete itself is counted; the hook runs only on a confirmed destroy (check 61 OK, 2026-12-19). Built in PR #15 (owner, 2026-12-19). |
 | Items used | hook `C_Container.UseContainerItem` | ✅ | Moderate | Not built: the hook also fires for selling and misses the action bar. |
@@ -191,7 +191,7 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 |---|---|---|---|---|
 | ★ Skill-ups | `CHAT_MSG_SKILL` | ✅ | Moderate | Built (`SKILL_RANK_UP`, weapon skills too, opens by skill). Message can be secret: skipped (a few may be missed). |
 | Items crafted | `TRADE_SKILL_ITEM_CRAFTED_RESULT` (✅, 4 seen) | ✅ | Rare | Built: `data.quantity`, at least 1; not the chat message (4,402 in the probe, other players' too). |
-| Fish caught, herbs, ore | `CHAT_MSG_LOOT` while gathering | ✅ 🎮 | Frequent | Fishing catches built (`LOOT_OPENED` + `IsFishingLoot`). Herbs and ore not built: needs a way to tell gathering loot from other loot. |
+| Fish caught, herbs, ore | `CHAT_MSG_LOOT` while gathering | ✅ 🎮 | Frequent | Fishing catches built (`LOOT_READY` or `LOOT_OPENED` + `IsFishingLoot`). Herbs and ore not built: needs a way to tell gathering loot from other loot. |
 
 ### Dungeons and raids
 

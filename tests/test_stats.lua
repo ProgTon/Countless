@@ -9,6 +9,7 @@ local ns = wow.loadAddon("Countless")
 wow.fire("ADDON_LOADED", "Countless")
 wow.fire("PLAYER_LOGIN")
 wow.fire("PLAYER_ENTERING_WORLD", true, false)
+C_Timer.RunPending() -- a second later: the login zone is read
 
 local KEY = "Player-1-0000000A" -- the GUID in tests/support/game.lua
 local function stat(id)
@@ -673,6 +674,70 @@ t.test("a character's existing stats survive a new login", function()
   local logins = stat("logins")
   ns.InitCharacter()
   t.eq(stat("logins"), logins, "kept")
+end)
+
+t.test("a stale zone text right after login isn't a visit or a zone change", function()
+  local zones, changes = stat("zones"), stat("zoneChanges")
+  C_Timer.pending = {}
+  local fresh = dofile("../wow-addon-kit/testing/wowstub.lua") -- a new login has fresh Lua state
+  local again = fresh.loadAddon("Countless")
+  fresh.fire("PLAYER_LOGIN")
+  game.zone, game.inInstance = "Dun Morogh", false
+  fresh.fire("PLAYER_ENTERING_WORLD", true, false)
+  fresh.fire("ZONE_CHANGED_NEW_AREA")
+  local dun, iron = zones["Dun Morogh"], zones["Ironforge"] or 0
+  game.zone = "Ironforge" -- the real one, a moment later
+  C_Timer.RunPending()
+  t.eq(again.char.stats.zones["Dun Morogh"], dun, "never there")
+  t.eq(zones["Ironforge"], iron + 1, "the login zone, new: one visit")
+  t.eq(stat("zoneChanges"), changes, "no change of zone")
+end)
+
+t.test("an event the game no longer has doesn't stop the others", function()
+  C_Timer.pending = {}
+  local fresh = dofile("../wow-addon-kit/testing/wowstub.lua")
+  local create = CreateFrame
+  function CreateFrame(...)
+    local f = create(...)
+    local register = f.RegisterEvent
+    rawset(f, "RegisterEvent", function(self, event)
+      if event == "BARBER_SHOP_OPEN" then
+        error("unknown event")
+      end
+      register(self, event)
+    end)
+    return f
+  end
+  fresh.loadAddon("Countless")
+  CreateFrame = create
+  fresh.fire("PLAYER_LOGIN")
+  local before = stat("readyChecks")
+  fresh.fire("READY_CHECK")
+  t.eq(stat("readyChecks"), before + 1, "still counted")
+end)
+
+t.test("a spirit release counts when the game says ghost a moment later", function()
+  local before = stat("spiritReleases") or 0
+  game.dead, game.ghost = true, false
+  wow.fire("PLAYER_DEAD")
+  wow.fire("PLAYER_ALIVE")
+  game.ghost = true
+  C_Timer.RunPending()
+  t.eq(stat("spiritReleases"), before + 1, "released")
+  game.dead, game.ghost = false, false
+  wow.fire("PLAYER_UNGHOST")
+end)
+
+t.test("a loot roll cancelled at the bind dialog counts only the final choice", function()
+  local need, greed = stat("rollsNeed") or 0, stat("rollsGreed") or 0
+  wow.callHooks("RollOnLoot", 901, 1)
+  wow.callHooks("RollOnLoot", 901, 2)
+  t.eq(stat("rollsNeed") or 0, need, "need taken back")
+  t.eq(stat("rollsGreed"), greed + 1, "greed")
+  wow.fire("START_LOOT_ROLL", 901, 60000, 1) -- the ID used again for another item
+  wow.callHooks("RollOnLoot", 901, 1)
+  t.eq(stat("rollsNeed"), need + 1, "a new roll")
+  t.eq(stat("rollsGreed"), greed + 1, "the old one stays")
 end)
 
 t.done()

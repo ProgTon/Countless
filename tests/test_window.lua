@@ -25,6 +25,7 @@ local ns = wow.loadAddon("Countless")
 wow.fire("ADDON_LOADED", "Countless")
 wow.fire("PLAYER_LOGIN")
 wow.fire("PLAYER_ENTERING_WORLD", true, false)
+C_Timer.RunPending() -- a second later: the login zone is read
 
 local KEY = "Player-1-0000000A" -- the GUID in tests/support/game.lua
 

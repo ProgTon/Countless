@@ -109,6 +109,27 @@ local function AddSpellDamage(key, amount)
   spells[key] = (spells[key] or 0) + amount
 end
 
+-- A spell list added up: { ["spell ID"] = amount } and the total overkill. Each is nil if any part
+-- of it is hidden.
+local function SumSpells(spellList)
+  local totals, overkill = {}, 0
+  for _, spell in ipairs(spellList) do
+    local id, total, over = spell.spellID, spell.totalAmount, spell.overkillAmount
+    if totals and ns.IsReadable(id) and ns.IsReadable(total) and type(id) == "number" and type(total) == "number" then
+      local key = tostring(id)
+      totals[key] = (totals[key] or 0) + total
+    else
+      totals = nil
+    end
+    if overkill and ns.IsReadable(over) and type(over) == "number" then
+      overkill = overkill + over
+    else
+      overkill = nil
+    end
+  end
+  return totals, overkill
+end
+
 -- Reads one session into `counted` (what was counted for it) and, unless `baseline`, adds the
 -- growth to the character's stats. Returns true if everything could be read; what couldn't
 -- (secret values) is picked up the next time.
@@ -137,38 +158,31 @@ local function ReadSession(sessionID, counted, baseline)
       complete = false
     end
   end
-  -- Per spell and overkill, from the damage done.
+  -- Per spell and overkill, from the damage done. The list can hold the same spell more than once
+  -- (yours and your pet's, told apart by creatureName), so it's added up per spell before it's
+  -- compared with what was counted. With anything hidden the whole list waits for the next read: a
+  -- partial sum would look like a reset.
   local spellList = OwnSpells(sessionID, TypeNumber(TYPES[1]))
   if spellList then
-    counted.spells = counted.spells or {}
-    local overkill, overkillReadable = 0, true
-    for _, spell in ipairs(spellList) do
-      local id, total, over = spell.spellID, spell.totalAmount, spell.overkillAmount
-      if ns.IsReadable(id) and ns.IsReadable(total) and type(id) == "number" and type(total) == "number" then
-        local key = tostring(id)
-        local before = counted.spells[key] or 0
+    local totals, overkill = SumSpells(spellList)
+    if totals then
+      counted.spells = counted.spells or {}
+      for key, total in pairs(totals) do
+        local added = Growth(counted.spells[key] or 0, total)
         counted.spells[key] = total
-        local added = Growth(before, total)
         if not baseline and added > 0 then
           AddSpellDamage(key, added)
         end
-      else
-        complete = false
-      end
-      if ns.IsReadable(over) and type(over) == "number" then
-        overkill = overkill + over
-      else
-        overkillReadable = false
       end
     end
-    if overkillReadable then
-      local before = counted.overkill or 0
+    if overkill then
+      local added = Growth(counted.overkill or 0, overkill)
       counted.overkill = overkill
-      local added = Growth(before, overkill)
       if not baseline and added > 0 then
         ns.Add("overkill", added)
       end
-    else
+    end
+    if not (totals and overkill) then
       complete = false
     end
   elseif not noDamage then

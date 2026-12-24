@@ -316,4 +316,35 @@ t.test("DAMAGE_METER_COMBAT_SESSION_UPDATED is never registered", function()
   t.eq(f:find("function handlers.DAMAGE_METER_COMBAT_SESSION_UPDATED", 1, true), nil, "no handler")
 end)
 
+t.test("the same spell twice in the list (yours and your pet's) is added up, and counts once per read", function()
+  wow.fire("DAMAGE_METER_RESET")
+  local spells, over = stat("spellDamage")["6603"] or 0, stat("overkill")
+  sessions = { [1] = { [0] = 140, spells = { { 6603, 100, 2 }, { 6603, 40, 1 } } } }
+  fightEnds() -- reads twice
+  fightEnds()
+  t.eq(stat("spellDamage")["6603"], spells + 140, "both entries, once")
+  t.eq(stat("overkill"), over + 3, "overkill")
+  sessions[1].spells = { { 6603, 100, 2 }, { 6603, 70, 1 } }
+  fightEnds()
+  t.eq(stat("spellDamage")["6603"], spells + 170, "only the pet's new 30")
+end)
+t.test("a spell list with one hidden entry waits for the next read", function()
+  local before = stat("spellDamage")["6603"]
+  sessions[1].spells = { { 6603, 100, 2 }, { 6603, SECRET, 1 } }
+  fightEnds()
+  t.eq(stat("spellDamage")["6603"], before, "nothing yet, and not taken for a reset")
+  sessions[1].spells = { { 6603, 100, 2 }, { 6603, 90, 1 } }
+  fightEnds()
+  t.eq(stat("spellDamage")["6603"], before + 20, "the growth once readable")
+end)
+t.test("overkill with one hidden entry waits for the next read too", function()
+  local before = stat("overkill")
+  sessions[1].spells = { { 6603, 100, SECRET }, { 6603, 90, 1 } }
+  fightEnds()
+  t.eq(stat("overkill"), before, "nothing yet, and not taken for a reset")
+  sessions[1].spells = { { 6603, 100, 2 }, { 6603, 90, 5 } }
+  fightEnds()
+  t.eq(stat("overkill"), before + 4, "the growth once readable")
+end)
+
 t.done()

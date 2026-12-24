@@ -7,6 +7,18 @@ and its number, newest merge first.
 
 ## [Unreleased]
 
+## [2026-12-24 #56]
+
+### Fixed
+
+- Counts that could go wrong, found in a review of the riskiest stats: a spell the game's damage
+  meter lists twice (yours and your pet's) no longer counts again at every fight; loot windows and
+  fishing catches count with auto loot too; a mail to a stranger counts however long you take to
+  confirm it, and one that failed no longer takes the place of the next; gold in trades isn't lost
+  when the trade completes on the last click; a need or greed roll you cancelled and chose again
+  counts once; the zone you log in to is no longer mixed up with another one; flight time and time
+  dead stop when they should.
+
 ## [2026-12-23 #55]
 
 ### Added
