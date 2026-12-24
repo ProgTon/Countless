@@ -13,6 +13,8 @@ and its number, newest merge first. Pull requests that changed nothing for playe
   and fishing catches. Hearthstone bound is under Travel, durability and broken items under
   Character, and gold mailed under Wealth. Rolls comes right after Loot, and Loot starts with the
   items you looted. Your saved counts and Summary picks aren't affected.
+- The Coming next page lists two new planned stats: your most flown routes and most visited flight
+  masters.
 
 ### Fixed
 

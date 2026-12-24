@@ -115,6 +115,7 @@ a "Built" note is only there where it adds something.
 |---|---|---|---|---|
 | ★ Jumps | `hooksecurefunc("JumpOrAscendStart")`, skip while falling, swimming, flying, on a flight path or in a vehicle | ✅ 🎮 | Moderate | Built. Fires on the key press: skip `IsFalling()` (mid-air) and `IsSwimming()` presses (check 2, 2026-12-19); `IsFlying()` is only a safety guard (no flying mounts on Forever). Holding the key: check 70. |
 | ★ Flights taken | `TakeTaxiNode`, counted once `UnitOnTaxi` turns true (buying can fail) | 🆕 / ✅ | Rare | Not counted by Countless: the window shows the game's statistic (349). The hook fires for every flight, also an addon's own call (check 8, 2026-12-19). |
+| Most flown routes, most visited flight masters | `TakeTaxiNode` hook + `TaxiNodeName` / `TaxiNodeGetType`, counted once `UnitOnTaxi` turns true | 🆕 / ✅ 🎮 | Rare | Planned after 1.0.0 (roadmap, "Flight routes and flight masters"). Two keyed stats, names in the client's language. |
 | Time on flights | take-off to `PLAYER_CONTROL_GAINED` | ✅ | Rare | Built (C1): `UnitOnTaxi` is read 0.5 s after control is lost and regained (it lags, findings 2026-12-16). |
 | ★ Zones visited / zone changes | `ZONE_CHANGED_NEW_AREA` + `GetZoneText` | ✅ | Moderate | Unique zones: a small set per character. |
 | Subzones discovered | `ZONE_CHANGED` + `GetSubZoneText` | ✅ | Moderate | Built as "Places visited" ("Subzone, Zone", also `ZONE_CHANGED_INDOORS` and `_NEW_AREA`; read 1 s after the last event, because the zone and subzone texts can lag separately). At most 1,500 names. |
