@@ -36,14 +36,14 @@ local function send(to, f)
 end
 local function recipients() return ns.char.stats.mailRecipients or {} end
 
-t.test("new metrics get since/sinceTime and sit under Social > Mail / Deaths > Coming back", function()
+t.test("new metrics get since/sinceTime and sit in their sections", function()
   for _, id in ipairs({ "mailsSent", "mailRecipients", "goldMailed", "codMails", "mailItems" }) do
     t.eq(ns.char.since[id] ~= nil and ns.char.sinceTime[id] ~= nil, true, id)
-    t.eq(ns.METRIC_BY_ID[id].section, "Mail", id)
+    t.eq(ns.METRIC_BY_ID[id].section, id == "goldMailed" and "Trades and mail" or "Mail", id)
   end
   for _, id in ipairs({ "durabilityLost", "itemsBroken" }) do
     t.eq(ns.char.since[id] ~= nil, true, id)
-    t.eq(ns.METRIC_BY_ID[id].section, "Coming back", id)
+    t.eq(ns.METRIC_BY_ID[id].section, "Gear", id)
   end
 end)
 

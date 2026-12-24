@@ -7,6 +7,13 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ## [Unreleased]
 
+### Changed
+
+- Stats are easier to find. A new Skills category holds skill-ups, spells learned, items crafted
+  and fishing catches. Hearthstone bound is under Travel, durability and broken items under
+  Character, and gold mailed under Wealth. Rolls comes right after Loot, and Loot starts with the
+  items you looted. Your saved counts and Summary picks aren't affected.
+
 ### Fixed
 
 - "Times camped" shows only the game's own number, which counts gathering around a campfire.

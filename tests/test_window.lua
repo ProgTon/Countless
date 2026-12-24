@@ -240,7 +240,7 @@ t.test("the tooltip shows the share of played time a stat was counted for", func
   line:GetScript("OnEnter")(line)
   t.eq(tooltipHas("of played time"), false, "no /played: no coverage")
   char.stats.playHours = { ["21:00"] = 3700, ["08:00"] = 65 }
-  click(parts.categoryButtons[11]) -- Time
+  click(parts.categoryButtons[13]) -- Time
   t.eq(value("Hours of the day played"), "2", "how many hours")
   line = row("Hours of the day played")
   wow.tooltip = {}
@@ -254,7 +254,7 @@ t.test("the first category shows this character's stats", function()
   ns.ToggleWindow()
   local parts = ns.GetWindowParts()
   click(parts.categoryButtons[1])
-  t.eq(#parts.categoryButtons, 12, "categories")
+  t.eq(#parts.categoryButtons, 13, "categories")
   t.eq(header("Sessions") ~= nil, true, "section header")
   t.eq(row("Logins").toggle:IsShown(), false, "one character: nothing to expand")
   click(row("Logins"))
@@ -270,10 +270,10 @@ t.test("switching category", function()
   local parts = ns.GetWindowParts()
   game.money = 15000
   wow.fire("PLAYER_MONEY")
-  click(parts.categoryButtons[2]) -- Wealth
+  click(parts.categoryButtons[3]) -- Wealth
   t.eq(value("Gold earned"), "1g 0s 0c", "money")
   t.eq(value("Logins"), nil, "other category's rows are hidden")
-  t.eq(parts.categoryButtons[2].selected:IsShown(), true, "selected")
+  t.eq(parts.categoryButtons[3].selected:IsShown(), true, "selected")
   t.eq(parts.categoryButtons[1].selected:IsShown(), false, "not selected")
 end)
 
@@ -281,7 +281,7 @@ t.test("keyed stats: count in the row, top names in the tooltip", function()
   local parts = ns.GetWindowParts()
   game.zone = "Westfall"
   wow.fire("ZONE_CHANGED_NEW_AREA")
-  click(parts.categoryButtons[4]) -- Travel
+  click(parts.categoryButtons[6]) -- Travel
   t.eq(value("Zones visited"), "2", "zones")
   wow.tooltip = {}
   local line = row("Zones visited")
@@ -333,7 +333,7 @@ t.test("all characters: summed, records with their holder", function()
   local line = row("Logins")
   line:GetScript("OnEnter")(line)
   t.eq(tooltipHas("started later"), true, "some characters started later")
-  click(parts.categoryButtons[2])
+  click(parts.categoryButtons[3])
   t.eq(value("Most gold owned"), "99g 99s 99c |cffd8d0c0(Alt)|r", "record holder")
   t.eq(parts.removeButton:IsShown(), false, "nothing to remove")
 end)
@@ -367,7 +367,7 @@ t.test("every row expands to each character's value, in every view", function()
   t.eq(tooltipHas("counted since 01 Jan 1970"), true, "and that character's start date")
   t.eq(tooltipHas("Click to"), false, "a character's row doesn't expand")
 
-  click(parts.categoryButtons[2]) -- Wealth
+  click(parts.categoryButtons[3]) -- Wealth
   click(row("Most gold owned"))
   rows = characterRows("Most gold owned")
   t.eq(rows[1].charKey, "Alt-Forever", "records: highest first")
@@ -480,7 +480,7 @@ end)
 t.test("session time is live while the window is open", function()
   local parts = ns.GetWindowParts()
   click(menuButton(KEY)) -- back to this character
-  click(parts.categoryButtons[11]) -- Time
+  click(parts.categoryButtons[13]) -- Time
   wow.clock = wow.clock + 125
   C_Timer.RunPending()
   t.eq(value("Time logged in"), "2m 5s", "updated by the refresh loop")
@@ -569,8 +569,8 @@ t.test("search shows matching stats from every category", function()
   search("kills")
   t.eq(value("Total kills") ~= nil, true, "stat names")
   t.eq(value("Different bosses killed"), nil, "no match: hidden")
-  t.eq(headers(), "Character: Skills | Combat: Kills | Combat: PvP",
-    "a section name match (Skills too), and Honorable kills")
+  t.eq(headers(), "Skills: Skills | Skills: Professions | Combat: Kills | Combat: PvP",
+    "a category name match (Skills too), and Honorable kills")
 
   search("%(|r[")
   t.eq(parts.lines[1].title:GetText(), "|cff888888No stats match|r", "pattern characters are plain text")
@@ -598,7 +598,7 @@ t.test("hiding stats with no value keeps zeros", function()
   click(parts.categoryButtons[1])
   t.eq(parts.hideEmptyCheck:GetChecked(), false, "unchecked by default")
   t.eq(value("UI reloads"), "0", "a zero")
-  click(parts.categoryButtons[2]) -- Wealth: the game's income statistics aren't read
+  click(parts.categoryButtons[3]) -- Wealth: the game's income statistics aren't read
   t.eq(value("Total gold acquired"), "|cff888888--|r", "shown while unchecked")
 
   parts.hideEmptyCheck:SetChecked(true)
@@ -610,7 +610,7 @@ t.test("hiding stats with no value keeps zeros", function()
   t.eq(value("Logins"), "1", "values show")
   t.eq(row("Logins").stripe:IsShown(), true, "striped")
 
-  click(parts.categoryButtons[9]) -- Consumables: all from the game, none read
+  click(parts.categoryButtons[11]) -- Consumables: all from the game, none read
   t.eq(headers(), "", "an empty section loses its banner")
   t.eq(parts.lines[1].title:GetText(), "|cff888888No stats with a value yet|r", "says so")
 
@@ -620,7 +620,7 @@ t.test("hiding stats with no value keeps zeros", function()
   t.eq(parts.lines[1].title:GetText(), "|cff888888No matching stats have a value yet|r", "nothing left")
 
   search("")
-  click(parts.categoryButtons[2])
+  click(parts.categoryButtons[3])
   parts.hideEmptyCheck:SetChecked(false)
   click(parts.hideEmptyCheck)
   t.eq(CountlessDB.settings.hideEmpty, false, "saved off")
@@ -664,7 +664,7 @@ t.test("clicking a category starts it at the top", function()
   parts.scrollFrame.SetVerticalScroll = function(_, v)
     scroll = v
   end
-  click(parts.categoryButtons[2])
+  click(parts.categoryButtons[3])
   t.eq(scroll, 0, "scrolled to the top")
   parts.scrollFrame.SetVerticalScroll = nil
 end)
@@ -673,9 +673,9 @@ t.test("the category list never reaches the checkbox: extra categories scroll", 
   local parts = ns.GetWindowParts()
   -- Summary, the real categories, Hardcore and Coming next:
   t.eq(ns.CategoryScrollRange(#parts.categoryButtons + 3), 0, "today's buttons all fit")
-  t.eq(ns.CategoryScrollRange(15), 0, "15 fit")
+  t.eq(ns.CategoryScrollRange(16), 0, "16 fit")
   t.eq(parts.categoryList.range, 0, "so the list doesn't scroll")
-  t.eq(ns.CategoryScrollRange(16) > 0, true, "16 scroll instead of overlapping")
+  t.eq(ns.CategoryScrollRange(17) > 0, true, "17 scroll instead of overlapping")
   t.eq(ns.CategoryScrollRange(30), ns.CategoryScrollRange(29) + 26, "a row further per category")
 end)
 
@@ -748,7 +748,7 @@ end
 
 t.test("Hardcore: a grey button that does nothing, with a tooltip", function()
   local parts = ns.GetWindowParts()
-  t.eq(#parts.categoryButtons, 12, "real categories unchanged")
+  t.eq(#parts.categoryButtons, 13, "real categories unchanged")
   click(parts.summaryButton)
   click(parts.hardcoreButton)
   t.eq(parts.summary.frame:IsShown(), true, "still on the summary")
@@ -878,7 +878,7 @@ t.test("a closed row with its own rows doesn't build them", function()
     return original(...)
   end
   ns.char.stats.skillUps, ns.char.stats.skillNames = 2, { Mining = 2 }
-  click(ns.GetWindowParts().categoryButtons[1])
+  click(ns.GetWindowParts().categoryButtons[2])
   ns.RefreshWindow()
   t.eq(row("Skill-ups").canExpand, true, "can be opened")
   t.eq(built, 0, "not built while closed")

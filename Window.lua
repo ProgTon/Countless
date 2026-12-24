@@ -5,7 +5,7 @@
 -- changes them, except removing a character on request.
 local _, ns = ...
 
-local WIDTH, HEIGHT = 720, 562 -- 562: room for 15 category buttons (Summary, 12, Hardcore, Coming next)
+local WIDTH, HEIGHT = 720, 588 -- 588: room for 16 category buttons (Summary, 13, Hardcore, Coming next)
 local INSET = 24 -- inside the wood border
 local TOP = 66 -- below the title and the character picker
 local LEFT_WIDTH = 190

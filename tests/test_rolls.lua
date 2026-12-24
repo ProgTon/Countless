@@ -169,7 +169,7 @@ end
 t.test("the Rolls category: rows, numbers and ranges open", function()
   ns.ToggleWindow()
   local parts = ns.GetWindowParts()
-  click(parts.categoryButtons[#parts.categoryButtons]) -- Rolls
+  click(parts.categoryButtons[5]) -- Rolls
   t.eq(row("Rolls").value:GetText(), "4", "rolls")
   t.eq(row("Average roll").value:GetText(), "55.0", "average, one decimal")
   t.eq(row("1s rolled").value:GetText(), "1", "1s")
