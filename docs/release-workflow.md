@@ -12,8 +12,7 @@ a pushed tag needs the owner's explicit approval (see `../wow-addon-kit/AGENTS.m
 - The CurseForge changelog for each file is `RELEASE_NOTES.md` (`manual-changelog` in `.pkgmeta`):
   the notes for that version only. `CHANGELOG.md` keeps the full history.
 - A plain version tag (`v1.1.0`) is expected to become a **release** file. Tags containing
-  `alpha` or `beta` are expected to become alpha/beta files (not used so far; verify the file
-  type on CurseForge after first use).
+  `alpha` or `beta` become alpha/beta files (beta confirmed with Countless `v1.0.0-beta.1`, 2026-12-24).
 - The CurseForge project description is edited on the site by hand. Keep its "Client languages"
   part the same as the README's (which stats only work in English, which store names in the
   client's language) whenever that list changes.
@@ -42,6 +41,9 @@ An agent may prepare steps 1–5 and suggest the version; the owner does 6–8.
    next. Run `../wow-addon-kit/scripts/check.sh`; test the deployed build in game.
 6. Commit: `chore: release vx.y.z`, merge to `main`.
 7. Tag and push: `git tag vx.y.z && git push origin vx.y.z`. **This publishes.**
+   Without a computer: create the release on GitHub (Releases > Draft a new release) with the new
+   tag on `main` and an empty description. That creates the tag, and the GitHub Action fills in the
+   notes.
 8. On CurseForge: check the new file (type, game version, changelog), download it, and confirm
    the ZIP holds one `Countless/` folder with only `Countless.toc`, `*.lua`, `Media/`, `libs/`
    (the four libraries in `.pkgmeta`; without them there is no minimap button),
