@@ -222,13 +222,11 @@ t.test("a flight path: one sample a second from take-off to landing, no moving t
     wow.clock = wow.clock + 1
     C_Timer.RunPending()
   end
+  game.posX = game.posX + 25
   game.onTaxi = false
   wow.fire("PLAYER_CONTROL_GAINED")
-  wow.clock = wow.clock + 0.5
-  C_Timer.RunPending() -- UpdateFlight: the timer stops
-  game.posX = game.posX + 25
   wow.clock = wow.clock + 1
-  C_Timer.RunPending() -- the last flight sample
+  C_Timer.RunPending() -- UpdateFlight: the timer stops; the last flight sample
   t.eq(near(stat("distanceFlown") - before, 275), true, "11 steps of 25 yards")
   t.eq(stat("timeOnFoot"), timeFoot, "no time on foot")
   t.eq(stat("timeOnFlights") > flights, true, "flight time still counts")

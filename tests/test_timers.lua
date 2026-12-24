@@ -271,4 +271,28 @@ t.test("Time per level: the average of finished levels, one row per level, every
   CountlessDB.chars["Player-1-OTHER"], CountlessDB.chars["Player-1-OLD"] = nil, nil
 end)
 
+t.test("a flight ends by itself when the check after landing came too early and the player stands still", function()
+  reset()
+  C_Timer.pending = {}
+  game.onTaxi = true
+  wow.fire("PLAYER_CONTROL_LOST")
+  C_Timer.RunPending()
+  wow.fire("PLAYER_CONTROL_GAINED")
+  C_Timer.RunPending() -- still true half a second after landing
+  t.eq(ns.TimerRunning("timeOnFlights"), true, "not over yet")
+  game.onTaxi = false
+  C_Timer.RunPending() -- the next look, no movement needed
+  t.eq(ns.TimerRunning("timeOnFlights"), false, "over")
+end)
+
+t.test("Time dead stops when the game says alive only a moment after the event", function()
+  reset()
+  game.dead = true
+  wow.fire("PLAYER_DEAD")
+  wow.fire("PLAYER_UNGHOST") -- the answer is still "dead"
+  game.dead = false
+  C_Timer.RunPending()
+  t.eq(ns.TimerRunning("timeDead"), false, "stopped")
+end)
+
 t.done()

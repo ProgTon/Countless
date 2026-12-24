@@ -373,4 +373,55 @@ t.test("the causes never add up to more than gold earned and spent", function()
   t.eq(earned <= stat("moneyEarned"), true, "income causes")
 end)
 
+t.test("a trade completed without a both-accepted event keeps the accepted amounts", function()
+  local b = snapshot()
+  wow.fire("TRADE_SHOW")
+  tradeGive, tradeGet = 400, 50
+  wow.fire("TRADE_ACCEPT_UPDATE", 1, 0)
+  tradeGive, tradeGet = 0, 0 -- the other side accepts: the trade is done and the window empties
+  wow.fire("TRADE_ACCEPT_UPDATE", 0, 0)
+  wow.fire("TRADE_CLOSED")
+  wow.fire("UI_INFO_MESSAGE", 1, ERR_TRADE_COMPLETE)
+  t.eq(rose(b).goldTradedAway, 400, "given")
+  t.eq(rose(b).goldFromTrades, 50, "received")
+end)
+
+t.test("a both-accepted event with the window already empty keeps the accepted amounts", function()
+  local b = snapshot()
+  wow.fire("TRADE_SHOW")
+  tradeGive, tradeGet = 400, 0
+  wow.fire("TRADE_ACCEPT_UPDATE", 1, 0)
+  tradeGive = 0
+  wow.fire("TRADE_ACCEPT_UPDATE", 1, 1)
+  wow.fire("TRADE_CLOSED")
+  wow.fire("UI_INFO_MESSAGE", 1, ERR_TRADE_COMPLETE)
+  t.eq(rose(b).goldTradedAway, 400, "given")
+end)
+
+t.test("gold taken back after an acceptance isn't counted", function()
+  local b = snapshot()
+  wow.fire("TRADE_SHOW")
+  tradeGive, tradeGet = 400, 0
+  wow.fire("TRADE_ACCEPT_UPDATE", 0, 1)
+  tradeGive = 0
+  wow.fire("TRADE_MONEY_CHANGED")
+  wow.fire("TRADE_ACCEPT_UPDATE", 0, 0)
+  wow.fire("TRADE_ACCEPT_UPDATE", 1, 0)
+  wow.fire("TRADE_CLOSED")
+  wow.fire("UI_INFO_MESSAGE", 1, ERR_TRADE_COMPLETE)
+  t.eq(rose(b).goldTradedAway or 0, 0, "nothing given")
+end)
+
+t.test("only the other side's acceptance was seen: the accepted amounts are kept", function()
+  local b = snapshot()
+  wow.fire("TRADE_SHOW")
+  tradeGive, tradeGet = 0, 250
+  wow.fire("TRADE_ACCEPT_UPDATE", 0, 1)
+  tradeGet = 0 -- you accept: the trade is done and the window empties
+  wow.fire("TRADE_MONEY_CHANGED")
+  wow.fire("TRADE_CLOSED")
+  wow.fire("UI_INFO_MESSAGE", 1, ERR_TRADE_COMPLETE)
+  t.eq(rose(b).goldFromTrades, 250, "received")
+end)
+
 t.done()

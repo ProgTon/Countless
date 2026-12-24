@@ -254,7 +254,7 @@ game" means an automated test proves it.
 | 91 | Death details (PR #41 step 1): die once: Deaths > Levels died at and Places died in each gain an entry (hover for "Level N" and "Subzone, Zone") | open |
 | 92 | Death details (step 2): click Last deaths: a row with your level, subzone and zone, and today's date. Die in a dungeon too: it shows there | open |
 | 93 | Death details (step 3): with "All characters" selected, Last deaths shows the deaths of every character, newest first, with the character's name | not needed in game (2026-12-22): `tests/test_deaths.lua` covers the merged list |
-| 94 | Damage meter (batch A/D, `/probe`): fight twice and `/reload` between; Damage done grows by each fight once, a fight in a dungeon too. Recorded: session IDs, amounts, the first `EnemyDamageTaken` and `Deaths` entries | open |
+| 94 | Damage meter (batch A/D, `/probe`): fight twice and `/reload` between; Damage done grows by each fight once, a fight in a dungeon too. Recorded: session IDs, amounts, the first `EnemyDamageTaken` and `Deaths` entries, and whether a spell is listed twice (with a pet out) | open |
 | 95 | Damage meter in a dungeon: after a dungeon fight the player's entry is readable (not secret) when `PLAYER_REGEN_ENABLED` fires | open |
 | 96 | Loot and skill messages (`/probe`, recorded): loot a single item, a stack, a skill-up, some reputation, craft an item, catch a fish. Records which messages arrive, whether they're secret, and what `C_Item.GetItemQualityByID` says for a looted link | open |
 | 97 | Duel messages (`/probe`, recorded): duel someone twice, win once and lose once. Expect Duels +2 and Duels won +1, which confirms that argument 1 of `DUEL_WINNER_KNOCKOUT` and `DUEL_WINNER_RETREAT` is the winner | open |
@@ -264,6 +264,8 @@ game" means an automated test proves it.
 | 101 | Loot roll results (`/probe`, recorded): in a group, roll need on one item, greed on another and pass on a third, win one of them. Expect Need and Greed rolls +1 each (and won +1 for the win), nothing for the pass, and each counted once even after a `/reload` before the drop is over. Records the loot history events and their data | open |
 | 102 | Mail sent (`/probe`, recorded): send a mail with gold and an item, one with only text, and one cash on delivery; fail one (a name that doesn't exist). Expect Mails sent +3 (never +6, whether or not `MAIL_SEND_SUCCESS` fires), Gold mailed + the gold, COD +1, Items mailed +2, and no gold at vendors | open |
 | 103 | Durability (`/probe`, recorded): die once and fight a while, repair, swap an item. Expect Durability points lost to grow by the death loss, and nothing from the repair or the swap | open |
+| 104 | Loot with auto loot (`/probe`, recorded): loot a few mobs and catch two fish with auto loot on, then loot one mob with it off. Expect Loot windows opened +1 for each loot and Fishing catches +1 for each catch. Records the order of `LOOT_READY`, `LOOT_OPENED` and `LOOT_CLOSED` | open |
+| 105 | A mail with gold or an item to a character who isn't in your guild, a friend or your own (`/probe`, recorded): the game asks you to confirm; wait 10 seconds, then confirm. Expect Mails sent +1. Records whether `SECURE_TRANSFER_CONFIRM_SEND_MAIL` fires | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat
