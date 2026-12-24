@@ -3,7 +3,7 @@
 All notable changes to **Countless** are documented in this file.
 
 Before the first release, each entry is one pull request: the date it was merged (Swedish time)
-and its number. Pull requests that changed nothing for players have no entry.
+and its number, newest merge first.
 
 ## [Unreleased]
 
@@ -22,6 +22,12 @@ and its number. Pull requests that changed nothing for players have no entry.
 ### Removed
 
 - `/cl debug`, which switched on messages that nothing sent.
+
+## [2026-12-23 #54]
+
+### Documentation
+
+- Remaining stats merged; first release planned as 1.0.0.
 
 ## [2026-12-23 #50]
 
@@ -79,6 +85,36 @@ and its number. Pull requests that changed nothing for players have no entry.
   damage taken, spells interrupted and dispels, from the game's own damage meter. Counted from now
   on; the numbers may include or leave out pets.
 
+## [2026-12-23 #53]
+
+### Documentation
+
+- Check 64 (language note) passed on 2026-12-21.
+
+## [2026-12-23 #52]
+
+### Documentation
+
+- Keep the Coming next list in step with the roadmap.
+
+## [2026-12-23 #51]
+
+### Documentation
+
+- Plan counting t-bags.
+
+## [2026-12-22 #44]
+
+### Documentation
+
+- Bring roadmap, release notes and catalogue in line with what's built.
+
+## [2026-12-22 #43]
+
+### Documentation
+
+- Record passed checks and drop the ones automated tests prove.
+
 ## [2026-12-22 #42]
 
 ### Changed
@@ -123,6 +159,30 @@ and its number. Pull requests that changed nothing for players have no entry.
   the Summary page until Hardcore starts on February 4. The window is a little taller to fit
   both.
 
+## [2026-12-22 #37]
+
+### Documentation
+
+- Plan a Coming next page with feedback links.
+
+## [2026-12-21 #36]
+
+### Documentation
+
+- Plan a Hardcore teaser and disabled category.
+
+## [2026-12-21 #35]
+
+### Documentation
+
+- Plan a Hardcore category.
+
+## [2026-12-21 #34]
+
+### Documentation
+
+- Leftovers after the /roll and compare merges.
+
 ## [2026-12-21 #31]
 
 ### Added
@@ -142,12 +202,42 @@ and its number. Pull requests that changed nothing for players have no entry.
   ranges (`/roll 1000`, `/roll 5-5`, ...) get a row each with their average, highest and lowest.
   Works in every client language. Only your own rolls.
 
+## [2026-12-21 #33]
+
+### Documentation
+
+- PR template and a release step for status.
+
+## [2026-12-21 #32]
+
+### Documentation
+
+- Bring docs in line with what's built and tested (2026-12-21).
+
+## [2026-12-21 #29]
+
+### Documentation
+
+- No flying mounts on Forever, drop that jump check.
+
 ## [2026-12-21 #28]
 
 ### Added
 
 - Jumps: counts every jump from the ground (Travel → Movement). Presses in the air, in water,
   on a flight path and in a vehicle don't count.
+
+## [2026-12-21 #26]
+
+### Documentation
+
+- Stat ideas inbox (other players' statistics).
+
+## [2026-12-21 #27]
+
+### Documentation
+
+- Plans after the 2026-12-21 merges and the 2026-12-19 test run.
 
 ## [2026-12-21 #21]
 
@@ -157,6 +247,12 @@ and its number. Pull requests that changed nothing for players have no entry.
   only works in an English client (and says so in red in other languages); zone and instance
   names (Zones visited, Zones died in, Instances) are in the client's language. The
   README lists them too.
+
+## [2026-12-21 #25]
+
+### Documentation
+
+- Bring the roadmap up to date with decisions and check results.
 
 ## [2026-12-21 #23]
 
@@ -227,6 +323,12 @@ and its number. Pull requests that changed nothing for players have no entry.
   instances, zones died in, spirit releases, resurrections offered; dungeon finder groups and
   completions, ready checks, boss fights won and lost; groups joined, group invites, whispers
   received and sent, guild messages sent (counted only, never stored), trade windows opened, trades completed and cancelled. New Loot and Social categories.
+
+## [2026-12-19 #13]
+
+### Documentation
+
+- Plan tracking every catalogue stat.
 
 ## [2026-12-17 #17]
 
@@ -312,6 +414,30 @@ and its number. Pull requests that changed nothing for players have no entry.
 ### Added
 
 - An icon (an open ledger with a bar chart) for the minimap button, Titan Panel and the AddOns list.
+
+## [2026-12-15 #7]
+
+### Tooling
+
+- VS Code tasks for check.sh and deploy.sh.
+
+## [2026-12-15 #5]
+
+### Documentation
+
+- Player-facing README without the kit link.
+
+## [2026-12-15 #3]
+
+### Documentation
+
+- Cover every category in the first batch.
+
+## [2026-12-15 #2]
+
+### Documentation
+
+- Metrics catalogue and Statistics-style UI decision.
 
 ## [2026-12-15 #1]
 
