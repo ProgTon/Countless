@@ -326,6 +326,7 @@ ns.METRIC_BY_ID.mailRecipients.nameFormat = function(key)
 end
 ns.METRIC_BY_ID.mailRecipients.note = "Who you mailed, from this character: at most 200 different pairs. Names stay "
   .. "in your own SavedVariables."
+ns.METRIC_BY_ID.lootWindows.note = "Each time you looted something, with auto loot too."
 ns.METRIC_BY_ID.mailsSent.note = "Counted when the game confirms the mail or the postage leaves your purse."
 ns.METRIC_BY_ID.goldMailed.note = "Gold attached to mails. Cash on delivery isn't gold you sent; postage is in the "
   .. "game's own gold statistic."

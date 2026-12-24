@@ -109,6 +109,7 @@ t.test("fishing: a loot window from fishing", function()
   local windows = stat("lootWindows")
   fishing = true
   wow.fire("LOOT_OPENED")
+  wow.fire("LOOT_CLOSED")
   fishing = false
   wow.fire("LOOT_OPENED")
   t.eq(stat("fishingCatches"), 1, "one catch")
@@ -191,6 +192,24 @@ end)
 
 t.test("a character's details for a compared player or an unknown key are empty", function()
   t.eq(#ns.BreakdownRows("nope", "skillNames"), 0, "no rows")
+end)
+
+t.test("auto loot that empties the loot before the window opens still counts, once", function()
+  local windows, catches = stat("lootWindows"), stat("fishingCatches")
+  wow.fire("LOOT_CLOSED")
+  fishing = true
+  wow.fire("LOOT_READY", true) -- no LOOT_OPENED
+  wow.fire("LOOT_READY", true)
+  wow.fire("LOOT_CLOSED")
+  wow.fire("LOOT_CLOSED")
+  t.eq(stat("lootWindows"), windows + 1, "one loot")
+  t.eq(stat("fishingCatches"), catches + 1, "one catch")
+  wow.fire("LOOT_READY", false)
+  wow.fire("LOOT_OPENED", false, false)
+  wow.fire("LOOT_CLOSED")
+  t.eq(stat("lootWindows"), windows + 2, "ready and opened are one loot")
+  t.eq(stat("fishingCatches"), catches + 2, "and one catch")
+  fishing = false
 end)
 
 t.done()

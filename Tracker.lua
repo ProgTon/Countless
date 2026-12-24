@@ -70,7 +70,12 @@ end
 -- Counts a zone change when the zone name differs from the last one. The first zone after login
 -- or /reload (no last zone yet) isn't a change, but a zone seen for the first time this way
 -- counts as one visit (older versions saved it as 0: those become 1 too).
-local function TrackZone()
+-- That first zone is read only once the text has settled (PlaceChanged, below): right after a login
+-- it can still be another zone's, which would count as a visit and then as a zone change.
+local function TrackZone(settled)
+  if not (lastZone or settled) then
+    return
+  end
   local zone = GetZoneText()
   if not ns.IsReadable(zone) or zone == "" or zone == lastZone then
     return
@@ -107,7 +112,7 @@ local function PlaceChanged()
   local mine = placeWait
   C_Timer.After(1, function()
     if mine == placeWait then
-      TrackZone()
+      TrackZone(true)
       TrackPlace()
     end
   end)
@@ -266,11 +271,13 @@ end
 -- Distance flown: one position sample a second while the flight timer runs, and one more after it
 -- stops. Feeds the distance only, never Circles run.
 local flightSampling
+local UpdateFlight
 local function SampleFlight()
   local y, x = UnitPosition("player")
   if ns.IsReadable(x) and ns.IsReadable(y) then
     ns.MovementSample(x, y, "flight", GetTime())
   end
+  UpdateFlight() -- the check after landing can come too early, so the flight's end is looked for here too
   if ns.TimerRunning("timeOnFlights") then
     C_Timer.After(1, SampleFlight)
   else
@@ -279,7 +286,7 @@ local function SampleFlight()
   end
 end
 
-local function UpdateFlight()
+function UpdateFlight()
   ns.SetTimer("timeOnFlights", Flag(UnitOnTaxi("player")), GetTime())
   UpdateMounted()
   if ns.TimerRunning("timeOnFlights") and not flightSampling then
@@ -287,6 +294,24 @@ local function UpdateFlight()
     ns.MovementStop(GetTime())
     ns.MovementForget() -- the walk before the take-off isn't flight
     SampleFlight()
+  end
+end
+
+-- Loot windows and fishing catches. LOOT_OPENED may not fire when auto loot empties the loot before
+-- its window opens (the reference saw 648 LOOT_READY and 167 LOOT_OPENED): so whichever comes first
+-- counts, once until the loot closes.
+local lootCounted, catchCounted
+local function ForgetLoot()
+  lootCounted, catchCounted = nil, nil
+end
+local function CountLoot()
+  if not lootCounted then
+    lootCounted = true
+    ns.Add("lootWindows")
+  end
+  if not catchCounted and IsFishingLoot and Flag(IsFishingLoot()) then
+    catchCounted = true
+    ns.Add("fishingCatches")
   end
 end
 
@@ -304,7 +329,8 @@ function handlers.PLAYER_LOGIN()
   deathResent = CountlessCharDB.dead or nil
   for event in pairs(handlers) do
     if event ~= "PLAYER_LOGIN" then
-      frame:RegisterEvent(event)
+      -- Registering an event a game update removed is an error: it must not stop the others.
+      pcall(frame.RegisterEvent, frame, event)
     end
   end
 end
@@ -331,6 +357,7 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
   -- loading screens this catches up on anything PLAYER_MONEY didn't report, with no cause.
   ns.ClearMoneyContexts()
   ns.ClearMails()
+  ForgetLoot()
   DurabilityLater()
   TrackMoney()
   if not lastXP then
@@ -483,15 +510,31 @@ end
 
 -- Fires when the spirit is released, and when a resurrection is taken before releasing (then
 -- the character isn't a ghost). Also at other times, so only after a death seen this login.
+-- Whether the unit functions already give the new answer when these events fire isn't known on
+-- Forever, so both look again a second later: a stale answer would leave Time dead running.
+local function AliveLater(released)
+  C_Timer.After(1, function()
+    if released and UnitIsGhost("player") then
+      ns.Add("spiritReleases")
+    end
+    TrackAlive()
+    UpdateDead()
+  end)
+end
+
 function handlers.PLAYER_ALIVE()
+  local unsureRelease = false
   if died then
     died = nil
     if UnitIsGhost("player") then
       ns.Add("spiritReleases")
+    else
+      unsureRelease = true
     end
   end
   TrackAlive()
   UpdateDead()
+  AliveLater(unsureRelease)
 end
 
 function handlers.RESURRECT_REQUEST()
@@ -525,12 +568,9 @@ function handlers.PLAYER_CAMPING()
   ns.Add("timesCamped")
 end
 
-function handlers.LOOT_OPENED()
-  ns.Add("lootWindows")
-  if IsFishingLoot and Flag(IsFishingLoot()) then
-    ns.Add("fishingCatches")
-  end
-end
+handlers.LOOT_READY = CountLoot
+handlers.LOOT_OPENED = CountLoot
+handlers.LOOT_CLOSED = ForgetLoot
 
 -- Chat messages (Messages.lua): the player's own loot, skill-ups and reputation changes.
 function handlers.CHAT_MSG_LOOT(message)
@@ -632,8 +672,9 @@ function handlers.TRADE_SHOW()
 end
 
 -- The money both sides put in the trade window, kept in the trade's own table: by the time the
--- complete message comes the window is empty. What both sides last accepted is kept apart, so
--- emptying the window doesn't change it, while a trade that fails and is changed gets a new one.
+-- complete message comes the window is empty. What was there when either side last accepted is kept
+-- apart (changing the money takes the acceptance back, and the last side's may come with no event of its
+-- own): emptying the window doesn't change it, while a trade that fails and is changed gets a new one.
 local function ReadTradeMoney()
   if trade and trade.open then
     local give, get = ns.TradeAmounts()
@@ -646,7 +687,7 @@ handlers.TRADE_MONEY_CHANGED = ReadTradeMoney
 
 function handlers.TRADE_ACCEPT_UPDATE(player, target)
   ReadTradeMoney()
-  if trade and (player == 1 or player == true) and (target == 1 or target == true) then
+  if trade and (player == 1 or player == true or target == 1 or target == true) then
     trade.agreed = { give = trade.give or 0, get = trade.get or 0 }
   end
 end
@@ -728,11 +769,20 @@ end
 
 -- Need, greed, disenchant and pass, as the loot roll frame sends them (rollType 1, 2, 3, 0).
 local ROLL_METRIC = { [0] = "rollsPass", [1] = "rollsNeed", [2] = "rollsGreed", [3] = "rollsDisenchant" }
-local function OnRollOnLoot(_, rollType)
+-- One count per item: cancelling the bind-on-pickup dialog and choosing again replaces the first choice.
+local rolledOn = {} -- [roll ID] = the metric counted for it
+local function OnRollOnLoot(rollID, rollType)
   local id = ROLL_METRIC[rollType]
-  if id then
+  if id and rollID ~= nil then
+    if rolledOn[rollID] then
+      ns.Add(rolledOn[rollID], -1)
+    end
+    rolledOn[rollID] = id
     ns.Add(id)
   end
+end
+function handlers.START_LOOT_ROLL(rollID)
+  rolledOn[rollID] = nil -- a new item to roll on
 end
 
 -- Movement samples, a few a second and only while moving (PLAYER_STARTED_MOVING to
@@ -854,6 +904,7 @@ end
 function handlers.PLAYER_UNGHOST()
   TrackAlive()
   UpdateDead()
+  AliveLater(false)
 end
 
 function handlers.PLAYER_FLAGS_CHANGED(unit)
@@ -865,9 +916,10 @@ end
 handlers.PLAYER_UPDATE_RESTING = UpdateResting
 
 -- Control is lost and regained at take-off and landing, but UnitOnTaxi lags behind both
--- (findings, 2026-12-16): ask again half a second later.
+-- (findings, 2026-12-16): ask again half a second later, and once more in case that was too early.
 local function CheckFlightLater()
   C_Timer.After(0.5, UpdateFlight)
+  C_Timer.After(2, UpdateFlight)
 end
 handlers.PLAYER_CONTROL_LOST = CheckFlightLater
 handlers.PLAYER_CONTROL_GAINED = CheckFlightLater
@@ -969,6 +1021,9 @@ function handlers.MAIL_SHOW()
 end
 function handlers.MAIL_SEND_INFO_UPDATE()
   ns.RememberMailForm()
+end
+function handlers.SECURE_TRANSFER_CONFIRM_SEND_MAIL()
+  ns.OnMailConfirm(GetTime())
 end
 function handlers.MAIL_SEND_SUCCESS()
   ns.OnMailSent(GetTime())

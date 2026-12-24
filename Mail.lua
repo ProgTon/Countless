@@ -12,6 +12,7 @@ local _, ns = ...
 
 ns.MAIL = {
   MAIL_FOR = 5, -- seconds a sent mail waits for its success event or its money
+  CONFIRM_FOR = 120, -- the same, when the game asks the player to confirm a mail to a stranger
   MAX_RECIPIENTS = 200, -- different "A > B" pairs kept per character
   MAX_PENDING = 10,
   SLOTS = 12, -- attachment slots looked at when ATTACHMENTS_MAX_SEND isn't there
@@ -19,6 +20,7 @@ ns.MAIL = {
 
 local pending = {} -- mails sent and not settled yet, oldest first
 local draft -- what the send form held at the last MAIL_SEND_INFO_UPDATE
+local confirmAt -- GetTime() the game last asked to confirm a mail, until SendMail's hook takes it
 
 local function Read(f)
   if type(f) ~= "function" then
@@ -107,6 +109,20 @@ local function Count(mail)
   end
 end
 
+-- SECURE_TRANSFER_CONFIRM_SEND_MAIL: gold or items to a stranger; the mail goes only once the player
+-- confirms, which can take longer than MAIL_FOR. The event can come before SendMail's hook (fired
+-- inside SendMail) or after it, in the same frame or a later one.
+function ns.OnMailConfirm(now)
+  Purge(now)
+  local newest = pending[#pending]
+  if newest and not newest.counted then
+    newest.untilTime = now + ns.MAIL.CONFIRM_FOR
+  end
+  if not (newest and newest.sentAt == now) then
+    confirmAt = now
+  end
+end
+
 -- hooksecurefunc("SendMail"): a mail was sent to `recipient` (arguments are the player's own).
 function ns.OnSendMail(recipient, now)
   Purge(now)
@@ -126,27 +142,39 @@ function ns.OnSendMail(recipient, now)
   if #pending >= ns.MAIL.MAX_PENDING then
     table.remove(pending, 1)
   end
+  local wait = confirmAt == now and ns.MAIL.CONFIRM_FOR or ns.MAIL.MAIL_FOR
+  confirmAt = nil
   pending[#pending + 1] = {
+    sentAt = now,
     recipient = recipient,
     money = form.money,
     cod = form.cod,
     expected = form.price + form.money, -- what leaves the purse: postage, and the gold if not COD
     items = form.items,
-    untilTime = now + ns.MAIL.MAIL_FOR,
+    untilTime = now + wait,
   }
 end
 
--- MAIL_SEND_SUCCESS.
+-- MAIL_SEND_SUCCESS: the mail whose money already left, else the newest (an older one that is still
+-- waiting may have failed without an event).
 function ns.OnMailSent(now)
   Purge(now)
-  for i, mail in ipairs(pending) do
-    if not mail.succeeded then
-      mail.succeeded = true
-      Count(mail)
-      if mail.lossSeen or mail.expected == 0 then
-        table.remove(pending, i)
+  local at
+  for i = #pending, 1, -1 do
+    local mail = pending[i]
+    if not mail.succeeded and (mail.lossSeen or not at) then
+      at = i
+      if mail.lossSeen then
+        break
       end
-      return
+    end
+  end
+  local mail = at and pending[at]
+  if mail then
+    mail.succeeded = true
+    Count(mail)
+    if mail.lossSeen or mail.expected == 0 then
+      table.remove(pending, at)
     end
   end
 end
@@ -154,8 +182,9 @@ end
 -- MAIL_FAILED: the oldest mail that wasn't counted didn't go.
 function ns.OnMailFailed(now)
   Purge(now)
-  for i, mail in ipairs(pending) do
-    if not mail.counted then
+  -- The newest: an older one can still be there after its confirm dialog was cancelled.
+  for i = #pending, 1, -1 do
+    if not pending[i].counted then
       table.remove(pending, i)
       return
     end
@@ -183,7 +212,7 @@ end
 
 -- Forgets the mails waiting (a loading screen).
 function ns.ClearMails()
-  pending, draft = {}, nil
+  pending, draft, confirmAt = {}, nil, nil
 end
 
 -- A recipient row's name: "You > Name", with "(yours)" after one of the player's own characters.
