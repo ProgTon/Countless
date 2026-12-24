@@ -412,4 +412,16 @@ t.test("gold taken back after an acceptance isn't counted", function()
   t.eq(rose(b).goldTradedAway or 0, 0, "nothing given")
 end)
 
+t.test("only the other side's acceptance was seen: the accepted amounts are kept", function()
+  local b = snapshot()
+  wow.fire("TRADE_SHOW")
+  tradeGive, tradeGet = 0, 250
+  wow.fire("TRADE_ACCEPT_UPDATE", 0, 1)
+  tradeGet = 0 -- you accept: the trade is done and the window empties
+  wow.fire("TRADE_MONEY_CHANGED")
+  wow.fire("TRADE_CLOSED")
+  wow.fire("UI_INFO_MESSAGE", 1, ERR_TRADE_COMPLETE)
+  t.eq(rose(b).goldFromTrades, 250, "received")
+end)
+
 t.done()

@@ -337,5 +337,14 @@ t.test("a spell list with one hidden entry waits for the next read", function()
   fightEnds()
   t.eq(stat("spellDamage")["6603"], before + 20, "the growth once readable")
 end)
+t.test("overkill with one hidden entry waits for the next read too", function()
+  local before = stat("overkill")
+  sessions[1].spells = { { 6603, 100, SECRET }, { 6603, 90, 1 } }
+  fightEnds()
+  t.eq(stat("overkill"), before, "nothing yet, and not taken for a reset")
+  sessions[1].spells = { { 6603, 100, 2 }, { 6603, 90, 5 } }
+  fightEnds()
+  t.eq(stat("overkill"), before + 4, "the growth once readable")
+end)
 
 t.done()
