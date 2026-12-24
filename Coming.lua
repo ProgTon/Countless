@@ -40,6 +40,7 @@ ns.COMING = {
   {
     title = "Planned",
     items = {
+      "Your most flown routes and most visited flight masters",
       "Boat, zeppelin and tram trips",
       "What killed you",
       "A calendar of when you play",

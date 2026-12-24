@@ -385,6 +385,25 @@ The owner's must-haves, collected from the decisions above:
   "First release").
 - Upload the CurseForge icon (`docs/images/icon-curseforge.png`).
 
+### Flight routes and flight masters (owner, 2026-12-24; after 1.0.0)
+
+From comparing Countless with SmartFlight's window: the two flight stats that make sense here too.
+Not built.
+
+- **Most flown routes:** flights per route, "Stormwind > Ironforge"; each direction is its own route.
+- **Most visited flight masters:** landings per flight master.
+- Two keyed stats under Travel > Getting around, per character and capped. Every flight counts as
+  bought, so each flight of a split-ticket trip is its own route. Counting starts with the version that
+  adds them: the game keeps no such numbers.
+- How: `hooksecurefunc("TakeTaxiNode")` reads the destination with `TaxiNodeName(index)` (works
+  inside the hook, check 8) and the start from the node whose `TaxiNodeGetType` is `CURRENT`. The
+  route counts once `UnitOnTaxi` turns true, since buying can fail; the landing counts when the
+  flight timer stops. Runs only per flight. 🎮 a `/reload` or logout in the air, and a failed purchase.
+- Works in every client language, but names are saved in the client's language, so switching
+  language starts new rows. Say so in the tooltip and README.
+- Not copied from SmartFlight: split-ticket trips and savings (only it knows the suggested route
+  and the direct price), the log of every flight, and monthly figures (no Countless stat has them).
+
 ### Not planned yet
 
 - Jumps at the water's surface (owner, 2026-12-21: later). Jump presses while swimming aren't
