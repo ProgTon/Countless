@@ -1,4 +1,4 @@
-# Countless 1.0.0-beta1
+# Countless 1.0.0-beta.1
 
 How many times did I...? Countless counts everything your characters do. Full history: CHANGELOG.md
 
