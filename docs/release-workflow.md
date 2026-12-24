@@ -20,7 +20,7 @@ a pushed tag needs the owner's explicit approval (see `../wow-addon-kit/AGENTS.m
 
 ## Versioning
 
-- Tags: `vMAJOR.MINOR.PATCH`, e.g. `v1.0.0`. A beta adds `-betaN`, e.g. `v1.0.0-beta1`.
+- Tags: `vMAJOR.MINOR.PATCH`, e.g. `v1.0.0`. A beta adds `-beta.N`, e.g. `v1.0.0-beta.1`.
 - `## Version:` in `Countless.toc` is updated by hand to match (without the `v`).
 - Minor for new features or behavior changes, patch for fixes only.
 
@@ -49,10 +49,10 @@ An agent may prepare steps 1–5 and suggest the version; the owner does 6–8.
 
 ## Beta releases
 
-A beta is for trying a version before it's released. Same steps as below, with `x.y.z-betaN` as the
+A beta is for trying a version before it's released. Same steps as below, with `x.y.z-beta.N` as the
 version. The tag name contains `beta`, so CurseForge marks the file as beta (only players who opted
 in to betas get it from the CurseForge app) and the GitHub release is marked as a pre-release.
-`RELEASE_NOTES.md` says it's a beta and what hasn't been tested. The first beta, `v1.0.0-beta1`,
+`RELEASE_NOTES.md` says it's a beta and what hasn't been tested. The first beta, `v1.0.0-beta.1`,
 goes out before the `/probe` checks (owner, 2026-12-24).
 
 ## First release
@@ -63,5 +63,5 @@ goes out before the `/probe` checks (owner, 2026-12-24).
 2. On the project page, upload the icon (`docs/images/icon-curseforge.png`) and paste the
    description (owner; the text is in the project files, `countless/curseforge-overview.md`).
 3. Go through "Before the first release" in `docs/roadmap.md`.
-4. Follow the release steps above for `v1.0.0-beta1` first; it needs only steps 1 and 2 of this
+4. Follow the release steps above for `v1.0.0-beta.1` first; it needs only steps 1 and 2 of this
    list. Then `v1.0.0` (or `v0.9.0`, see the roadmap decision of 2026-12-23) once step 3 is done.

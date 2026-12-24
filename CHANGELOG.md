@@ -7,7 +7,7 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ## [Unreleased]
 
-## [1.0.0-beta1] - 2026-12-24
+## [1.0.0-beta.1] - 2026-12-24
 
 First beta. It holds everything in the entries below.
 

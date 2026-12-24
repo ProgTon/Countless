@@ -48,7 +48,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-23 | **After the review of the whole repo** (PR #55): "Emotes used" is the total and "Different emotes used" how many kinds; Jumps replaces Mounts summoned in the Summary's default pick; zones and places flown over keep counting, and the tooltip says so; `/cl debug` is gone (nothing used it). |
 | 2026-12-23 | **The first release is 1.0.0, not 0.1.0** (owner), if the owner's `/probe` checks (from 2026-12-25) pass. If some fail and time gets short, it's released as 0.9.0, and 1.0.0 comes when they're fixed. |
 | 2026-12-23 | **1.0.0 may be released while checks 57 and 62 are open** (owner): they need a mount and are done after the release. All other checks still have to pass. |
-| 2026-12-24 | **A beta first, before the checks** (owner): `1.0.0-beta1` goes to CurseForge as a beta file, with release notes saying the newest stats are untested. It also tries out the webhook. 1.0.0 still waits for the `/probe` checks, about a week later. |
+| 2026-12-24 | **A beta first, before the checks** (owner): `1.0.0-beta.1` goes to CurseForge as a beta file, with release notes saying the newest stats are untested. It also tries out the webhook. 1.0.0 still waits for the `/probe` checks, about a week later. |
 
 ## Open questions
 
@@ -352,7 +352,7 @@ A page in the window, like the summary page (its own entry at the bottom of the 
 
 ### Before the first release (1.0.0)
 
-Status: `1.0.0-beta1` released as a beta on 2026-12-24, before the checks. 1.0.0 is not released yet.
+Status: `1.0.0-beta.1` released as a beta on 2026-12-24, before the checks. 1.0.0 is not released yet.
 
 The owner's must-haves, collected from the decisions above:
 
