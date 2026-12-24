@@ -47,6 +47,8 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-22 | **The remaining batches are built before the release if they fit** (owner: "We might be able to fit in more than intended before releasing"). Six stacked PRs, each shippable without the ones after it: damage stats, loot and skills, activity counters, movement and distance, loot roll results, mail and durability. The release (about 2027-01-04) doesn't wait for them. **All six merged 2026-12-23 (PRs #45–#50).** |
 | 2026-12-23 | **After the review of the whole repo** (PR #55): "Emotes used" is the total and "Different emotes used" how many kinds; Jumps replaces Mounts summoned in the Summary's default pick; zones and places flown over keep counting, and the tooltip says so; `/cl debug` is gone (nothing used it). |
 | 2026-12-23 | **The first release is 1.0.0, not 0.1.0** (owner), if the owner's `/probe` checks (from 2026-12-25) pass. If some fail and time gets short, it's released as 0.9.0, and 1.0.0 comes when they're fixed. |
+| 2026-12-23 | **1.0.0 may be released while checks 57 and 62 are open** (owner): they need a mount and are done after the release. All other checks still have to pass. |
+| 2026-12-24 | **A beta first, before the checks** (owner): `1.0.0-beta1` goes to CurseForge as a beta file, with release notes saying the newest stats are untested. It also tries out the webhook. 1.0.0 still waits for the `/probe` checks, about a week later. |
 
 ## Open questions
 
@@ -350,6 +352,8 @@ A page in the window, like the summary page (its own entry at the bottom of the 
 
 ### Before the first release (1.0.0)
 
+Status: `1.0.0-beta1` released as a beta on 2026-12-24, before the checks. 1.0.0 is not released yet.
+
 The owner's must-haves, collected from the decisions above:
 
 - ~~Search box and "Hide stats with no value" (2026-12-17)~~: done (checks 39–43 OK).
@@ -359,7 +363,8 @@ The owner's must-haves, collected from the decisions above:
   (written 2026-12-22).
 - Summary page step 1 (2026-12-18; step 2 is a later release): done, checked in game.
 - Jumps and `/roll` results (2026-12-21): both merged (PRs #28, #30); `/roll` checks 71–74 open.
-- All open checks in `docs/in-game-checks.md` answered.
+- All open checks in `docs/in-game-checks.md` answered, except 57 and 62 (they need a mount; done
+  after the release, owner 2026-12-23).
 - Anything that polls (Circles run and the distance stats): measure the cost in game (check 99).
 - The remaining batches (2026-12-22): merged 2026-12-23 (PRs #45–#50); checks 94–105 open. Nothing
   in them has been tested in the game yet.

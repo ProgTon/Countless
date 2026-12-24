@@ -1,6 +1,12 @@
-# Countless 1.0.0
+# Countless 1.0.0-beta1
 
 How many times did I...? Countless counts everything your characters do. Full history: CHANGELOG.md
+
+**This is a beta.** Much of it hasn't been tested in the game yet, so some counts may be wrong or
+missing, and wrong counts stay in your saved stats. The least tested are the newest stats: damage
+and healing, loot, skill-ups and reputation, emotes, chat, spells and places, distance and time
+moving, loot rolls, mail and durability. Rolls, time and gold breakdowns and death details are
+also still being checked. Please report anything odd at https://github.com/ProgTon/Countless/issues.
 
 ### Added
 
