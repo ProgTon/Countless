@@ -100,8 +100,8 @@ greed and disenchant are also counted in batch A's Rolls category (decisions, 20
 passes are only counted here. In game, OK: the 11 categories fit, gear changes not counted at
 login (check 45), spirit releases, honorable kills, whispers, trades, items destroyed. Open:
 things opened by others (44), groups joined on `/reload` (46), crowd control (47), guild
-messages (59), mounts vs flight paths (62), loot rolls (63). `PLAYER_CAMPING` counts a
-cancelled `/camp`; the window shows the game's "Times camped" anyway.
+messages (59), mounts vs flight paths (62), loot rolls (63). "Times camped" is
+only the game's number: it counts gathering around a campfire, not `/camp` logouts.
 
 - Character: loading screens, gear changes, spells learned, barber shop visits, hearthstone
   bound, screenshots.

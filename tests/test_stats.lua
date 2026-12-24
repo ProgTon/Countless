@@ -223,7 +223,6 @@ t.test("rare events: one count each", function()
     BARBER_SHOP_OPEN = "barberVisits",
     HEARTHSTONE_BOUND = "hearthBinds",
     SCREENSHOT_SUCCEEDED = "screenshots",
-    PLAYER_CAMPING = "timesCamped",
     LOOT_OPENED = "lootWindows",
     CHAT_MSG_OPENING = "containersOpened",
     CHAT_MSG_CURRENCY = "currencyRewards",

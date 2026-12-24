@@ -563,11 +563,6 @@ function handlers.SCREENSHOT_SUCCEEDED()
   ns.Add("screenshots")
 end
 
--- Fires when /camp starts the logout countdown (also if it's then cancelled).
-function handlers.PLAYER_CAMPING()
-  ns.Add("timesCamped")
-end
-
 handlers.LOOT_READY = CountLoot
 handlers.LOOT_OPENED = CountLoot
 handlers.LOOT_CLOSED = ForgetLoot
