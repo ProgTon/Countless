@@ -2,10 +2,14 @@
 
 All notable changes to **Countless** are documented in this file.
 
-Before the first release, each entry is one pull request: the date it was merged (Swedish time)
+Before the first beta, each entry is one pull request: the date it was merged (Swedish time)
 and its number, newest merge first. Pull requests that changed nothing for players have no entry.
 
 ## [Unreleased]
+
+## [1.0.0-beta1] - 2026-12-24
+
+First beta. It holds everything in the entries below.
 
 ## [2026-12-24 #56]
 
