@@ -56,6 +56,18 @@ local function game(id)
   return CountlessDB.chars[KEY].game and CountlessDB.chars[KEY].game[id]
 end
 
+t.test("Times camped: only the game's number, never /camp logouts an older version saved", function()
+  local char = CountlessDB.chars[KEY]
+  char.stats.timesCamped = 7
+  wow.fire("PLAYER_CAMPING")
+  t.eq(ns.GetStat(KEY, "timesCamped"), nil, "nothing from the game: no value")
+  t.eq(ns.GetStat(nil, "timesCamped"), nil, "all characters too")
+  char.game.timesCamped = 3
+  t.eq(ns.GetStat(KEY, "timesCamped"), 3, "the game's number")
+  t.eq(ns.GetStat(nil, "timesCamped"), 3, "not added to the old count")
+  char.game.timesCamped, char.stats.timesCamped = nil, nil
+end)
+
 t.test("parsing statistic text", function()
   local P = ns.ParseStatistic
   t.eq(P("2966"), 2966, "plain")

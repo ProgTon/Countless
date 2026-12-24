@@ -7,6 +7,11 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ## [Unreleased]
 
+### Fixed
+
+- "Times camped" shows only the game's own number, which counts gathering around a campfire.
+  Without one it showed how often you used `/camp` to log out.
+
 ## [1.0.0-beta.1] - 2026-12-24
 
 First beta. It holds everything in the entries below.

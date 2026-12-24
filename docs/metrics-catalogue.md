@@ -228,7 +228,7 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 | Time resting / in cities | `PLAYER_UPDATE_RESTING` + `IsResting` | ✅ | Rare | Built (C1). |
 | Time in instances | `PLAYER_ENTERING_WORLD` + `IsInInstance` | ✅ | Rare | Built (C1). |
 | Time mounted | `PLAYER_MOUNT_DISPLAY_CHANGED` + `IsMounted`, not `UnitOnTaxi` | ✅ | Rare | Built (C1). |
-| Logouts via `/camp` | `PLAYER_CAMPING` | ✅ | Rare | |
+| Logouts via `/camp` | `PLAYER_CAMPING` | ✅ | Rare | Not counted. Not the game's "Times camped", which counts campfires. |
 
 ## Not possible on Forever (as far as we know)
 

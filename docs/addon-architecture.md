@@ -110,7 +110,7 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 | `PLAYER_STARTED_MOVING` / `_STOPPED_MOVING`, `PLAYER_LEAVING_WORLD` | `Tracker.lua` | Movement samples and the moving timers, below. |
 | `INSPECT_ACHIEVEMENT_READY` (registered only while waiting) | `GameStats.lua` | The other player's statistics are ready, see "Comparing with another player". Ignored unless the GUID is the one asked for. |
 | `PLAYER_ENTERING_WORLD` (neither flag) | `Tracker.lua` | Loading screens. |
-| `PLAYER_EQUIPMENT_CHANGED`, `LEARNED_SPELL_IN_SKILL_LINE`, `BARBER_SHOP_OPEN`, `HEARTHSTONE_BOUND`, `SCREENSHOT_SUCCEEDED`, `PLAYER_CAMPING` | `Tracker.lua` | Character counters, one per event. |
+| `PLAYER_EQUIPMENT_CHANGED`, `LEARNED_SPELL_IN_SKILL_LINE`, `BARBER_SHOP_OPEN`, `HEARTHSTONE_BOUND`, `SCREENSHOT_SUCCEEDED` | `Tracker.lua` | Character counters, one per event. |
 | `CHAT_MSG_LOOT`, `CHAT_MSG_SKILL`, `CHAT_MSG_COMBAT_FACTION_CHANGE`, `TRADE_SKILL_ITEM_CRAFTED_RESULT`, `CHAT_MSG_SYSTEM` (duel texts) | `Tracker.lua` → `Messages.lua` | Items looted (by quality), skill-ups, reputation, items crafted (`data.quantity`), duels. |
 | `LOOT_READY`, `LOOT_OPENED`, `LOOT_CLOSED`, `CHAT_MSG_OPENING`, `CHAT_MSG_CURRENCY` | `Tracker.lua` | Loot windows and fishing catches (`IsFishingLoot`): the first of ready and opened counts, once until the loot closes (with auto loot `LOOT_OPENED` may not fire). Things opened, currency rewards (messages counted, not read). |
 | `hooksecurefunc("RollOnLoot")`, `START_LOOT_ROLL` | `Tracker.lua` | Need, greed, disenchant and pass (rollType 1, 2, 3, 0). One count per roll ID: choosing again (after cancelling the bind-on-pickup dialog) replaces the first choice; `START_LOOT_ROLL` forgets an ID that is used again. |

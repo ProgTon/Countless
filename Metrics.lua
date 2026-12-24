@@ -12,7 +12,8 @@
 --   game     the game's own statistic for it (an ID for GetStatistic), read by GameStats.lua
 --            into the character's game table. Where the game has a value, the window shows
 --            it: a lifetime number, from before Countless was installed.
---   gameOnly true if Countless can't count it itself (kills: the combat log is closed).
+--   gameOnly true if Countless can't count it itself (kills: the combat log is closed). Only the
+--            game's value is read, never one an older version saved in the stats table.
 --   gameSource  where the game's value comes from, for the tooltip, if not the statistics
 --            (Time logged in: /played, read by Tracker.lua).
 --   compute  function(rolls, charKey) for metrics worked out from saved data when shown (the
@@ -45,7 +46,7 @@ ns.METRICS = {
   M("logins", "Character", "Sessions", "Logins", "sum"),
   M("reloads", "Character", "Sessions", "UI reloads", "sum"),
   M("loadingScreens", "Character", "Sessions", "Loading screens", "sum"),
-  M("timesCamped", "Character", "Sessions", "Times camped", "sum", nil, 64222),
+  G("timesCamped", "Character", "Sessions", "Times camped", "sum", nil, 64222),
   M("levelUps", "Character", "Experience", "Level-ups", "sum"),
   M("xp", "Character", "Experience", "Experience gained", "sum"),
   M("spellsLearned", "Character", "Experience", "Spells learned", "sum"),
@@ -237,6 +238,7 @@ for _, m in ipairs(ns.METRICS) do
   ns.METRIC_BY_ID[m.id] = m
 end
 ns.METRIC_BY_ID.sessionTime.gameSource = "/played"
+ns.METRIC_BY_ID.timesCamped.note = "How often you gathered around a campfire."
 -- Where gold goes (Money.lua): one cause per change of money, so these never add up to more than
 -- Gold earned and Gold spent.
 ns.METRIC_BY_ID.goldOnRepairs.note = "Repair all, and one item at a time at a vendor. Repairs paid by a guild "
@@ -583,6 +585,9 @@ local function CharValue(char, metric, ownOnly)
   end
   if v ~= nil then
     return v, true
+  end
+  if metric.gameOnly then
+    return nil, false
   end
   return char.stats and char.stats[metric.id], false
 end
