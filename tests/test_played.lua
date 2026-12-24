@@ -128,7 +128,7 @@ end)
 t.test("the tooltip says the value is from /played", function()
   ns.ToggleWindow()
   local parts = ns.GetWindowParts()
-  local time = parts.categoryButtons[#parts.categoryButtons - 1] -- Time, before Rolls
+  local time = parts.categoryButtons[#parts.categoryButtons] -- Time, the last one
   time:GetScript("OnClick")(time)
   local line
   for _, l in ipairs(parts.lines) do

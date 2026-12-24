@@ -178,7 +178,7 @@ t.test("the window: lifetime values, own counts in the tooltip, -- when missing"
   setStat(107, "3000")
   ns.ToggleWindow() -- reads the statistics on open
   local parts = ns.GetWindowParts()
-  parts.categoryButtons[5]:GetScript("OnClick")(parts.categoryButtons[5]) -- Combat
+  parts.categoryButtons[7]:GetScript("OnClick")(parts.categoryButtons[7]) -- Combat
   t.eq(value("Creatures killed"), "3,000", "read again on open")
   t.eq(value("Critters killed"), "|cff888888--|r", "game-only without a value")
   local _, kills = value("Creatures killed")
@@ -190,7 +190,7 @@ t.test("the window: lifetime values, own counts in the tooltip, -- when missing"
   line:GetScript("OnEnter")(line)
   t.eq(tooltipHas("Lifetime, from the game's statistics"), true, "lifetime")
   t.eq(tooltipHas("counted since"), false, "no Countless count for kills")
-  parts.categoryButtons[6]:GetScript("OnClick")(parts.categoryButtons[6]) -- Deaths
+  parts.categoryButtons[8]:GetScript("OnClick")(parts.categoryButtons[8]) -- Deaths
   t.eq(value("Deaths"), "4", "game value shown")
   t.eq(select(2, value("Deaths")).gameIcon:IsShown(), true, "logo on deaths")
   _, line = value("Deaths")
@@ -198,7 +198,7 @@ t.test("the window: lifetime values, own counts in the tooltip, -- when missing"
   line:GetScript("OnEnter")(line)
   t.eq(tooltipHas("Lifetime, from the game's statistics"), true, "lifetime")
   t.eq(tooltipHas("Countless: 1, counted since"), true, "own count and since")
-  parts.categoryButtons[8]:GetScript("OnClick")(parts.categoryButtons[8]) -- Dungeons and raids
+  parts.categoryButtons[10]:GetScript("OnClick")(parts.categoryButtons[10]) -- Dungeons and raids
   t.eq(value("Different bosses killed"), "2", "bosses")
   t.eq(select(2, value("Instances entered")).gameIcon:IsShown(), false, "no logo on Countless's own counts")
   t.eq(tooltipHas("|TInterface\\Glues\\Common\\Glues-WoW-Logo:14:28|t Lifetime"), true, "logo in the tooltip")

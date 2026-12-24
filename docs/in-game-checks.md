@@ -239,7 +239,7 @@ game" means an automated test proves it.
 | 76 | Compare (step 2): a creature, yourself, or in combat: a chat line says why, nothing changes. Also "Compare with target" in the character menu appears only with a player targeted | open |
 | 77 | Compare (step 3): open the game's Achievement window and compare there, after Countless compared: it still works | open |
 | 78 | Compare (step 4): `/reload`: the compared entry is gone, and `Countless.lua` in SavedVariables has no trace of the other player | not needed in game (2026-12-22): `tests/test_compare.lua` covers that nothing is saved |
-| 79 | Coming next (PR #38 step 1): `/cl`: all 15 buttons fit without scrolling and the window looks right at your UI scale. The Summary shows the Hardcore countdown under the tagline and nothing overlaps it | open |
+| 79 | Coming next (PR #38 step 1): `/cl`: all 16 buttons (with Skills) fit without scrolling and the window looks right at your UI scale. The Summary shows the Hardcore countdown under the tagline and nothing overlaps it | open |
 | 80 | Coming next (step 2): hover Hardcore: tooltip with the date and the planned Hardcore stats. Click it: nothing happens and it never lights up | not needed in game (2026-12-22): `tests/test_window.lua` covers it; the tooltip is looked at in check 79 |
 | 81 | Coming next (step 3): click Coming next: the page is readable on the parchment. Click the GitHub box, Ctrl+C, paste in a browser: the address is right. Same for the CurseForge box. Type in the box: the address stays. Escape leaves the box; after closing the window, movement keys work | open |
 | 82 | Coming next (step 4): on the page, type in the search box, then clear it: back on the page | not needed in game (2026-12-22): `tests/test_window.lua` covers it |
