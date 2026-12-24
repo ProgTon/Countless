@@ -139,3 +139,63 @@ All notable changes to **Countless** are documented in this file.
   runs off the screen with many characters.
 - The category list stops above "Hide stats with no value": if more categories are added than
   fit, the list scrolls with the mouse wheel instead of covering the checkbox.
+
+## Build history before 1.0.0
+
+How Countless was put together before its first release: every merged pull request, newest first,
+with the date it was merged (Swedish time) and its number. What the addon does is described above.
+
+- 2026-12-23 (#55) Count all emotes, clearer stat texts, and fixes from the repo review
+- 2026-12-23 (#54) Remaining stats merged; first release planned as 1.0.0
+- 2026-12-23 (#50) Count mails sent and durability lost
+- 2026-12-23 (#49) Count loot roll results
+- 2026-12-23 (#48) Distance by way of travelling, time moving and standing, steps
+- 2026-12-23 (#47) Emotes, says and yells, spells cast, targets and places visited
+- 2026-12-23 (#46) Items looted, fishing, skill-ups, crafting, reputation and duels
+- 2026-12-23 (#45) Damage, healing and more from the game's damage meter
+- 2026-12-23 (#53) Check 64 (language note) passed on 2026-12-21
+- 2026-12-23 (#52) Keep the Coming next list in step with the roadmap
+- 2026-12-23 (#51) Plan counting t-bags
+- 2026-12-22 (#44) Bring roadmap, release notes and catalogue in line with what's built
+- 2026-12-22 (#43) Record passed checks and drop the ones automated tests prove
+- 2026-12-22 (#42) Link the CurseForge page on Coming next
+- 2026-12-22 (#41) Death details (levels, places and the last 20 deaths)
+- 2026-12-22 (#40) Where gold goes and comes from (repairs, vendors, training, auctions, mail, trades)
+- 2026-12-22 (#39) Time per level and time dead, AFK, resting, in instances, mounted, on flights
+- 2026-12-22 (#38) Hardcore teaser, greyed-out Hardcore category and Coming next page
+- 2026-12-22 (#37) Plan a Coming next page with feedback links
+- 2026-12-21 (#36) Plan a Hardcore teaser and disabled category
+- 2026-12-21 (#35) Plan a Hardcore category
+- 2026-12-21 (#34) Leftovers after the /roll and compare merges
+- 2026-12-21 (#31) Compare with another player's game statistics
+- 2026-12-21 (#30) Count /roll results in a Rolls category
+- 2026-12-21 (#33) PR template and a release step for status
+- 2026-12-21 (#32) Bring docs in line with what's built and tested (2026-12-21)
+- 2026-12-21 (#29) No flying mounts on Forever, drop that jump check
+- 2026-12-21 (#28) Count jumps from the ground
+- 2026-12-21 (#26) Stat ideas inbox (other players' statistics)
+- 2026-12-21 (#27) Plans after the 2026-12-21 merges and the 2026-12-19 test run
+- 2026-12-21 (#21) Say which stats depend on the client language
+- 2026-12-21 (#25) Bring the roadmap up to date with decisions and check results
+- 2026-12-21 (#23) Coverage of played time, when you play, login history
+- 2026-12-21 (#22) Summary page with chosen stats and metric counts
+- 2026-12-21 (#20) Count circles run and the most in a row
+- 2026-12-21 (#19) Review findings (corpse runs, deaths after a resurrection, menu and category list)
+- 2026-12-21 (#18) Search box and hide-empty-stats toggle in the window
+- 2026-12-21 (#15) Count rare events (batch B)
+- 2026-12-19 (#13) Plan tracking every catalogue stat
+- 2026-12-17 (#17) Add the "How many times did I...?" tagline
+- 2026-12-16 (#16) Lifetime level-ups from the character's level
+- 2026-12-16 (#14) Count a death once, not again on login or reload while dead
+- 2026-12-16 (#12) Save characters by GUID, show full name and ruleset
+- 2026-12-16 (#11) Fill Time logged in from /played
+- 2026-12-16 (#10) Statistics-style window with per-character rows
+- 2026-12-16 (#9) Show the game's own statistics
+- 2026-12-16 (#6) Statistics-style stats window
+- 2026-12-16 (#4) Count the first metrics per character
+- 2026-12-15 (#8) Addon icon
+- 2026-12-15 (#7) VS Code tasks for check.sh and deploy.sh
+- 2026-12-15 (#5) Player-facing README without the kit link
+- 2026-12-15 (#3) Cover every category in the first batch
+- 2026-12-15 (#2) Metrics catalogue and Statistics-style UI decision
+- 2026-12-15 (#1) Set up Countless from the wow-addon-kit template

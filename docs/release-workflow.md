@@ -29,6 +29,9 @@ a pushed tag needs the owner's explicit approval (see `../wow-addon-kit/AGENTS.m
 An agent may prepare steps 1–5 and suggest the version; the owner does 6–8.
 
 1. Move `## [Unreleased]` entries in `CHANGELOG.md` to `## [x.y.z] - YYYY-MM-DD`.
+   First release only: also add a line to "Build history before 1.0.0" at the bottom of
+   `CHANGELOG.md` for each pull request merged since its newest line (merge date, number,
+   title). The list ends there; later versions have their own sections.
 2. Replace the contents of `RELEASE_NOTES.md` with that version's section, under the heading
    `# Countless x.y.z`. If this is skipped, CurseForge shows the previous version's notes.
 3. Set `## Version: x.y.z` in `Countless.toc`.
