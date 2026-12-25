@@ -188,7 +188,7 @@ three timers and forgets the last position (a boat may carry a standing player),
 `PLAYER_LEAVING_WORLD` / `PLAYER_ENTERING_WORLD` stop and forget too. After a loading screen in the middle of a move, the times start again only once a sample sees another position: the stop event may never come (🎮). Flight paths have their own chain
 (`SampleFlight`): one sample a second from the flight timer's start until one sample after it
 stops, feeding `distanceFlown` only, never Circles run. Worked out when shown (`compute`): `distance`
-(the five added up), `steps` (distance on foot over 0.83 yards), `timeStanding` (time logged in
+(the five added up), `steps` (distance on foot over 2.4 yards, `ns.MOVE.STRIDE`), `timeStanding` (time logged in
 since `sinceTime.timeOnFoot`, minus the three moving times and the flight time since
 `stats.movementFrom`, the flight timer's value when movement counting started; never below 0; time in vehicles has no timer and counts as standing still, which the tooltip says).
 Cost: about 2.4 µs per sample in a plain Lua run (no tables per sample), 4 samples a second only

@@ -11,7 +11,9 @@
 local _, ns = ...
 
 ns.MOVE = {
-  STRIDE = 0.83, -- yards per step on foot, for the estimated steps
+  -- Yards per step on foot, for the estimated steps. Measured in game on a male human
+  -- (2026-12-25): 50 steps showed as 49. Other races may differ (in-game check 117).
+  STRIDE = 2.4,
   -- yards per second, per way
   LIMIT = { foot = 15, swimming = 15, mounted = 40, vehicle = 40, flight = 150 },
 }
