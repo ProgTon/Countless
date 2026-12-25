@@ -264,6 +264,8 @@ local function ShowStatTooltip(line)
   GameTooltip:AddLine(metric.label, 1, 1, 1)
   if line.charKey then
     GameTooltip:AddLine(CharacterName(key))
+  elseif line.holder then
+    GameTooltip:AddLine("Character: " .. line.holder, 1, 1, 1)
   end
   if metric.kind == "keyed" then
     local entries = {}
@@ -929,6 +931,9 @@ local function ShowTileTooltip(tile)
 end
 
 local function CreateSummary()
+  -- Money is long (three numbers and three coins), so its tiles use a smaller font.
+  local valueFont = FontObject("GameFontHighlightHuge", "GameFontHighlightLarge", "GameFontNormalLarge")
+  local moneyFont = FontObject("GameFontHighlightLarge", "GameFontNormalLarge")
   local frame = CreateFrame("Frame", nil, window)
   frame:SetAllPoints(scrollFrame)
   summary = { frame = frame, tiles = {}, counts = {} }
@@ -953,10 +958,11 @@ local function CreateSummary()
     local tile = Box(frame)
     local column, row = (i - 1) % TILE_COLUMNS, math.floor((i - 1) / TILE_COLUMNS)
     tile:SetSize(tileWidth, TILE_HEIGHT)
+    tile.valueFont, tile.moneyFont = valueFont, moneyFont
     tile.x, tile.y = TILE_GAP + column * (tileWidth + TILE_GAP), -34 - row * (TILE_HEIGHT + TILE_GAP)
     tile:SetPoint("TOPLEFT", frame, "TOPLEFT", tile.x, tile.y)
     tile.value:SetPoint("TOP", tile, "TOP", 0, -8)
-    tile.value:SetWidth(tileWidth - 8)
+    tile.value:SetWidth(tileWidth - 2 * (GAME_ICON_WIDTH + 4)) -- clear of the game's logo in the corner
     tile.value:SetWordWrap(false)
     tile.label:SetPoint("BOTTOM", tile, "BOTTOM", 0, 8)
     tile.label:SetWidth(tileWidth - 34)
@@ -1034,10 +1040,15 @@ function RefreshSummary()
   end
   for i, tile in ipairs(summary.tiles) do
     local metric = metrics[i]
-    tile.metric = metric
+    tile.metric, tile.holder = metric, nil
+    local font = metric and metric.format == "money" and tile.moneyFont or tile.valueFont
+    if font then
+      tile.value:SetFontObject(font)
+    end
     if metric then
       local value, holder, fromGame = ns.GetStat(key, metric.id)
-      tile.value:SetText(ns.FormatStat(metric, value, holder, not ns.HasValue(key, metric, value)))
+      tile.holder = holder -- whose record it is: named in the tooltip, there's no room on the tile
+      tile.value:SetText(ns.FormatStat(metric, value, nil, not ns.HasValue(key, metric, value)))
       tile.label:SetText(metric.label)
       tile.gameIcon:SetShown(fromGame == true)
       tile:SetAlpha(1)
