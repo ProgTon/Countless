@@ -128,7 +128,7 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 
 ## Comparing with another player
 
-`/cl compare` (target a player) or "Compare statistics" in the window's character menu (shown
+`/cl compare` (target a player) or "Inspect statistics" in the window's character menu (shown
 with a player targeted) calls `ns.CompareWith("target")`. It refuses (with a chat line) a
 non-player, yourself, combat, a unit
 `CanInspect` refuses, and while Blizzard's own achievement comparison is shown
