@@ -74,8 +74,8 @@ uploaded by hand. Change the icon by editing the script and rerunning it, not by
   `game.sessionTime` was last brought up to date, so a `/reload` carries it on), `dead` (this death
   is counted and the character hasn't been seen alive since; the game sends `PLAYER_DEAD` again
   when a character logs in as an unreleased corpse, in game check 28), `meter` (what was counted
-  per damage meter session, `Damage.lua`) and `lootDrops` (the last 50 loot roll drops counted,
-  `LootRolls.lua`).
+  per damage meter session, `Damage.lua`), `lootDrops` (the last 50 loot roll drops counted,
+  `LootRolls.lua`) and `gathered` (the last 20 veins, herbs and corpses counted, as "stat GUID").
 
 Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the layout changes.
 

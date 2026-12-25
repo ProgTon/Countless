@@ -29,15 +29,25 @@ local function SpellName(spellID)
   return ns.IsReadable(name) and name or nil
 end
 
+local kindBySpell = {} -- spell ID -> its GATHER entry or false, so each spell is looked up once
 local function GatherKind(spellID)
+  local kind = kindBySpell[spellID]
+  if kind ~= nil then
+    return kind
+  end
   local name = SpellName(spellID)
-  for _, kind in ipairs(GATHER) do
-    for _, id in ipairs(kind.spells) do
+  kind = false
+  for _, entry in ipairs(GATHER) do
+    for _, id in ipairs(entry.spells) do
       if id == spellID or (name and SpellName(id) == name) then
-        return kind
+        kind = entry
       end
     end
   end
+  if kind or name then -- without a name the answer may change once the game has it
+    kindBySpell[spellID] = kind
+  end
+  return kind
 end
 
 local spellFrame = CreateFrame("Frame")
