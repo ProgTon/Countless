@@ -397,14 +397,14 @@ end
 
 -- Chests and boxes opened: a loot from an object in the world (a chest) or from an item (a lockbox, a
 -- clam) that is no vein, herb or fishing catch. The game sends no CHAT_MSG_OPENING for the player's own
--- chests. Every loot window counts; the unique stat counts an object in the world once. Items count
--- every time in both: a stack of clams shares one GUID. Counted when the loot closes, because the
--- gathering cast can arrive after the loot opened.
+-- chests. Every loot window counts; the unique stat counts each object or item once, as each has its own
+-- GUID (lockboxes and clams don't stack). Counted when the loot closes, because the gathering cast can
+-- arrive after the loot opened.
 local function CountOpened()
   if openedSource and not lootGathered and not catchCounted then
     ns.Add("containersOpened")
     if openedSource:find("^Item%-") then
-      ns.Add("uniqueContainers")
+      AddSourceOnce("uniqueContainers", openedSource)
     else
       -- Remembered as before the unique stat existed, so chests counted then don't count again.
       AddSourceOnce("uniqueContainers", openedSource, "containersOpened")
