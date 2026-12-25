@@ -18,6 +18,9 @@ and its number, newest merge first. Pull requests that changed nothing for playe
   are greyed out, and "Countless in numbers" is hidden.
 - The character menu's "Compare with target" is now called "Inspect statistics" and has the
   Countless icon. It still shows when you have a player targeted.
+- Looking at another player now says "inspect" everywhere: "Inspecting: <name>", "Stop
+  inspecting" and `/cl inspect` (`/cl compare` still works). The Summary heading asks "How many
+  times did <name>...?", and the Hardcore countdown is left out there.
 - Stats are easier to find. A new Skills category holds skill-ups, spells learned, items crafted
   and fishing catches. Hearthstone bound is under Travel, durability and broken items under
   Character, and gold mailed under Wealth. Rolls comes right after Loot, and Loot starts with the

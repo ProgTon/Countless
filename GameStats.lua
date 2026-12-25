@@ -104,7 +104,7 @@ function ns.ReadGameStats()
   ReadStatsInto(game, GetStatistic)
 end
 
--- Comparing with another player -------------------------------------------------------------
+-- Inspecting another player -----------------------------------------------------------------
 -- Another player's game statistics, through the game's achievement comparison (the same
 -- calls as Blizzard's Achievement window). Session only, never saved: ns.compared =
 -- { guid, name, class, time, game = { [metric id] = value }, char }. Window.lua shows it as a
@@ -157,20 +157,20 @@ compareFrame:SetScript("OnEvent", function(_, _, guid)
     guid = who.guid, name = who.name, class = who.class, time = time(), game = game,
     char = { name = who.name, class = who.class, game = game, stats = {} }, -- what ns.LookupChar returns
   }
-  ns.Print("Compared with " .. who.name .. ".")
+  ns.Print("Inspecting " .. who.name .. ".")
   if ns.ShowCompared then
     ns.ShowCompared()
   end
 end)
 
--- Starts a comparison with a unit (a player, not yourself). Prints why when it can't.
+-- Starts inspecting a unit (a player, not yourself). Prints why when it can't.
 function ns.CompareWith(unit)
   if not (SetAchievementComparisonUnit and GetComparisonStatistic and unit and UnitExists(unit)) then
-    ns.Print("Target a player first, then /cl compare.")
+    ns.Print("Target a player first, then /cl inspect.")
     return false
   end
   if not UnitIsPlayer(unit) then
-    ns.Print("You can only compare with players.")
+    ns.Print("You can only inspect players.")
     return false
   end
   if UnitIsUnit(unit, "player") then
@@ -178,11 +178,11 @@ function ns.CompareWith(unit)
     return false
   end
   if InCombatLockdown() then
-    ns.Print("Can't compare in combat.")
+    ns.Print("Can't inspect in combat.")
     return false
   end
   if CanInspect and not CanInspect(unit) then
-    ns.Print("Can't compare with that player right now.")
+    ns.Print("Can't inspect that player right now.")
     return false
   end
   if AchievementFrameComparison and AchievementFrameComparison:IsShown() then

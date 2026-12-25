@@ -809,13 +809,13 @@ local function RefreshHeader()
   else
     text = ns.LookupChar(selectedChar) and CharacterName(selectedChar, true) or "?"
     if selectedChar == ns.COMPARED_KEY then
-      text = "Compared: " .. text
+      text = "Inspecting: " .. text
     end
   end
   SetPickerText(text)
   removeButton:SetShown(selectedChar ~= false and selectedChar ~= ns.charKey)
   if selectedChar == ns.COMPARED_KEY then
-    removeButton:SetText("Stop comparing")
+    removeButton:SetText("Stop inspecting")
   else
     removeButton:SetText(removeArmed and "Click again to remove" or "Remove character")
   end
@@ -1029,9 +1029,12 @@ end
 
 function RefreshSummary()
   local key = CharKey()
-  SetSummaryTeaser(ns.HardcoreTeaser(ns.ServerNow(), ns.HasHardcoreCharacter()))
   local metrics = {}
   local inspect = Inspecting()
+  -- The heading is about whoever is shown. The Hardcore teaser speaks to you: not while inspecting.
+  local who = inspect and CharacterName(ns.COMPARED_KEY, true) or "I"
+  summary.tagline:SetText("How many times did " .. who .. "...?")
+  SetSummaryTeaser(not inspect and ns.HardcoreTeaser(ns.ServerNow(), ns.HasHardcoreCharacter()) or nil)
   for _, id in ipairs(ns.SummaryIDs(inspect)) do
     local metric = ns.METRIC_BY_ID[id]
     if metric and (not inspect or ns.IsInspectable(metric)) and #metrics < SUMMARY_MAX then
@@ -1182,7 +1185,7 @@ local function RulesetOrder(ruleset)
   return RULESET_ORDER[ruleset] or 100, ruleset
 end
 
--- Whether the target is a player you could compare with (/cl compare checks the rest).
+-- Whether the target is a player you could inspect (/cl inspect checks the rest).
 local function CanCompareTarget()
   return UnitExists("target") and UnitIsPlayer("target") and not UnitIsUnit("target", "player") and true or false
 end
@@ -1223,7 +1226,7 @@ local function MenuEntries()
     end
   end
   if ns.compared then
-    entries[#entries + 1] = { header = "Compared (this session)" }
+    entries[#entries + 1] = { header = "Inspected (this session)" }
     entries[#entries + 1] = ns.COMPARED_KEY
   end
   entries[#entries + 1] = false
@@ -1763,7 +1766,7 @@ local function CreateWindow()
   window:Hide()
 end
 
--- Opens the window on the compared player (called when a comparison arrives).
+-- Opens the window on the inspected player (called when their statistics arrive).
 function ns.ShowCompared()
   if not window then
     CreateWindow()

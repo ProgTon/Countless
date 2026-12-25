@@ -8,7 +8,7 @@ Counts everything your character does, from jumps to /roll results.
 |---|---|
 | `Database.lua` | SavedVariables defaults and migration (`ns.InitDB`), this character's entry (`ns.InitCharacter`, `ns.RemoveCharacter`). No UI. |
 | `Metrics.lua` | The list of metrics (`ns.METRICS`; a `language` field marks English-only or name-storing metrics, `ns.IsEnglishClient`), changing stats (`ns.Add`, `ns.SetMax`, `ns.AddKeyed`) and reading them for one or all characters (`ns.GetStat`, `ns.GetOwnStat`, `ns.GetSince`). A metric with a `game` field also has the game's own statistic; `gameOnly` ones come only from there. No events, no UI. |
-| `GameStats.lua` | The game's own statistics (`ns.ReadGameStats`, `ns.ParseStatistic`): reads `GetStatistic` for every metric with a `game` ID, plus every "<Boss> kills (<Instance>)" statistic, into the character's `game` table (one reader, `ReadStatsInto`, shared with the comparison). Also comparing with another player (`ns.CompareWith`, `ns.ClearCompared`, `ns.compared`, below). |
+| `GameStats.lua` | The game's own statistics (`ns.ReadGameStats`, `ns.ParseStatistic`): reads `GetStatistic` for every metric with a `game` ID, plus every "<Boss> kills (<Instance>)" statistic, into the character's `game` table (one reader, `ReadStatsInto`, shared with inspecting). Also inspecting another player (`ns.CompareWith`, `ns.ClearCompared`, `ns.compared`, below). |
 | `UI.lua` | Formatting (`ns.FormatCoins`, `ns.FormatNumber`, `ns.FormatDuration`, `ns.FormatDate`, `ns.ClassColored`) and frame helpers (`ns.CreateButton`, ...). |
 | `Core.lua` | Event frame, `ADDON_LOADED`, `/countless` command. |
 | `Circles.lua` | Circles run (`ns.CircleSample`, `ns.ResetCircle`, thresholds in `ns.CIRCLE`): spots a full circle from position and facing samples. Pure logic, no WoW API; fed by `Tracker.lua`. |
@@ -109,7 +109,7 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 | `PLAYER_ALIVE`, `PLAYER_UNGHOST` | `Tracker.lua` | Alive again: clears `CountlessCharDB.dead`, and the skip above. Looked at again 1 s later (`AliveLater`: Time dead, spirit releases), in case the game's answer lags. |
 | `QUEST_ACCEPTED`, `QUEST_TURNED_IN` | `Tracker.lua` | Quests accepted and completed. |
 | `PLAYER_STARTED_MOVING` / `_STOPPED_MOVING`, `PLAYER_LEAVING_WORLD` | `Tracker.lua` | Movement samples and the moving timers, below. |
-| `INSPECT_ACHIEVEMENT_READY` (registered only while waiting) | `GameStats.lua` | The other player's statistics are ready, see "Comparing with another player". Ignored unless the GUID is the one asked for. |
+| `INSPECT_ACHIEVEMENT_READY` (registered only while waiting) | `GameStats.lua` | The other player's statistics are ready, see "Inspecting another player". Ignored unless the GUID is the one asked for. |
 | `PLAYER_ENTERING_WORLD` (neither flag) | `Tracker.lua` | Loading screens. |
 | `PLAYER_EQUIPMENT_CHANGED`, `LEARNED_SPELL_IN_SKILL_LINE`, `BARBER_SHOP_OPEN`, `HEARTHSTONE_BOUND`, `SCREENSHOT_SUCCEEDED` | `Tracker.lua` | Character counters, one per event. |
 | `CHAT_MSG_LOOT`, `CHAT_MSG_SKILL`, `CHAT_MSG_COMBAT_FACTION_CHANGE`, `TRADE_SKILL_ITEM_CRAFTED_RESULT`, `CHAT_MSG_SYSTEM` (duel texts) | `Tracker.lua` → `Messages.lua` | Items looted (by quality), skill-ups, reputation, items crafted (`data.quantity`), duels. |
@@ -127,10 +127,10 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 | `GROUP_JOINED`, `PARTY_INVITE_REQUEST`, `TRADE_SHOW`, `CHAT_MSG_WHISPER`, `CHAT_MSG_BN_WHISPER`, `CHAT_MSG_WHISPER_INFORM`, `CHAT_MSG_BN_WHISPER_INFORM`, `CHAT_MSG_GUILD`, `TRADE_CLOSED`, `UI_INFO_MESSAGE` | `Tracker.lua` | Groups, invites, trade windows (completed when `UI_INFO_MESSAGE` is `ERR_TRADE_COMPLETE`, otherwise cancelled one second after `TRADE_CLOSED`; one table per trade guards against `TRADE_CLOSED` firing twice), whispers received and sent, own guild messages (sender GUID, arg 12, must be readable and the player's). Messages are counted, never read or stored. |
 | `GetPVPLifetimeStats` | `GameStats.lua` | Honorable kills (the game's lifetime number), read with the statistics. |
 
-## Comparing with another player
+## Inspecting another player
 
-`/cl compare` (target a player) or "Inspect statistics" in the window's character menu (shown
-with a player targeted) calls `ns.CompareWith("target")`. It refuses (with a chat line) a
+`/cl inspect` or `/cl compare` (target a player) or "Inspect statistics" in the window's
+character menu (shown with a player targeted) calls `ns.CompareWith("target")`. It refuses (with a chat line) a
 non-player, yourself, combat, a unit
 `CanInspect` refuses, and while Blizzard's own achievement comparison is shown
 (`AchievementFrameComparison:IsShown()`; the game has one comparison at a time). Otherwise it
@@ -142,10 +142,11 @@ range limit was seen (step 0, 2026-12-21). Never saved: `ns.compared` lives unti
 `CountlessDB` never holds another player's data. `ns.LookupChar(ns.COMPARED_KEY)` returns
 `ns.compared.char`, a character with only a `game` table, so the window's usual reading
 (`ns.GetStat`, `ns.HasValue`) shows `--` for everything the game has no statistic for. It isn't
-part of "All characters". The picker lists it under "Compared (this session)"; its Remove button
-becomes "Stop comparing"; rows don't expand; a row's tooltip adds "You: <your value>".
+part of "All characters". The picker lists it under "Inspected (this session)"; its Remove button
+becomes "Stop inspecting"; the picker button reads "Inspecting: <name>", the Summary heading asks
+"How many times did <name>...?" without the Hardcore teaser; rows don't expand; a row's tooltip adds "You: <your value>".
 
-While the compared player is shown, only `ns.IsInspectable` metrics (a statistic ID, or the boss
+While the inspected player is shown, only `ns.IsInspectable` metrics (a statistic ID, or the boss
 kills) are listed and searched. A category without any is greyed and ignores clicks, and if it
 was open the Summary is shown instead. The Summary has its own picks,
 `settings.inspectSummary`, and hides "Countless in numbers".

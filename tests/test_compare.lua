@@ -131,7 +131,7 @@ end
 t.test("refusals say why and ask for nothing", function()
   target.player = false
   t.eq(ns.CompareWith("target"), false, "a creature")
-  t.eq(lastChat():find("only compare with players") ~= nil, true, "message")
+  t.eq(lastChat():find("only inspect players") ~= nil, true, "message")
   target.player, target.self = true, true
   t.eq(ns.CompareWith("target"), false, "yourself")
   target.self, combat = false, true
@@ -170,7 +170,7 @@ t.test("the answer is read, then the game's comparison is cleared", function()
   t.eq(comparing, nil, "released")
   t.eq(ns.CompareWaiting(), false, "done")
   C_Timer.RunPending() -- the time-out finds nothing waiting
-  t.eq(lastChat():find("Compared with Dolf Redmane") ~= nil, true, "chat line")
+  t.eq(lastChat():find("Inspecting Dolf Redmane") ~= nil, true, "chat line")
 end)
 
 t.test("your own statistics are read as before", function()
@@ -182,8 +182,8 @@ end)
 t.test("the window opens on the compared player, with -- where the game has nothing", function()
   local parts = ns.GetWindowParts()
   t.eq(parts.window:IsShown(), true, "opened")
-  t.eq(parts.picker:GetText():find("Compared: ") ~= nil, true, "picker")
-  t.eq(parts.removeButton:GetText(), "Stop comparing", "button")
+  t.eq(parts.picker:GetText():find("Inspecting: ") ~= nil, true, "picker")
+  t.eq(parts.removeButton:GetText(), "Stop inspecting", "button")
 end)
 
 local function value(label)
@@ -227,7 +227,7 @@ t.test("the menu lists the compared player and 'Inspect statistics'", function()
     end
   end
   local all = table.concat(texts, "|")
-  t.eq(all:find("Compared", 1, true) ~= nil, true, "section")
+  t.eq(all:find("Inspected (this session)", 1, true) ~= nil, true, "section")
   t.eq(all:find("Inspect statistics", 1, true) ~= nil, true, "action")
   t.eq(all:find("Media\\icon:", 1, true) ~= nil, true, "icon")
   target.player = false
@@ -265,7 +265,7 @@ t.test("asking again: the first request's time-out doesn't end the second", func
   ns.ClearCompared()
 end)
 
-t.test("stop comparing goes back to your character", function()
+t.test("stop inspecting goes back to your character", function()
   wow.fire("INSPECT_ACHIEVEMENT_READY", target.guid) -- too late: ignored
   t.eq(ns.compared, nil, "late answer ignored")
   ns.CompareWith("target")
@@ -273,11 +273,15 @@ t.test("stop comparing goes back to your character", function()
   local parts = ns.GetWindowParts()
   parts.removeButton:GetScript("OnClick")(parts.removeButton)
   t.eq(ns.compared, nil, "forgotten")
-  t.eq(parts.picker:GetText():find("Compared") == nil, true, "picker back")
+  t.eq(parts.picker:GetText():find("Inspecting") == nil, true, "picker back")
 end)
 
-t.test("/cl compare starts a comparison", function()
+t.test("/cl inspect starts inspecting, and /cl compare still does", function()
   SlashCmdList["COUNTLESS"]("compare")
+  t.eq(comparing, "target", "old name")
+  wow.fire("INSPECT_ACHIEVEMENT_READY", target.guid)
+  ns.ClearCompared()
+  SlashCmdList["COUNTLESS"]("inspect")
   t.eq(comparing, "target", "asked the game")
   wow.fire("INSPECT_ACHIEVEMENT_READY", target.guid)
   t.eq(ns.compared ~= nil, true, "compared")
@@ -320,6 +324,26 @@ t.test("inspecting: only stats the game has for others", function()
   ns.ClearSearch()
 end)
 
+t.test("inspecting: the heading names them, without your Hardcore teaser", function()
+  local parts = ns.GetWindowParts()
+  local teaser = ns.HardcoreTeaser
+  ns.HardcoreTeaser = function()
+    return "Hardcore arrives soon."
+  end
+  click(parts.summaryButton)
+  local heading = parts.summary.tagline:GetText()
+  t.eq(heading:find("Dolf Redmane", 1, true) ~= nil, true, "their name")
+  t.eq(heading:find("did I", 1, true), nil, "not about you")
+  t.eq(parts.summary.teaser:IsShown(), false, "no teaser")
+  parts.removeButton:GetScript("OnClick")(parts.removeButton)
+  click(parts.summaryButton)
+  t.eq(parts.summary.tagline:GetText(), "How many times did I...?", "yours again")
+  t.eq(parts.summary.teaser:IsShown(), true, "teaser back")
+  ns.HardcoreTeaser = teaser
+  ns.CompareWith("target")
+  wow.fire("INSPECT_ACHIEVEMENT_READY", target.guid)
+end)
+
 t.test("inspecting: empty categories are grey and do nothing", function()
   ns.RefreshWindow()
   for _, name in ipairs({ "Skills", "Loot", "Rolls", "Social", "Time" }) do
@@ -360,7 +384,7 @@ end)
 t.test("your own view is unchanged after inspecting", function()
   local parts = ns.GetWindowParts()
   click(category("Deaths"))
-  parts.removeButton:GetScript("OnClick")(parts.removeButton) -- Stop comparing
+  parts.removeButton:GetScript("OnClick")(parts.removeButton) -- Stop inspecting
   t.eq(category("Time").unavailable, false, "back")
   click(category("Character"))
   t.eq(row("Logins") ~= nil, true, "all rows")
