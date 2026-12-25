@@ -63,6 +63,9 @@ ns.METRICS = {
   M("spellsLearned", "Skills", "Skills", "Spells learned", "sum"),
   M("itemsCrafted", "Skills", "Professions", "Items crafted", "sum"),
   M("fishingCatches", "Skills", "Professions", "Fishing catches", "sum"),
+  M("oreVeinsMined", "Skills", "Professions", "Ore veins mined", "sum"),
+  M("herbsPicked", "Skills", "Professions", "Herbs picked", "sum"),
+  M("creaturesSkinned", "Skills", "Professions", "Creatures skinned", "sum"),
 
   M("moneyEarned", "Wealth", "Gold", "Gold earned", "sum", "money"),
   M("moneySpent", "Wealth", "Gold", "Gold spent", "sum", "money"),
@@ -307,6 +310,11 @@ ns.METRIC_BY_ID.lootQuality.nameFormat = function(key)
   return ns.QualityName(key)
 end
 ns.METRIC_BY_ID.fishingCatches.note = "Loot windows opened while fishing."
+ns.METRIC_BY_ID.containersOpened.note = "Chests, lockboxes, clams and quest objects you loot. Ore, herbs and "
+  .. "fishing don't count."
+ns.METRIC_BY_ID.oreVeinsMined.note = "Each vein once, however many swings it takes."
+ns.METRIC_BY_ID.herbsPicked.note = "Each herb once."
+ns.METRIC_BY_ID.creaturesSkinned.note = "Each corpse once."
 ns.METRIC_BY_ID.skillUps.language = "names" -- skill names in the client's language
 ns.METRIC_BY_ID.skillUps.note = "Professions and weapon skills. A few may be missed: the game hides some "
   .. "messages in combat."

@@ -7,12 +7,19 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ## [Unreleased]
 
+### Added
+
+- New stats under Skills: ore veins mined, herbs picked and creatures skinned. Each vein, herb or
+  corpse counts once, however many swings it takes. Works in every client language.
+
 ### Changed
 
 - The Summary page is now called Dashboard. Your picked stats stay as they are.
 
 ### Fixed
 
+- "Things opened" didn't count chests. It now counts every chest, lockbox, clam or quest object you
+  loot, and starts over from 0. Ore, herbs and fishing don't count. Works in every client language.
 - "Steps (estimated)" was nearly three times too high: it used a real person's step length, and
   characters cover more ground per step. Steps you already have are corrected too, so the number drops.
 

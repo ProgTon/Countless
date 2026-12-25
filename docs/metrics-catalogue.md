@@ -106,7 +106,7 @@ a "Built" note is only there where it adds something.
 | Need / greed / pass rolls | `START_LOOT_ROLL`, hook `RollOnLoot` | ✅ / 🆕 | Rare | |
 | Items destroyed | `hooksecurefunc("DeleteCursorItem")` | ✅ | Rare | `DELETE_ITEM_CONFIRM` only opens the dialog (it can be cancelled), so the delete itself is counted; the hook runs only on a confirmed destroy (check 61 OK, 2026-12-19). Built in PR #15 (owner, 2026-12-19). |
 | Items used | hook `C_Container.UseContainerItem` | ✅ | Moderate | Not built: the hook also fires for selling and misses the action bar. |
-| Lockboxes and containers opened | `CHAT_MSG_OPENING` | ✅ | Rare | |
+| Things opened (chests, lockboxes, clams, quest objects) | `LOOT_READY` or `LOOT_OPENED` + `GetLootSourceInfo`, at `LOOT_CLOSED` | ✅ 🎮 | Moderate | Not ore, herbs or fishing. `CHAT_MSG_OPENING` isn't sent for the player's own chests (2026-12-25). |
 | Currency gained | `CHAT_MSG_CURRENCY` | ✅ | Rare | |
 
 ### Travel
@@ -192,7 +192,8 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 |---|---|---|---|---|
 | ★ Skill-ups | `CHAT_MSG_SKILL` | ✅ | Moderate | Built (`SKILL_RANK_UP`, weapon skills too, opens by skill). Message can be secret: skipped (a few may be missed). |
 | Items crafted | `TRADE_SKILL_ITEM_CRAFTED_RESULT` (✅, 4 seen) | ✅ | Rare | Built: `data.quantity`, at least 1; not the chat message (4,402 in the probe, other players' too). |
-| Fish caught, herbs, ore | `CHAT_MSG_LOOT` while gathering | ✅ 🎮 | Frequent | Fishing catches built (`LOOT_READY` or `LOOT_OPENED` + `IsFishingLoot`). Herbs and ore not built: needs a way to tell gathering loot from other loot. |
+| Ore veins mined, herbs picked, creatures skinned | `UNIT_SPELLCAST_SUCCEEDED` (player) + `GetLootSourceInfo` | 🎮 | Rare | Built (`Tracker.lua`): one per vein, herb or corpse, by the loot source's GUID, so several swings count once. Every client language. Mining 3564 and skinning 8618 seen on Forever. |
+| Fish caught | `LOOT_READY` or `LOOT_OPENED` + `IsFishingLoot` | ✅ 🎮 | Frequent | Built. |
 
 ### Dungeons and raids
 

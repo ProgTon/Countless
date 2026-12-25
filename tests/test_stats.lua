@@ -224,7 +224,6 @@ t.test("rare events: one count each", function()
     HEARTHSTONE_BOUND = "hearthBinds",
     SCREENSHOT_SUCCEEDED = "screenshots",
     LOOT_OPENED = "lootWindows",
-    CHAT_MSG_OPENING = "containersOpened",
     CHAT_MSG_CURRENCY = "currencyRewards",
     LFG_PROPOSAL_SUCCEEDED = "dungeonFinderGroups",
     LFG_COMPLETION_REWARD = "dungeonFinderDone",

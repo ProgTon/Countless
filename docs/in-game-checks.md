@@ -204,7 +204,7 @@ game" means an automated test proves it.
 | 41 | Type `combat`: the whole Combat category; `zzz`: "No stats match"; the clear button (x) brings back the category; clicking a category also clears the search | OK (2026-12-19) |
 | 42 | In the box, Escape leaves it without closing the window; a second Escape closes the window | OK (2026-12-19) |
 | 43 | Tick "Hide stats with no value": `--` rows disappear, 0 rows (e.g. Deaths 0, UI reloads 0) stay. `/reload`, reopen: still ticked | OK (2026-12-19) |
-| 44 | Things opened (review finding 4): open a lockbox or chest: +1. Then stand next to another player who opens something: no change. Print the messages with the line below. Gathering isn't expected here: mining sent no `CHAT_MSG_OPENING` (2026-12-25, build 71619, KitProbe; herbs untested) | open |
+| 44 | Things opened (`/probe`, recorded): open a chest: +1. Open a lockbox or clam from your bags: +1. Mine a vein or pick a herb: no change. Failed 2026-12-25 (build 71619, KitProbe): a loot at 14:46 with an opening cast and chest-like items sent no `CHAT_MSG_OPENING`, the only thing counted then. Counts the loot source since; to run again | open |
 | 45 | Gear slots changed (finding 5): log in and `/reload` without changing gear: no change. Swap one item: +1 | OK (2026-12-19) |
 | 46 | Groups joined (finding 5): `/reload` while in a group: no change. Leave and join a group: +1 | open |
 | 47 | Times crowd-controlled (finding 6): note what a stun plus a silence at the same time counts (1 or 2) | open |
@@ -270,6 +270,9 @@ game" means an automated test proves it.
 | 107 | Dashboard money: `/cl`, choose "All characters", Dashboard. Expect: money in a smaller font than the other numbers, no character name and nothing cut off, clear of the game's logo. Hover "Most gold owned": the tooltip says "Character: " and the name | open |
 | 110 | Inspect window button: inspect a player. Expect a "Stats" button with the Countless icon under the window, bottom left, not overlapping anything (with and without Forever IRS). It opens their statistics. Then inspect again, target someone else, and click it: it opens the player the inspect window shows, or says to target them again | open. Owner 2026-12-25, from the branch build: "the inspect feature works well"; these steps weren't reported one by one |
 | 111 | "Inspect target": `/cl` with nothing targeted: the button, top right, is grey. Target a player: it lights up; click it: their statistics. It overlaps nothing, also next to "Stop inspecting" and "Remove character". The character menu has no inspect entry. While inspecting, close the window (Escape) and open it again: your own stats | open. Owner 2026-12-25, from the branch build: "the inspect feature works well"; these steps weren't reported one by one |
+| 112 | Ore veins mined (`/probe`, recorded): mine two ore veins, one that takes several swings. Expect Ore veins mined +2, one for each vein | open |
+| 113 | Creatures skinned (`/probe`, recorded): skin two corpses. Expect Creatures skinned +2 | open |
+| 114 | Herbs picked (`/probe`, recorded): on a character with Herbalism, pick two herbs. Expect Herbs picked +2, and Things opened doesn't change | open |
 | 115 | Damage after a new login (fix for a double count found in check 94's session, 2026-12-25, build 71619): note Damage done in `/cl`, log out to the character screen, log in, don't fight, wait 30 s, `/reload`. Expect: unchanged. Then fight once: it grows by that fight only | OK (2026-12-25, owner by eye: Damage done no longer doubled after a relog; no KitProbe file) |
 | 116 | Steps: `/cl`, Travel: note Steps (estimated). Run in a straight line, count 50 footsteps, stop. Expect: about +50 (45 to 55) | OK (2026-12-25, owner, male human, build not noted): 25 steps of the right leg, so 50, gave +49 (2355 to 2404) with the step length at 2.4 yards. Before the fix, roughly 20 steps gave +57 (6386 to 6443) at 0.83 yards |
 | 117 | Steps on another race (`/probe`): check 116 on a very small or very large character (gnome, tauren). Expect: about +50 (45 to 55). If it's off, the step length needs a value per race (and sex): 2.4 x steps shown / steps counted | open |
@@ -301,12 +304,6 @@ For checks 69 and 70, watch the number with:
 
 ```
 /dump C.jumps
-```
-
-Check 44 prints every opening message and whether it names you:
-
-```
-/run local f=CreateFrame("Frame") f:RegisterEvent("CHAT_MSG_OPENING") f:SetScript("OnEvent",function(_,_,m,...) print(issecretvalue(m) and "SECRET" or m,...) end)
 ```
 
 The game's money statistics for check 30 (copper values in coin icons):

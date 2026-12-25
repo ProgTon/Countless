@@ -531,6 +531,25 @@ t.test("data from 1.0.0-beta.1: the meter totals start over once, for every char
   CountlessDB = saved
 end)
 
+t.test("schema 3: Things opened starts over once; the meter totals only from schema 1", function()
+  local saved = CountlessDB
+  for from = 1, 2 do
+    local function values() return { damageDone = 900, containersOpened = 3, deaths = 2 } end
+    CountlessDB = { schemaVersion = from, chars = { a = { stats = values(), since = values(), sinceTime = values() } } }
+    ns.InitDB()
+    for _, field in ipairs({ "stats", "since", "sinceTime" }) do
+      local got = CountlessDB.chars.a[field]
+      t.eq(got.containersOpened, nil, field .. " of things opened from " .. from)
+      t.eq(got.damageDone, from == 2 and 900 or nil, field .. " of damage from " .. from)
+      t.eq(got.deaths, 2, field .. " of other stats stay")
+    end
+    CountlessDB.chars.a.stats.containersOpened = 4
+    ns.InitDB()
+    t.eq(CountlessDB.chars.a.stats.containersOpened, 4, "only once")
+  end
+  CountlessDB = saved
+end)
+
 t.test("DAMAGE_METER_COMBAT_SESSION_UPDATED is never registered", function()
   local f = io.open("Tracker.lua"):read("*a")
   t.eq(f:find("function handlers.DAMAGE_METER_COMBAT_SESSION_UPDATED", 1, true), nil, "no handler")

@@ -44,14 +44,17 @@
 --   dead = true while a counted death isn't over, so the game sending it again doesn't count
 --   meter = what was counted per damage meter session (Damage.lua)
 --   lootDrops = the last 50 loot roll drops counted (LootRolls.lua)
+--   gathered = the last 20 veins, herbs, corpses and chests counted, "stat GUID" (Tracker.lua)
 local _, ns = ...
 
-ns.SCHEMA_VERSION = 2
+ns.SCHEMA_VERSION = 3
 
 -- The damage meter totals that 1.0.0-beta.1 could count again after a login (schema 2 starts them
 -- over). "Most damage in one fight" is a maximum, so it couldn't grow that way.
 local RECOUNTED = { "damageDone", "healingDone", "absorbs", "interrupts", "dispels", "damageTaken",
   "avoidableDamage", "overkill", "spellDamage" }
+-- Before schema 3 "Things opened" didn't count chests: it starts over, so "counted since" is right.
+local OPENED = { "containersOpened" }
 
 local ACCOUNT_DEFAULTS = {
   settings = {
@@ -80,6 +83,19 @@ local function ApplyDefaults(target, defaults)
   end
 end
 
+-- Every character starts these stats over, with a new "counted since".
+local function StartOver(db, ids)
+  for _, char in pairs(db.chars) do
+    for _, field in ipairs({ "stats", "since", "sinceTime" }) do
+      if type(char) == "table" and type(char[field]) == "table" then
+        for _, id in ipairs(ids) do
+          char[field][id] = nil
+        end
+      end
+    end
+  end
+end
+
 -- Upgrades saved data from older versions. Add a step for each SCHEMA_VERSION bump.
 local function Migrate(db)
   local from = db.schemaVersion or ns.SCHEMA_VERSION
@@ -88,15 +104,12 @@ local function Migrate(db)
   if db == CountlessCharDB and (from < 2 or not db.schemaVersion) then
     ns.MeterFreshLogin()
   end
-  if from < 2 and type(db.chars) == "table" then -- the account data
-    for _, char in pairs(db.chars) do
-      for _, field in ipairs({ "stats", "since", "sinceTime" }) do
-        if type(char) == "table" and type(char[field]) == "table" then
-          for _, id in ipairs(RECOUNTED) do
-            char[field][id] = nil
-          end
-        end
-      end
+  if type(db.chars) == "table" then -- the account data
+    if from < 2 then
+      StartOver(db, RECOUNTED)
+    end
+    if from < 3 then
+      StartOver(db, OPENED)
     end
   end
   db.schemaVersion = math.max(from, ns.SCHEMA_VERSION)
