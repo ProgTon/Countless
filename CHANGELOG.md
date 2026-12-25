@@ -11,6 +11,9 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 - A "Stats" button with the Countless icon under the game's inspect window opens that player's
   statistics.
+- "Inspect statistics" is also in the game's right-click menu on a friendly player (target,
+  focus, party and raid frames). It's left out in combat, in dungeons, raids and battlegrounds,
+  and with the gamepad interface, where adding to that menu can break it.
 - Inspecting a player has its own Summary picks. Right-click stats while inspecting to choose up
   to 8; your own Summary stays as it is.
 

@@ -288,6 +288,9 @@ and comparing is a bonus. Everything players see about another player says "insp
 "compare" stays for your own characters and the guild page.
 
 A "Stats" button under the game's inspect window opens it too (owner, 2026-12-25; check 110).
+It's also in the game's right-click menu on a player (owner, 2026-12-25; checks 108 and 109),
+except where adding to that menu is known to cause trouble: combat, instances, hostile players
+and the gamepad interface. There `/cl inspect` and the window's character menu remain.
 
 ### Inspecting: its own summary, only WoW's stats (owner, 2026-12-25; built for 1.0.0, check 106 open)
 
