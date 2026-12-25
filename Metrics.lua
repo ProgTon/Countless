@@ -310,6 +310,8 @@ ns.METRIC_BY_ID.lootQuality.nameFormat = function(key)
   return ns.QualityName(key)
 end
 ns.METRIC_BY_ID.fishingCatches.note = "Loot windows opened while fishing."
+ns.METRIC_BY_ID.containersOpened.note = "Chests, lockboxes, clams and quest objects you loot. Ore, herbs and "
+  .. "fishing don't count."
 ns.METRIC_BY_ID.oreVeinsMined.note = "Each vein once, however many swings it takes."
 ns.METRIC_BY_ID.herbsPicked.note = "Each herb once."
 ns.METRIC_BY_ID.creaturesSkinned.note = "Each corpse once."

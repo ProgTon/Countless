@@ -204,7 +204,7 @@ game" means an automated test proves it.
 | 41 | Type `combat`: the whole Combat category; `zzz`: "No stats match"; the clear button (x) brings back the category; clicking a category also clears the search | OK (2026-12-19) |
 | 42 | In the box, Escape leaves it without closing the window; a second Escape closes the window | OK (2026-12-19) |
 | 43 | Tick "Hide stats with no value": `--` rows disappear, 0 rows (e.g. Deaths 0, UI reloads 0) stay. `/reload`, reopen: still ticked | OK (2026-12-19) |
-| 44 | Things opened (review finding 4): open a lockbox or chest: +1. Then stand next to another player who opens something: no change. Print the messages with the line below. Gathering isn't expected here: mining sent no `CHAT_MSG_OPENING` (2026-12-25, build 71619, KitProbe; herbs untested) | open |
+| 44 | Things opened (`/probe`, recorded): open a chest: +1. Open a lockbox or clam from your bags: +1. Mine a vein or pick a herb: no change. Failed 2026-12-25 (build 71619, KitProbe): a loot at 14:46 with an opening cast and chest-like items sent no `CHAT_MSG_OPENING`, the only thing counted then. Counts the loot source since; to run again | open |
 | 45 | Gear slots changed (finding 5): log in and `/reload` without changing gear: no change. Swap one item: +1 | OK (2026-12-19) |
 | 46 | Groups joined (finding 5): `/reload` while in a group: no change. Leave and join a group: +1 | open |
 | 47 | Times crowd-controlled (finding 6): note what a stun plus a silence at the same time counts (1 or 2) | open |
@@ -304,12 +304,6 @@ For checks 69 and 70, watch the number with:
 
 ```
 /dump C.jumps
-```
-
-Check 44 prints every opening message and whether it names you:
-
-```
-/run local f=CreateFrame("Frame") f:RegisterEvent("CHAT_MSG_OPENING") f:SetScript("OnEvent",function(_,_,m,...) print(issecretvalue(m) and "SECRET" or m,...) end)
 ```
 
 The game's money statistics for check 30 (copper values in coin icons):
