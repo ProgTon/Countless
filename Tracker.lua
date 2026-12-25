@@ -356,6 +356,9 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
     C_Timer.After(30, ns.ReadDamageMeter)
   end
   ns.ReadDamageMeter()
+  if isInitialLogin and InCombatLockdown() then
+    ns.MeterFought() -- logged in mid-fight: what the listed ones don't have counts
+  end
   -- Money and XP start from nothing at login and /reload (fresh Lua state); after other
   -- loading screens this catches up on anything PLAYER_MONEY didn't report, with no cause.
   ns.ClearMoneyContexts()
@@ -447,7 +450,7 @@ end
 
 function handlers.PLAYER_REGEN_DISABLED()
   combatStart = GetTime()
-  ns.MeterFightStarted()
+  ns.MeterFought()
 end
 
 function handlers.PLAYER_REGEN_ENABLED()
@@ -459,6 +462,7 @@ function handlers.PLAYER_REGEN_ENABLED()
     combatStart = nil
   end
   -- The game's damage meter (Damage.lua): now, and once more a second later for late data.
+  ns.MeterFought()
   ns.ReadDamageMeter()
   C_Timer.After(1, ns.ReadDamageMeter)
 end

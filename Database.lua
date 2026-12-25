@@ -83,6 +83,11 @@ end
 -- Upgrades saved data from older versions. Add a step for each SCHEMA_VERSION bump.
 local function Migrate(db)
   local from = db.schemaVersion or ns.SCHEMA_VERSION
+  -- The character data: what the meter already lists isn't new. Also at the first load ever
+  -- (no version yet), which may be a /reload after installing while playing.
+  if db == CountlessCharDB and (from < 2 or not db.schemaVersion) then
+    ns.MeterFreshLogin()
+  end
   if from < 2 and type(db.chars) == "table" then -- the account data
     for _, char in pairs(db.chars) do
       for _, field in ipairs({ "stats", "since", "sinceTime" }) do
