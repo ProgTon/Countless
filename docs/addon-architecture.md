@@ -9,6 +9,7 @@ Counts everything your character does, from jumps to /roll results.
 | `Database.lua` | SavedVariables defaults and migration (`ns.InitDB`), this character's entry (`ns.InitCharacter`, `ns.RemoveCharacter`). No UI. |
 | `Metrics.lua` | The list of metrics (`ns.METRICS`; a `language` field marks English-only or name-storing metrics, `ns.IsEnglishClient`), changing stats (`ns.Add`, `ns.SetMax`, `ns.AddKeyed`) and reading them for one or all characters (`ns.GetStat`, `ns.GetOwnStat`, `ns.GetSince`). A metric with a `game` field also has the game's own statistic; `gameOnly` ones come only from there. No events, no UI. |
 | `GameStats.lua` | The game's own statistics (`ns.ReadGameStats`, `ns.ParseStatistic`): reads `GetStatistic` for every metric with a `game` ID, plus every "<Boss> kills (<Instance>)" statistic, into the character's `game` table (one reader, `ReadStatsInto`, shared with inspecting). Also inspecting another player (`ns.CompareWith`, `ns.ClearCompared`, `ns.compared`, below). |
+| `UnitMenu.lua` | "Inspect statistics" in the game's right-click menu on a player, see "Inspecting another player". |
 | `UI.lua` | Formatting (`ns.FormatCoins`, `ns.FormatNumber`, `ns.FormatDuration`, `ns.FormatDate`, `ns.ClassColored`) and frame helpers (`ns.CreateButton`, ...). |
 | `Core.lua` | Event frame, `ADDON_LOADED`, `/countless` command. |
 | `Circles.lua` | Circles run (`ns.CircleSample`, `ns.ResetCircle`, thresholds in `ns.CIRCLE`): spots a full circle from position and facing samples. Pure logic, no WoW API; fed by `Tracker.lua`. |
@@ -128,6 +129,14 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 | `GetPVPLifetimeStats` | `GameStats.lua` | Honorable kills (the game's lifetime number), read with the statistics. |
 
 ## Inspecting another player
+
+`UnitMenu.lua` adds one button to `MENU_UNIT_PLAYER`, `MENU_UNIT_PARTY` and `MENU_UNIT_RAID_PLAYER`
+with `Menu.ModifyMenu`, registered when the file loads. Addon entries in these menus run tainted,
+and other addons report broken menus or blocked actions from it, so: one plain button, no
+initializers, the game's own entries untouched, and nothing added in combat, in an instance, with
+the gamepad interface, or for anything but a friendly player with a readable GUID. A click checks
+the unit is still the same player, then calls `ns.CompareWith(unit)`. Chat names and the friends
+list have no unit to read, so they get no entry.
 
 `/cl inspect` or `/cl compare` (target a player) or "Inspect statistics" in the window's
 character menu (shown with a player targeted) calls `ns.CompareWith("target")`. It refuses (with a chat line) a

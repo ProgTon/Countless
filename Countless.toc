@@ -17,6 +17,7 @@ Metrics.lua
 GameStats.lua
 UI.lua
 Core.lua
+UnitMenu.lua
 Circles.lua
 Patterns.lua
 Rolls.lua
