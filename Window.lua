@@ -154,29 +154,47 @@ end
 -- Summary page ---------------------------------------------------------------------------
 
 -- The stats the summary shows, chosen by the player (right-click a stat), saved account-wide.
--- Until the player changes it, these. Unknown IDs (a metric removed later) are skipped.
+-- There are two sets: your own, and one for players you inspect, which can only hold stats the
+-- game has for them (ns.IsInspectable). Until the player changes a set, its default. Unknown
+-- IDs (a metric removed later) are skipped.
 local SUMMARY_MAX = 8
-local SUMMARY_DEFAULT = {
-  "sessionTime", "levelUps", "questsCompleted", "deaths", "zones", "fights", "mostMoney", "jumps",
+local SUMMARY_SETS = {
+  own = {
+    setting = "summary",
+    default = {
+      "sessionTime", "levelUps", "questsCompleted", "deaths", "zones", "fights", "mostMoney", "jumps",
+    },
+  },
+  inspect = {
+    setting = "inspectSummary",
+    default = {
+      "kills", "deaths", "questsCompleted", "mostMoney", "killingBlows", "bossKills", "flights", "hearthstones",
+    },
+  },
 }
 
--- The chosen metric IDs (a list, in order). Never nil.
-function ns.SummaryIDs()
-  return CountlessDB.settings.summary or SUMMARY_DEFAULT
+-- The chosen metric IDs (a list, in order), for inspected players if inspect. Never nil.
+function ns.SummaryIDs(inspect)
+  local set = SUMMARY_SETS[inspect and "inspect" or "own"]
+  return CountlessDB.settings[set.setting] or set.default
+end
+
+local function Inspecting()
+  return selectedChar == ns.COMPARED_KEY
 end
 
 local function SummaryIndex(id)
-  for i, chosen in ipairs(ns.SummaryIDs()) do
+  for i, chosen in ipairs(ns.SummaryIDs(Inspecting())) do
     if chosen == id then
       return i
     end
   end
 end
 
--- Adds a stat to the summary, or removes it if it's there. Returns false if it's full.
-function ns.ToggleSummary(id)
+-- Adds a stat to a summary set, or removes it if it's there. Returns false if it's full.
+function ns.ToggleSummary(id, inspect)
   local ids = {}
-  for _, chosen in ipairs(ns.SummaryIDs()) do
+  for _, chosen in ipairs(ns.SummaryIDs(inspect)) do
     if ns.METRIC_BY_ID[chosen] then -- drop IDs of metrics that no longer exist
       ids[#ids + 1] = chosen
     end
@@ -191,10 +209,12 @@ function ns.ToggleSummary(id)
     table.remove(ids, at)
   elseif #ids >= SUMMARY_MAX then
     return false
+  elseif inspect and not (ns.METRIC_BY_ID[id] and ns.IsInspectable(ns.METRIC_BY_ID[id])) then
+    return true -- nothing to add: the window doesn't show such a stat while inspecting
   else
     ids[#ids + 1] = id
   end
-  CountlessDB.settings.summary = ids
+  CountlessDB.settings[SUMMARY_SETS[inspect and "inspect" or "own"].setting] = ids
   return true
 end
 
@@ -350,7 +370,7 @@ end
 local function OnLineClick(line, button)
   if button == "RightButton" then
     if line.metric and not line.charKey and not line.detail then
-      if ns.ToggleSummary(line.metric.id) then
+      if ns.ToggleSummary(line.metric.id, Inspecting()) then
         ns.RefreshWindow()
       else
         ns.Print("The summary shows at most " .. SUMMARY_MAX .. " stats. Right-click one there to remove it.")
@@ -624,11 +644,42 @@ local function Matches(text)
   return text ~= nil and text:lower():find(searchText, 1, true) ~= nil
 end
 
+-- While inspecting, only the stats the game has for other players.
+local function Visible(metric)
+  return not Inspecting() or ns.IsInspectable(metric)
+end
+
+local function HasVisible(category)
+  for _, section in ipairs(category.sections) do
+    for _, metric in ipairs(section.metrics) do
+      if Visible(metric) then
+        return true
+      end
+    end
+  end
+  return false
+end
+
 -- The sections to show: the selected category's, or while searching, every section with a
 -- match in any category (all of a section's stats when its section or category name matches).
 local function ShownSections()
   if searchText == "" then
-    return categories[selectedCategory].sections
+    if not Inspecting() then
+      return categories[selectedCategory].sections
+    end
+    local shown = {}
+    for _, section in ipairs(categories[selectedCategory].sections) do
+      local metrics = {}
+      for _, metric in ipairs(section.metrics) do
+        if Visible(metric) then
+          metrics[#metrics + 1] = metric
+        end
+      end
+      if #metrics > 0 then
+        shown[#shown + 1] = { name = section.name, metrics = metrics }
+      end
+    end
+    return shown
   end
   local shown = {}
   for _, category in ipairs(categories) do
@@ -637,7 +688,7 @@ local function ShownSections()
       local sectionMatches = categoryMatches or Matches(section.name)
       local metrics = {}
       for _, metric in ipairs(section.metrics) do
-        if sectionMatches or Matches(metric.label) then
+        if Visible(metric) and (sectionMatches or Matches(metric.label)) then
           metrics[#metrics + 1] = metric
         end
       end
@@ -735,6 +786,18 @@ local function SetPickerText(text)
   fontString:SetWordWrap(false)
 end
 
+-- Greys a category button out (it does nothing when clicked), or puts it back.
+local function SetUnavailable(button, unavailable)
+  button.unavailable = unavailable
+  button.background:SetAlpha(unavailable and 0.45 or 1)
+  button.highlight:SetAlpha(unavailable and 0 or 1)
+  if unavailable then
+    button.text:SetTextColor(0.5, 0.5, 0.5)
+  else
+    button.text:SetTextColor(1, 0.82, 0) -- GameFontNormal's gold
+  end
+end
+
 local function RefreshHeader()
   local text
   if selectedChar == false then
@@ -754,6 +817,7 @@ local function RefreshHeader()
   end
   -- While searching, the results come from every category: none is lit.
   for i, button in ipairs(categoryButtons) do
+    SetUnavailable(button, not HasVisible(categories[i]))
     button.selected:SetShown(searchText == "" and i == selectedCategory)
   end
   summaryButton.selected:SetShown(searchText == "" and selectedCategory == SUMMARY)
@@ -770,6 +834,9 @@ function ns.RefreshWindow()
     selectedChar = ns.charKey or false
   end
   ns.FlushSession()
+  if selectedCategory > SUMMARY and not HasVisible(categories[selectedCategory]) then
+    selectedCategory = SUMMARY -- a category with nothing to show for an inspected player
+  end
   RefreshHeader()
   -- Exactly one of the summary, the "Coming next" page and the stats is shown; a search always
   -- shows stats.
@@ -830,7 +897,7 @@ local function OnTileClick(tile, button)
     return
   end
   if button == "RightButton" then
-    ns.ToggleSummary(tile.metric.id)
+    ns.ToggleSummary(tile.metric.id, Inspecting())
     GameTooltip:Hide()
     ns.RefreshWindow()
     return
@@ -956,9 +1023,11 @@ function RefreshSummary()
   local key = CharKey()
   SetSummaryTeaser(ns.HardcoreTeaser(ns.ServerNow(), ns.HasHardcoreCharacter()))
   local metrics = {}
-  for _, id in ipairs(ns.SummaryIDs()) do
-    if ns.METRIC_BY_ID[id] and #metrics < SUMMARY_MAX then
-      metrics[#metrics + 1] = ns.METRIC_BY_ID[id]
+  local inspect = Inspecting()
+  for _, id in ipairs(ns.SummaryIDs(inspect)) do
+    local metric = ns.METRIC_BY_ID[id]
+    if metric and (not inspect or ns.IsInspectable(metric)) and #metrics < SUMMARY_MAX then
+      metrics[#metrics + 1] = metric
     end
   end
   for i, tile in ipairs(summary.tiles) do
@@ -976,6 +1045,11 @@ function RefreshSummary()
       tile.gameIcon:Hide()
       tile:SetAlpha(0.85)
     end
+  end
+  -- The counts are about Countless, not the inspected player.
+  summary.countsTitle:SetShown(not inspect)
+  for _, box in ipairs(summary.counts) do
+    box:SetShown(not inspect)
   end
   local total, own, fromGame = ns.MetricCounts()
   summary.counts[1].value:SetText(ns.FormatNumber(total))
@@ -1410,7 +1484,10 @@ local function CreateCategoryButton(i, name, parent, slot)
   text:SetJustifyH("LEFT")
   text:SetText(name)
   button.text = text
-  button:SetScript("OnClick", function()
+  button:SetScript("OnClick", function(self)
+    if self.unavailable then
+      return
+    end
     selectedCategory = i
     ns.ClearSearch()
     scrollFrame:SetVerticalScroll(0) -- start the category at its top
@@ -1439,7 +1516,17 @@ local function CreateCategoryList()
   categoryList:SetScrollChild(child)
   summaryButton = CreateCategoryButton(SUMMARY, "Summary", child, 1)
   for i, category in ipairs(categories) do
-    categoryButtons[i] = CreateCategoryButton(i, category.name, child, i + 1)
+    local button = CreateCategoryButton(i, category.name, child, i + 1)
+    button:SetScript("OnEnter", function(self)
+      if self.unavailable then
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(category.name, 1, 1, 1)
+        GameTooltip:AddLine("WoW has no statistics for this to inspect.", 0.8, 0.8, 0.8, true)
+        GameTooltip:Show()
+      end
+    end)
+    button:SetScript("OnLeave", HideTooltip)
+    categoryButtons[i] = button
   end
   -- Hardcore: not a category yet. Grey, doing nothing when clicked; the mouse stays on for its tooltip.
   hardcoreButton = CreateCategoryButton(nil, "Hardcore", child, #categories + 2)

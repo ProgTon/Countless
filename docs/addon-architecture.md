@@ -45,6 +45,7 @@ uploaded by hand. Change the icon by editing the script and rerunning it, not by
 - `CountlessDB` (account): `schemaVersion`, `settings.minimap` (LibDBIcon),
   `settings.window` (window position: `point`, `relativePoint`, `x`, `y`), `settings.hideEmpty`
   (the window hides stats with no value), `settings.summary` (the summary page's stat IDs),
+  `settings.inspectSummary` (the same for inspected players),
   `chars[player GUID] = { guid, name, realm, ruleset, class, level, stats, game, since,
   sinceTime, history, deathLog }` (`history`: the login history, one entry per day, see "Events and hooks"; `deathLog`: the last 20 deaths, `Deaths.lua`). `name` is the
   first name and surname ("First Last": on Forever, `UnitName("player")` returns the surname
@@ -143,6 +144,11 @@ range limit was seen (step 0, 2026-12-21). Never saved: `ns.compared` lives unti
 (`ns.GetStat`, `ns.HasValue`) shows `--` for everything the game has no statistic for. It isn't
 part of "All characters". The picker lists it under "Compared (this session)"; its Remove button
 becomes "Stop comparing"; rows don't expand; a row's tooltip adds "You: <your value>".
+
+While the compared player is shown, only `ns.IsInspectable` metrics (a statistic ID, or the boss
+kills) are listed and searched. A category without any is greyed and ignores clicks, and if it
+was open the Summary is shown instead. The Summary has its own picks,
+`settings.inspectSummary`, and hides "Countless in numbers".
 
 ## Movement samples (Circles run, distance, time moving)
 

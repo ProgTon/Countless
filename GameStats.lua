@@ -105,6 +105,12 @@ function ns.ReadGameStats()
 end
 
 -- Comparing with another player -------------------------------------------------------------
+
+-- Whether a compared player can have a value for this stat: it has a statistic ID, or it's the
+-- boss kills (read by statistic name). Not Honorable kills: the game only tells you your own.
+function ns.IsInspectable(metric)
+  return type(metric.game) == "number" or metric.id == "bossKills"
+end
 -- Another player's game statistics, through the game's achievement comparison (the same
 -- calls as Blizzard's Achievement window). Session only, never saved: ns.compared =
 -- { guid, name, class, time, game = { [metric id] = value }, char }. Window.lua shows it as a

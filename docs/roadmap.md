@@ -283,29 +283,21 @@ The owner wants this in the first release: look at another player's stats. Two k
   broadcast. Needs a setting to refuse sharing. Guildmates are the exception: they share
   automatically ("Guild page", below).
 
-### Inspecting: its own summary, only WoW's stats (owner's idea, 2026-12-25; plan, not built)
+### Inspecting: its own summary, only WoW's stats (owner, 2026-12-25; built for 1.0.0, check 106 open)
 
-Inspecting a player only gives the game's statistics (31 of the 165 stats). Today the Summary
-shows your own picks for them too, so 5 of the 8 default tiles read `--`, and every page lists
-rows that can never have a value.
+Inspecting a player only gives the game's statistics (30 of the 165 stats; not Honorable kills,
+which the game only tells you about yourself). Decided by the owner, before 1.0.0:
 
 - **A second set of Summary picks** for inspected players, saved account-wide
   (`CountlessDB.settings.inspectSummary`, up to 8). Right-click while inspecting changes this set;
-  your own set stays as it is. Only stats with a game statistic can be in it. Default: total
-  kills, deaths, quests completed, most gold owned, honorable kills, different bosses killed,
-  flight paths taken, times hearthed.
+  your own set stays as it is. Default: total kills, deaths, quests completed, most gold owned,
+  killing blows, different bosses killed, flight paths taken, times hearthed.
 - **Countless-only stats are hidden while inspecting**, in the pages and in search, whatever
-  "Hide stats with no value" says (the owner asked whether to hide them). Game statistics
-  without a value for that player still follow that setting.
+  "Hide stats with no value" says. Game statistics without a value for that player still follow
+  that setting.
 - **Categories with no game statistic** (Skills, Loot, Rolls, Social, Time) are greyed out like
-  Hardcore, so the list doesn't jump around. Being on one when you switch to the player shows the
-  Summary.
-- **"Countless in numbers" is hidden** on the inspect summary: it counts Countless's stats, not
-  the player's.
-
-Size: small. `Window.lua`, `Database.lua` (the new setting), tests and docs; one PR, two or
-three in-game checks in KitProbe's `/probe`. Suggested before 1.0.0, since inspecting is part of
-the first release.
+  Hardcore. Being on one when you switch to the player shows the Summary.
+- **"Countless in numbers" is hidden** on the inspect summary.
 
 ### Fair comparing (owner, 2026-12-25, after 1.0.0)
 

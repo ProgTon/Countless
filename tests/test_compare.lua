@@ -283,4 +283,108 @@ t.test("/cl compare starts a comparison", function()
   t.eq(ns.compared ~= nil, true, "compared")
 end)
 
+local function click(button, mouse)
+  button:GetScript("OnClick")(button, mouse)
+end
+local function category(name)
+  for _, button in ipairs(ns.GetWindowParts().categoryButtons) do
+    if button.text:GetText() == name then
+      return button
+    end
+  end
+end
+local function tileLabels()
+  local labels = {}
+  for _, tile in ipairs(ns.GetWindowParts().summary.tiles) do
+    if tile.metric then
+      labels[#labels + 1] = tile.label:GetText()
+    end
+  end
+  return table.concat(labels, "|")
+end
+
+t.test("inspecting: only stats the game has for others", function()
+  local parts = ns.GetWindowParts()
+  click(category("Deaths"))
+  t.eq(row("Deaths") ~= nil, true, "a game statistic")
+  click(category("Character"))
+  t.eq(row("Times camped") ~= nil, true, "the one game statistic")
+  t.eq(row("Logins"), nil, "Countless-only, hidden whatever the checkbox says")
+  t.eq(CountlessDB.settings.hideEmpty and true or false, false, "checkbox off")
+  click(category("Combat"))
+  t.eq(row("Total kills") ~= nil, true, "shown without a value")
+  t.eq(row("Honorable kills"), nil, "the game only has your own")
+  parts.searchBox:SetText("jumps")
+  parts.searchBox:GetScript("OnTextChanged")(parts.searchBox)
+  t.eq(row("Jumps"), nil, "search skips them too")
+  ns.ClearSearch()
+end)
+
+t.test("inspecting: empty categories are grey and do nothing", function()
+  ns.RefreshWindow()
+  for _, name in ipairs({ "Skills", "Loot", "Rolls", "Social", "Time" }) do
+    t.eq(category(name).unavailable, true, name)
+  end
+  t.eq(category("Character").unavailable, false, "has Times camped")
+  click(category("Combat"))
+  click(category("Time"))
+  t.eq(category("Combat").selected:IsShown(), true, "the click did nothing")
+  wow.tooltip = {}
+  category("Time"):GetScript("OnEnter")(category("Time"))
+  t.eq(tooltipHas("no statistics for this"), true, "says why")
+end)
+
+t.test("inspecting: its own summary picks", function()
+  local parts = ns.GetWindowParts()
+  click(parts.summaryButton)
+  t.eq(tileLabels():find("Total kills", 1, true) ~= nil, true, "inspect default")
+  t.eq(tileLabels():find("Jumps", 1, true), nil, "not yours")
+  t.eq(#ns.SummaryIDs(true), 8, "eight")
+  for _, id in ipairs(ns.SummaryIDs(true)) do
+    t.eq(ns.IsInspectable(ns.METRIC_BY_ID[id]), true, id)
+  end
+  t.eq(parts.summary.countsTitle:IsShown(), false, "no counts title")
+  t.eq(parts.summary.counts[1]:IsShown(), false, "no counts")
+  click(parts.summary.tiles[1], "RightButton")
+  t.eq(#CountlessDB.settings.inspectSummary, 7, "removed from the inspect set")
+  t.eq(CountlessDB.settings.summary, nil, "yours untouched")
+  click(category("Character"))
+  click(row("Times camped"), "RightButton")
+  t.eq(CountlessDB.settings.inspectSummary[8], "timesCamped", "added by right-click")
+  ns.ToggleSummary("deaths", true) -- make room
+  ns.ToggleSummary("jumps", true)
+  t.eq(CountlessDB.settings.inspectSummary[8], nil, "a Countless-only stat can't be added")
+  CountlessDB.settings.inspectSummary = nil
+end)
+
+t.test("your own view is unchanged after inspecting", function()
+  local parts = ns.GetWindowParts()
+  click(category("Deaths"))
+  parts.removeButton:GetScript("OnClick")(parts.removeButton) -- Stop comparing
+  t.eq(category("Time").unavailable, false, "back")
+  click(category("Character"))
+  t.eq(row("Logins") ~= nil, true, "all rows")
+  click(parts.summaryButton)
+  t.eq(tileLabels():find("Jumps", 1, true) ~= nil, true, "your picks")
+  t.eq(parts.summary.counts[1]:IsShown(), true, "counts")
+  click(category("Time"))
+  ns.CompareWith("target")
+  wow.fire("INSPECT_ACHIEVEMENT_READY", target.guid)
+  t.eq(parts.summary.frame:IsShown(), true, "opens on the summary")
+  parts.picker:GetScript("OnClick")(parts.picker)
+  for _, b in ipairs(parts.menuButtons) do
+    if b:IsShown() and b.key == ns.charKey then
+      click(b)
+    end
+  end
+  click(category("Time"))
+  parts.picker:GetScript("OnClick")(parts.picker)
+  for _, b in ipairs(parts.menuButtons) do
+    if b:IsShown() and b.key == ns.COMPARED_KEY then
+      click(b)
+    end
+  end
+  t.eq(parts.summary.frame:IsShown(), true, "an empty category falls back to the summary")
+end)
+
 t.done()
