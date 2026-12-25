@@ -467,7 +467,8 @@ A page in the window, like the summary page (its own entry at the bottom of the 
 
 ### Before the first release (1.0.0)
 
-Status: `1.0.0-beta.1` released as a beta on 2026-12-24, before the checks. 1.0.0 is not released yet.
+Status: `1.0.0-beta.1` released as a beta on 2026-12-24, before the checks. `1.0.0-beta.2` (the damage
+meter double count fixed) is prepared, waiting for the owner's tag. 1.0.0 is not released yet.
 
 The owner's must-haves, collected from the decisions above:
 

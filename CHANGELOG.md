@@ -7,6 +7,8 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ## [Unreleased]
 
+## [1.0.0-beta.2] - 2026-12-25
+
 ### Added
 
 - Inspecting a player has its own Summary picks. Right-click stats while inspecting to choose up
