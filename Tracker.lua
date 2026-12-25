@@ -24,6 +24,7 @@ local GATHER = {
 }
 local GATHER_WAIT = 3 -- seconds from the cast to its loot
 local GATHER_KEEP = 20 -- the latest sources counted, saved, so a vein half mined before a /reload counts once
+local CHESTS_KEEP = 20 -- the latest chests left with loot, saved, so emptying one later takes it back
 local gathering, gatherTime -- the GATHER entry of the last gathering cast, until its loot is counted
 
 local function SpellName(spellID)
@@ -353,6 +354,8 @@ end
 local lootCounted, catchCounted
 -- The open loot: the object or item it comes from, or the corpse; whether a cast gathered it.
 local openedSource, corpseSource, lootGathered
+-- How many slots of the open loot still hold something (nil: the game never said), and the cleared ones.
+local lootLeft, clearedSlots = nil, {}
 
 -- Counts a loot source once for a stat, also when it's looted again later.
 local function AddSourceOnce(stat, guid)
@@ -389,6 +392,55 @@ local function RememberSource()
   end
 end
 
+local function CountLeft()
+  if not (GetNumLootItems and LootSlotHasItem) then
+    return
+  end
+  local left = 0
+  for slot = 1, GetNumLootItems() do
+    if not clearedSlots[slot] then
+      local has = LootSlotHasItem(slot)
+      if not ns.IsReadable(has) then
+        lootLeft = nil
+        return
+      end
+      -- A slot being rolled for in a group is locked: not the player's to take.
+      if has and not (GetLootSlotInfo and Flag((select(6, GetLootSlotInfo(slot))))) then
+        left = left + 1
+      end
+    end
+  end
+  lootLeft = left
+end
+
+-- A chest closed with something in it counts once; emptied later, it's forgiven. A chest that has
+-- fallen off the list stays counted.
+local function CountChestLeft(guid)
+  if not lootLeft then
+    return
+  end
+  local list = CountlessCharDB.chestsLeft or {}
+  CountlessCharDB.chestsLeft = list
+  local index
+  for i, old in ipairs(list) do
+    if old == guid then
+      index = i
+    end
+  end
+  if lootLeft > 0 and not index then
+    ns.Add("chestsLeft")
+    list[#list + 1] = guid
+    if #list > CHESTS_KEEP then
+      table.remove(list, 1)
+    end
+  elseif lootLeft == 0 and index then
+    table.remove(list, index)
+    if ns.char and (ns.char.stats.chestsLeft or 0) > 0 then
+      ns.Add("chestsLeft", -1)
+    end
+  end
+end
+
 -- Chests and boxes opened: a loot from an object in the world (a chest) or from an item (a lockbox, a clam) that
 -- is no vein, herb or fishing catch. The game sends no CHAT_MSG_OPENING for the player's own chests.
 -- Counted when the loot closes, because the gathering cast can arrive after the loot opened. Items
@@ -399,6 +451,7 @@ local function CountOpened()
       ns.Add("containersOpened")
     else
       AddSourceOnce("containersOpened", openedSource)
+      CountChestLeft(openedSource)
     end
   end
   openedSource, corpseSource, lootGathered = nil, nil, nil
@@ -407,6 +460,7 @@ end
 local function ForgetLoot()
   CountOpened()
   lootCounted, catchCounted = nil, nil
+  lootLeft, clearedSlots = nil, {}
   gathering = nil -- a cast whose loot had nothing to count mustn't count the next loot
 end
 -- The loot's source says which vein, herb or corpse it is: a vein that takes several swings keeps
@@ -433,6 +487,7 @@ end
 
 local function CountLoot()
   RememberSource()
+  CountLeft()
   CountGathered()
   if not lootCounted then
     lootCounted = true
@@ -703,6 +758,13 @@ end
 handlers.LOOT_READY = CountLoot
 handlers.LOOT_OPENED = CountLoot
 handlers.LOOT_CLOSED = ForgetLoot
+
+function handlers.LOOT_SLOT_CLEARED(slot)
+  if ns.IsReadable(slot) and type(slot) == "number" then
+    clearedSlots[slot] = true
+    CountLeft()
+  end
+end
 
 -- Chat messages (Messages.lua): the player's own loot, skill-ups and reputation changes.
 function handlers.CHAT_MSG_LOOT(message)

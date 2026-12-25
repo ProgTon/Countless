@@ -45,6 +45,7 @@
 --   meter = what was counted per damage meter session (Damage.lua)
 --   lootDrops = the last 50 loot roll drops counted (LootRolls.lua)
 --   gathered = the last 20 veins, herbs, corpses and chests counted, "stat GUID" (Tracker.lua)
+--   chestsLeft = the GUIDs of the last 20 chests closed with loot left in them (Tracker.lua)
 local _, ns = ...
 
 ns.SCHEMA_VERSION = 3
