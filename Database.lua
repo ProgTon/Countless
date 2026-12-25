@@ -53,7 +53,7 @@ ns.SCHEMA_VERSION = 3
 -- over). "Most damage in one fight" is a maximum, so it couldn't grow that way.
 local RECOUNTED = { "damageDone", "healingDone", "absorbs", "interrupts", "dispels", "damageTaken",
   "avoidableDamage", "overkill", "spellDamage" }
--- Before schema 3 "Things opened" didn't count chests: it starts over, so "counted since" is right.
+-- Before schema 3 "Chests and boxes opened" didn't count chests: it starts over, so "counted since" is right.
 local OPENED = { "containersOpened" }
 
 local ACCOUNT_DEFAULTS = {

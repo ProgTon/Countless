@@ -16,12 +16,15 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ### Changed
 
+- "Loot windows opened" is now called "Times looted", and "Things opened" is now "Chests and boxes
+  opened": the old names sounded the same. Their tooltips say what counts.
 - The Summary page is now called Dashboard. Your picked stats stay as they are.
 
 ### Fixed
 
-- "Things opened" didn't count chests. It now counts every chest, lockbox, clam or quest object you
-  loot, and starts over from 0. Ore, herbs and fishing don't count. Works in every client language.
+- "Things opened" (now "Chests and boxes opened") didn't count chests. It now counts every chest,
+  lockbox, clam or quest object you loot, and starts over from 0. Ore, herbs and fishing don't count.
+  Works in every client language.
 - "Steps (estimated)" was nearly three times too high: it used a real person's step length, and
   characters cover more ground per step. Steps you already have are corrected too, so the number drops.
 

@@ -389,7 +389,7 @@ local function RememberSource()
   end
 end
 
--- Things opened: a loot from an object in the world (a chest) or from an item (a lockbox, a clam) that
+-- Chests and boxes opened: a loot from an object in the world (a chest) or from an item (a lockbox, a clam) that
 -- is no vein, herb or fishing catch. The game sends no CHAT_MSG_OPENING for the player's own chests.
 -- Counted when the loot closes, because the gathering cast can arrive after the loot opened. Items
 -- count every time: a stack of clams shares one GUID.
