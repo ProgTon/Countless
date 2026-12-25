@@ -104,7 +104,7 @@ function ns.ReadGameStats()
   ReadStatsInto(game, GetStatistic)
 end
 
--- Comparing with another player -------------------------------------------------------------
+-- Inspecting another player -----------------------------------------------------------------
 -- Another player's game statistics, through the game's achievement comparison (the same
 -- calls as Blizzard's Achievement window). Session only, never saved: ns.compared =
 -- { guid, name, class, time, game = { [metric id] = value }, char }. Window.lua shows it as a
@@ -114,7 +114,7 @@ ns.COMPARED_KEY = "compared"
 local COMPARE_TIMEOUT = 5 -- seconds to wait for the server
 local pending -- { guid, name, class } while waiting for INSPECT_ACHIEVEMENT_READY
 
--- Whether a compared player can have a value for this stat: it has a statistic ID, or it's the
+-- Whether an inspected player can have a value for this stat: it has a statistic ID, or it's the
 -- boss kills (read by statistic name). Not Honorable kills: they're not in the achievement
 -- comparison Countless reads (the inspect window's honor data might have them, untested).
 function ns.IsInspectable(metric)
@@ -146,7 +146,7 @@ end
 
 compareFrame:SetScript("OnEvent", function(_, _, guid)
   -- Blizzard's Achievement window fires this event for its own comparisons too.
-  if not (pending and guid == pending.guid) then
+  if not (pending and ns.IsReadable(guid) and guid == pending.guid) then
     return
   end
   local who = pending
@@ -157,20 +157,20 @@ compareFrame:SetScript("OnEvent", function(_, _, guid)
     guid = who.guid, name = who.name, class = who.class, time = time(), game = game,
     char = { name = who.name, class = who.class, game = game, stats = {} }, -- what ns.LookupChar returns
   }
-  ns.Print("Compared with " .. who.name .. ".")
+  ns.Print("Inspecting " .. who.name .. ".")
   if ns.ShowCompared then
     ns.ShowCompared()
   end
 end)
 
--- Starts a comparison with a unit (a player, not yourself). Prints why when it can't.
+-- Starts inspecting a unit (a player, not yourself). Prints why when it can't.
 function ns.CompareWith(unit)
   if not (SetAchievementComparisonUnit and GetComparisonStatistic and unit and UnitExists(unit)) then
-    ns.Print("Target a player first, then /cl compare.")
+    ns.Print("Target a player first, then /cl inspect.")
     return false
   end
   if not UnitIsPlayer(unit) then
-    ns.Print("You can only compare with players.")
+    ns.Print("You can only inspect players.")
     return false
   end
   if UnitIsUnit(unit, "player") then
@@ -178,11 +178,11 @@ function ns.CompareWith(unit)
     return false
   end
   if InCombatLockdown() then
-    ns.Print("Can't compare in combat.")
+    ns.Print("Can't inspect in combat.")
     return false
   end
   if CanInspect and not CanInspect(unit) then
-    ns.Print("Can't compare with that player right now.")
+    ns.Print("Can't inspect that player right now.")
     return false
   end
   if AchievementFrameComparison and AchievementFrameComparison:IsShown() then
