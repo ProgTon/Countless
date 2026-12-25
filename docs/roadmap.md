@@ -44,6 +44,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-21 | **Hardcore category** (owner): stats for Forever's Hardcore ruleset (live 2027-02-04), shown only on Hardcore characters. Health percentages are secret on Forever, so the owner's "below 5/10/20 % health" stats need an in-game workaround. Plan: "Hardcore" under Next. |
 | 2026-12-21 | **Hardcore teaser** (owner): before Hardcore goes live, the window shows the Hardcore category greyed out and a countdown teaser. Plan: "Hardcore" under Next. |
 | 2026-12-25 | **Guild page** (owner): compare stats with any guild member, and a guild summary (start) page with a leaderboard. Guildmates' stats are saved as copies, so it works while they're offline; a setting turns sharing off. Planned for after 1.0.0, not built. Plan: "Guild page" under Next. |
+| 2026-12-25 | **Fair comparing** (owner): the share of played time a stat was counted for, and a "per hour played" switch, on the guild page and between your own characters. Inspect compare only has the game's lifetime numbers and no /played, so neither applies there. After 1.0.0, not built. Plan: "Fair comparing" under Next. |
 | 2026-12-22 | **"Coming next" page** (owner): the window shows what's planned and how players can request stats or leave feedback (CurseForge comments, GitHub issues). First release. Plan: "Coming next" under Next. |
 | 2026-12-22 | **The remaining batches are built before the release if they fit** (owner: "We might be able to fit in more than intended before releasing"). Six stacked PRs, each shippable without the ones after it: damage stats, loot and skills, activity counters, movement and distance, loot roll results, mail and durability. The release (about 2027-01-04) doesn't wait for them. **All six merged 2026-12-23 (PRs #45–#50).** |
 | 2026-12-23 | **After the review of the whole repo** (PR #55): "Emotes used" is the total and "Different emotes used" how many kinds; Jumps replaces Mounts summoned in the Summary's default pick; zones and places flown over keep counting, and the tooltip says so; `/cl debug` is gone (nothing used it). |
@@ -282,6 +283,26 @@ The owner wants this in the first release: look at another player's stats. Two k
   broadcast. Needs a setting to refuse sharing. Guildmates are the exception: they share
   automatically ("Guild page", below).
 
+### Fair comparing (owner, 2026-12-25, after 1.0.0)
+
+A character counted for 20% of its played time looks worse than it is next to one counted from
+the start. Two things fix that wherever Countless compares characters:
+
+- **Share of played time** next to stats only Countless counts: "500 (20% of played time)".
+  Totals are never scaled up to a guessed 100%.
+- **A "per hour played" switch**; totals are the default. It divides the total by the hours the
+  stat was counted, or by the full /played for the game's lifetime numbers, and sorts by that.
+  Ranking per hour needs a minimum of counted hours (10 to start with). Records (kind `max`)
+  only show the plain number; so do stats without a `sinceTime`, which have no share either.
+
+| Where | Share of played time | Per hour |
+|---|---|---|
+| Your own characters (the rows under an expanded stat) | Yes; today only in each row's tooltip (`ns.GetCoverage`) | Yes; everything needed is already saved |
+| Inspect compare (`/cl compare`) | Not needed: only the game's lifetime numbers | No: we know no way to read another player's /played. Possible for a guildmate whose saved copy has it |
+| Guild page: one against one and the leaderboard | Yes | Yes |
+
+Your own characters can come first: that part doesn't need the guild page.
+
 ### Guild page (owner, 2026-12-25, after 1.0.0)
 
 - **A guild summary (start) page** with a leaderboard: a ranking per stat of the guildmates who
@@ -308,16 +329,8 @@ the last update (show its date).
 - Copies live apart from the player's own characters in `CountlessDB` and never count in "All
   characters". Players compared by inspecting are still not saved.
 
-**Fair comparing** (owner, 2026-12-25), both one against one and on the leaderboard:
-
-- Stats only Countless counts show the share of played time they were counted for, next to the
-  total: "500 (20% of played time)". Totals are never scaled up to a guessed 100%.
-- A **per hour played** switch; totals are the default. It divides the total by the hours the
-  stat was counted, or by the full /played for the game's lifetime numbers. So each stat's
-  `since` and `sinceTime`, and /played, are shared too.
-- Ranking per hour needs a minimum of counted hours (10 to start with).
-- Records (biggest crit and the like) only show the plain number. So do stats without a
-  `sinceTime`, which have no percentage either.
+**Fair comparing:** as in "Fair comparing" above, both one against one and on the leaderboard. So
+each stat's `since` and `sinceTime`, and /played, are shared too.
 
 **Against faked numbers** (owner, 2026-12-25). Full protection isn't possible: players can edit
 their own saved file and the addon's code. These make faking harder and easier to spot:

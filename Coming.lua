@@ -45,6 +45,7 @@ ns.COMING = {
       "What killed you",
       "A calendar of when you play",
       "Your own stats, made from two others",
+      "Stats per hour played, to compare characters fairly",
       "Comparing Countless stats with other Countless players",
       "A guild page: leaderboard and comparing with guild members",
       "T-bags",
