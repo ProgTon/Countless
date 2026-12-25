@@ -31,6 +31,7 @@ missing. Please report anything odd at https://github.com/ProgTon/Countless/issu
   masters.
 - The Coming next page also lists a planned guild page, and stats per hour played.
 - The Coming next page also lists dragging Summary tiles to reorder them.
+- The Coming next page also lists the levels of the players you've killed.
 
 ### Fixed
 
