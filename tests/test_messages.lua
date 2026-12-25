@@ -436,8 +436,19 @@ t.test("chests left with loot: counted once, forgiven when emptied later", funct
   fishing = savedFishing
   left(1, "a vein, a corpse, a clam, a catch")
 
-  issecretvalue = function(v) return v == SECRET end
   local has = LootSlotHasItem
+  LootSlotHasItem = function(slot) return slots[slot] or nil end -- nil for an empty slot
+  CountlessCharDB.chestsLeft = { chest(7) }
+  open(chest(7), false, "item")
+  take(2)
+  close()
+  left(0, "nil means empty: forgiven")
+  open(chest(7), false, "item")
+  close()
+  left(1, "nil means empty: the other slot is left")
+  LootSlotHasItem = has
+
+  issecretvalue = function(v) return v == SECRET end
   LootSlotHasItem = function() return SECRET end
   open(chest(1), "item")
   close()

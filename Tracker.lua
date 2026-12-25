@@ -392,15 +392,16 @@ local function RememberSource()
   end
 end
 
+-- Only for loot from an object in the world: most loot is corpses, which need no count.
 local function CountLeft()
-  if not (GetNumLootItems and LootSlotHasItem) then
+  if not (openedSource and openedSource:find("^GameObject%-") and GetNumLootItems and LootSlotHasItem) then
     return
   end
   local left = 0
   for slot = 1, GetNumLootItems() do
     if not clearedSlots[slot] then
       local has = LootSlotHasItem(slot)
-      if not ns.IsReadable(has) then
+      if issecretvalue and issecretvalue(has) then -- nil is an answer: an empty slot
         lootLeft = nil
         return
       end
@@ -460,7 +461,10 @@ end
 local function ForgetLoot()
   CountOpened()
   lootCounted, catchCounted = nil, nil
-  lootLeft, clearedSlots = nil, {}
+  lootLeft = nil
+  for slot in pairs(clearedSlots) do
+    clearedSlots[slot] = nil
+  end
   gathering = nil -- a cast whose loot had nothing to count mustn't count the next loot
 end
 -- The loot's source says which vein, herb or corpse it is: a vein that takes several swings keeps
