@@ -276,6 +276,7 @@ game" means an automated test proves it.
 | 115 | Damage after a new login (fix for a double count found in check 94's session, 2026-12-25, build 71619): note Damage done in `/cl`, log out to the character screen, log in, don't fight, wait 30 s, `/reload`. Expect: unchanged. Then fight once: it grows by that fight only | OK (2026-12-25, owner by eye: Damage done no longer doubled after a relog; no KitProbe file) |
 | 116 | Steps: `/cl`, Travel: note Steps (estimated). Run in a straight line, count 50 footsteps, stop. Expect: about +50 (45 to 55) | OK (2026-12-25, owner, male human, build not noted): 25 steps of the right leg, so 50, gave +49 (2355 to 2404) with the step length at 2.4 yards. Before the fix, roughly 20 steps gave +57 (6386 to 6443) at 0.83 yards |
 | 117 | Steps on another race (`/probe`): check 116 on a very small or very large character (gnome, tauren). Expect: about +50 (45 to 55). If it's off, the step length needs a value per race (and sex): 2.4 x steps shown / steps counted | open |
+| 118 | Dashboard star (`/probe`): `/cl`, open a category. Expect: a small yellow star after the name of each stat that's on your Dashboard, and no other. Right-click a stat without one (with room on the Dashboard): the star appears; right-click again: it goes. The star doesn't cover the value or the game's logo | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat

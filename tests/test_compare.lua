@@ -389,6 +389,7 @@ t.test("inspecting: its own summary picks", function()
   click(category("Character"))
   click(row("Times camped"), "RightButton")
   t.eq(CountlessDB.settings.inspectSummary[8], "timesCamped", "added by right-click")
+  t.eq(row("Times camped").star:IsShown(), true, "starred from the inspect picks")
   ns.ToggleSummary("deaths", true) -- make room
   ns.ToggleSummary("jumps", true)
   t.eq(CountlessDB.settings.inspectSummary[8], nil, "a Countless-only stat can't be added")

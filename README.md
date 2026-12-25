@@ -8,7 +8,8 @@ For WoW Forever (Interface 16001).
 
 `/countless` (or `/cl`) opens the stats window; the minimap button does too. Pick a
 character, or all of them, at the top, and a category on the left. Hover over a stat to see
-since when it's been counted. `/cl help` lists the other commands.
+since when it's been counted. Right-click a stat to put it on the Dashboard; a star marks the ones
+already there. `/cl help` lists the other commands.
 Click "Stats" under the game's inspect window, or target a player and type `/cl inspect`, to
 see that player's game statistics, with yours when you hover (not saved; boss kills need an
 English client). That view lists only what the game counts, and has its own Dashboard picks.

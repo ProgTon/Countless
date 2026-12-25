@@ -58,6 +58,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-24 | **A beta first, before the checks** (owner): `1.0.0-beta.1` goes to CurseForge as a beta file, with release notes saying the newest stats are untested. It also tries out the webhook. 1.0.0 still waits for the `/probe` checks, about a week later. |
 | 2026-12-24 | **Only the checks under "Needed for 1.0.0" have to pass before 1.0.0** (owner, short on time to test): a failure there would mean wrong counts or errors in something players use often. "Good to have" (rare events, small things, looks) and "Later" (needs a mount) may stay open. The list is KitProbe's `/probe` window (`Checklist.lua` in the kit). |
 | 2026-12-25 | **Damage meter totals start over once** (owner): 1.0.0-beta.1 could count them again after a new login, and nothing records how often, so they can't be corrected. Schema 2 clears them (not "Most damage in one fight") for every character in the next version. |
+| 2026-12-25 | **A star on Dashboard stats** (owner): while going through the stats, a small star shows which are already on the Dashboard. |
 
 ## Open questions
 
