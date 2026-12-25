@@ -760,7 +760,8 @@ handlers.LOOT_OPENED = CountLoot
 handlers.LOOT_CLOSED = ForgetLoot
 
 function handlers.LOOT_SLOT_CLEARED(slot)
-  if ns.IsReadable(slot) and type(slot) == "number" then
+  -- Only while a loot is open: a late one mustn't empty a slot of the next chest.
+  if lootCounted and ns.IsReadable(slot) and type(slot) == "number" then
     clearedSlots[slot] = true
     CountLeft()
   end

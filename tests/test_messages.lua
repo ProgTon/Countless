@@ -411,6 +411,13 @@ t.test("chests left with loot: counted once, forgiven when emptied later", funct
   wow.fire("LOOT_READY", true)
   close()
   left(1, "a cleared slot is empty")
+  wow.fire("LOOT_SLOT_CLEARED", 1) -- late, after its loot closed: not the next chest's slot
+  CountlessCharDB.chestsLeft = {}
+  open(chest(0), "item")
+  close()
+  left(2, "a late slot event")
+  ns.char.stats.chestsLeft = 1
+  CountlessCharDB.chestsLeft = { chest(2) }
   open(chest(6), "locked")
   close()
   left(1, "a slot being rolled for")
