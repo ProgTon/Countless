@@ -30,6 +30,7 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 - The Coming next page lists two new planned stats: your most flown routes and most visited flight
   masters.
 - The Coming next page also lists a planned guild page, and stats per hour played.
+- The Coming next page also lists dragging Summary tiles to reorder them.
 
 ### Fixed
 
