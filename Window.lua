@@ -305,8 +305,8 @@ local function ShowStatTooltip(line)
       GameTooltip:AddLine("No value for this player", 0.6, 0.6, 0.6)
     end
     if not line.charKey then
-      GameTooltip:AddLine(SummaryIndex(metric.id) and "Right-click to remove from the summary"
-        or "Right-click to show on the summary", 0, 1, 0)
+      GameTooltip:AddLine(SummaryIndex(metric.id) and "Right-click to remove from the Dashboard"
+        or "Right-click to show on the Dashboard", 0, 1, 0)
     end
     GameTooltip:Show()
     return
@@ -359,8 +359,8 @@ local function ShowStatTooltip(line)
       0, 1, 0)
   end
   if not line.charKey then
-    GameTooltip:AddLine(SummaryIndex(metric.id) and "Right-click to remove from the summary"
-      or "Right-click to show on the summary", 0, 1, 0)
+    GameTooltip:AddLine(SummaryIndex(metric.id) and "Right-click to remove from the Dashboard"
+      or "Right-click to show on the Dashboard", 0, 1, 0)
   end
   GameTooltip:Show()
 end
@@ -377,7 +377,7 @@ local function OnLineClick(line, button)
       if ns.ToggleSummary(line.metric.id, Inspecting()) then
         ns.RefreshWindow()
       else
-        ns.Print("The summary shows at most " .. SUMMARY_MAX .. " stats. Right-click one there to remove it.")
+        ns.Print("The Dashboard shows at most " .. SUMMARY_MAX .. " stats. Right-click one there to remove it.")
       end
       if GameTooltip:IsOwned(line) then
         ShowStatTooltip(line)
@@ -1539,7 +1539,7 @@ local function CreateCategoryList()
   local slots = #categories + 3 -- the summary first, then Hardcore and Coming next last
   child:SetSize(LEFT_WIDTH - 16, slots * CATEGORY_STEP + CATEGORY_ART_BELOW)
   categoryList:SetScrollChild(child)
-  summaryButton = CreateCategoryButton(SUMMARY, "Summary", child, 1)
+  summaryButton = CreateCategoryButton(SUMMARY, "Dashboard", child, 1)
   for i, category in ipairs(categories) do
     local button = CreateCategoryButton(i, category.name, child, i + 1)
     button:SetScript("OnEnter", function(self)
