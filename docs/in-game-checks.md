@@ -266,6 +266,7 @@ game" means an automated test proves it.
 | 103 | Durability (`/probe`, recorded): die once and fight a while, repair, swap an item. Expect Durability points lost to grow by the death loss, and nothing from the repair or the swap | open |
 | 104 | Loot with auto loot (`/probe`, recorded): loot a few mobs and catch two fish with auto loot on, then loot one mob with it off. Expect Loot windows opened +1 for each loot and Fishing catches +1 for each catch. Records the order of `LOOT_READY`, `LOOT_OPENED` and `LOOT_CLOSED` | open |
 | 105 | A mail with gold or an item to a character who isn't in your guild, a friend or your own (`/probe`, recorded): the game asks you to confirm; wait 10 seconds, then confirm. Expect Mails sent +1. Records whether `SECURE_TRANSFER_CONFIRM_SEND_MAIL` fires | open |
+| 106 | Inspect summary: target a player, `/cl compare`. Expect: 8 tiles with the game's stats, no "Countless in numbers"; Skills, Loot, Rolls, Social and Time are grey. Right-click a tile to remove it, then right-click a stat in a category to add it. Stop comparing: your own Summary is unchanged. After a `/reload` and comparing again, your inspect picks are still there | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat

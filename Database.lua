@@ -4,7 +4,8 @@
 --   schemaVersion = number
 --   settings = { minimap = LibDBIcon table, window = position,
 --     hideEmpty = boolean (the window hides stats with no value),
---     summary = { metric id, ... } (up to 8, the summary page's stats; nil: the default pick) }
+--     summary = { metric id, ... } (up to 8, the summary page's stats; nil: the default pick),
+--     inspectSummary = the same for inspected players, only stats the game has for them }
 --   chars = { [player GUID] = { guid, name, realm, ruleset, class (file name, e.g. "MAGE"), level, stats,
 --     game, since, sinceTime, history, deathLog } }
 --     name = first name and surname ("First Last"; Forever characters have both).

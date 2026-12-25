@@ -7,8 +7,15 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ## [Unreleased]
 
+### Added
+
+- Inspecting a player has its own Summary picks. Right-click stats while inspecting to choose up
+  to 8; your own Summary stays as it is.
+
 ### Changed
 
+- While inspecting a player, only the game's statistics are listed. Categories it has nothing for
+  are greyed out, and "Countless in numbers" is hidden.
 - The character menu's "Compare with target" is now called "Inspect statistics" and has the
   Countless icon. It still shows when you have a player targeted.
 - Stats are easier to find. A new Skills category holds skill-ups, spells learned, items crafted
@@ -18,7 +25,6 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 - The Coming next page lists two new planned stats: your most flown routes and most visited flight
   masters.
 - The Coming next page also lists a planned guild page, and stats per hour played.
-- The Coming next page also lists a separate summary for players you inspect.
 
 ### Fixed
 
