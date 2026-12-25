@@ -29,6 +29,9 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ### Fixed
 
+- Damage, healing, absorbs, damage taken, interrupts, dispels, overkill and damage by spell could
+  be counted again after logging out and back in. Totals that are already too high stay as they
+  are.
 - Money on the Summary is smaller, so it fits its box. A record no longer shows the character's
   name there; hover the box to see it.
 - "Times camped" shows only the game's own number, which counts gathering around a campfire.

@@ -351,6 +351,9 @@ function handlers.PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
   mounted = IsMounted()
   if isInitialLogin then
     ns.MeterFreshLogin() -- sessions that already exist aren't this login's
+    -- The meter may list them only after a moment.
+    C_Timer.After(5, ns.ReadDamageMeter)
+    C_Timer.After(30, ns.ReadDamageMeter)
   end
   ns.ReadDamageMeter()
   -- Money and XP start from nothing at login and /reload (fresh Lua state); after other
@@ -444,6 +447,7 @@ end
 
 function handlers.PLAYER_REGEN_DISABLED()
   combatStart = GetTime()
+  ns.MeterFightStarted()
 end
 
 function handlers.PLAYER_REGEN_ENABLED()

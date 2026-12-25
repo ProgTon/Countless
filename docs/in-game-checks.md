@@ -268,6 +268,7 @@ game" means an automated test proves it.
 | 105 | A mail with gold or an item to a character who isn't in your guild, a friend or your own (`/probe`, recorded): the game asks you to confirm; wait 10 seconds, then confirm. Expect Mails sent +1. Records whether `SECURE_TRANSFER_CONFIRM_SEND_MAIL` fires | open |
 | 106 | Inspect summary: target a player, `/cl compare`. Expect: 8 tiles with the game's stats, no "Countless in numbers"; Skills, Loot, Rolls, Social and Time are grey. Right-click a tile to remove it, then right-click a stat in a category to add it. Stop comparing: your own Summary is unchanged. After a `/reload` and comparing again, your inspect picks are still there | open |
 | 107 | Summary money: `/cl`, choose "All characters", Summary. Expect: money in a smaller font than the other numbers, no character name and nothing cut off, clear of the game's logo. Hover "Most gold owned": the tooltip says "Character: " and the name | open |
+| 108 | Damage after a new login (fix for a double count found in check 94's session, 2026-12-25, build 71619): note Damage done in `/cl`, log out to the character screen, log in, don't fight, wait 30 s, `/reload`. Expect: unchanged. Then fight once: it grows by that fight only | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat

@@ -60,6 +60,7 @@ local function stat(id)
   return ns.char.stats[id] or 0
 end
 local function fightEnds()
+  wow.fire("PLAYER_REGEN_DISABLED")
   wow.fire("PLAYER_REGEN_ENABLED")
   C_Timer.RunPending() -- the re-read a second later
 end
@@ -309,6 +310,83 @@ t.test("damage without a readable spell list is read again after the next fight"
   fightEnds()
   t.eq(stat("damageDone"), before + 45, "the damage counts once")
   t.eq(ns.char.stats.spellDamage["133"], spell + 40, "the spells are picked up later")
+end)
+
+local METER_STATS = { "damageDone", "healingDone", "absorbs", "interrupts", "dispels", "damageTaken",
+  "avoidableDamage", "overkill" }
+local function meterTotals()
+  local out = {}
+  for _, id in ipairs(METER_STATS) do
+    out[#out + 1] = id .. "=" .. stat(id)
+  end
+  out[#out + 1] = "spell=" .. (ns.char.stats.spellDamage and ns.char.stats.spellDamage["133"] or 0)
+  return table.concat(out, " ")
+end
+-- Two sessions with every kind of amount, counted once.
+local function countedSessions()
+  wow.fire("DAMAGE_METER_RESET")
+  sessions = {}
+  for id = 1, 2 do
+    sessions[id] = { [0] = 50, [2] = 40, [4] = 30, [5] = 1, [6] = 1, [7] = 20, [8] = 10,
+      spells = { { 133, 50, 3 } } }
+  end
+  fightEnds()
+  return meterTotals()
+end
+local function login()
+  wow.fire("PLAYER_ENTERING_WORLD", true, false)
+  C_Timer.RunPending()
+end
+
+t.test("logging out and in counts nothing again", function()
+  local before = countedSessions()
+  login()
+  fightEnds()
+  t.eq(meterTotals(), before, "every meter stat")
+end)
+
+t.test("a login where the meter lists its sessions only later counts nothing again", function()
+  local before = countedSessions()
+  local kept = sessions
+  sessions = {}
+  wow.fire("PLAYER_ENTERING_WORLD", true, false)
+  sessions = kept
+  C_Timer.RunPending()
+  fightEnds()
+  t.eq(meterTotals(), before, "every meter stat")
+end)
+
+t.test("a login where the meter has no amounts yet counts nothing again", function()
+  local before = countedSessions()
+  local kept = sessions
+  sessions = { [1] = {}, [2] = {} }
+  login()
+  sessions = kept
+  fightEnds()
+  t.eq(meterTotals(), before, "every meter stat")
+end)
+
+t.test("/reload counts nothing again", function()
+  local before = countedSessions()
+  wow.fire("PLAYER_ENTERING_WORLD", false, true)
+  C_Timer.RunPending()
+  fightEnds()
+  t.eq(meterTotals(), before, "every meter stat")
+end)
+
+t.test("sessions from before Countless that the meter lists late aren't counted", function()
+  wow.fire("DAMAGE_METER_RESET")
+  CountlessCharDB.meter = nil
+  sessions = {}
+  wow.fire("PLAYER_ENTERING_WORLD", true, false)
+  local before = stat("damageDone")
+  sessions = { [7] = { [0] = 800 } }
+  C_Timer.RunPending()
+  fightEnds()
+  t.eq(stat("damageDone"), before, "old")
+  sessions[8] = { [0] = 25 }
+  fightEnds()
+  t.eq(stat("damageDone"), before + 25, "new")
 end)
 
 t.test("DAMAGE_METER_COMBAT_SESSION_UPDATED is never registered", function()

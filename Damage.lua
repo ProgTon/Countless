@@ -10,9 +10,11 @@
 -- and the ID reused: all of it is new.
 --
 -- Remembered in CountlessCharDB.meter (see ns.ReadDamageMeter) for every session the meter still
--- lists, so a /reload doesn't count a session again and a session that was secret when read is
--- counted later. A reset (DAMAGE_METER_RESET) and a fresh login forget it; at a fresh login the
--- sessions that already exist are marked as counted.
+-- lists, so a /reload or a new login doesn't count a session again (the meter keeps its sessions
+-- across logins) and a session that was secret when read is counted later. Only a reset
+-- (DAMAGE_METER_RESET, or IDs starting over) forgets it. After a fresh login and until the first
+-- fight, sessions Countless hasn't seen are older than the login and are marked as counted; the
+-- meter may list them only some time after the login.
 -- DAMAGE_METER_COMBAT_SESSION_UPDATED is never registered (273,246 times in the probe).
 local _, ns = ...
 
@@ -31,7 +33,7 @@ local TYPES = {
   { "avoidableDamage", "AvoidableDamageTaken", 8 },
 }
 
-local pendingBaseline = false -- fresh login: the next read marks existing sessions as counted
+local pendingBaseline = false -- fresh login, no fight yet: unseen sessions are marked as counted
 
 local function TypeNumber(entry)
   local enum = Enum and Enum.DamageMeterType
@@ -208,17 +210,22 @@ local function SessionIDs()
   return ids
 end
 
--- Forget what was counted (the meter was reset, or a fresh login): the next read starts over.
+-- Forget what was counted (the meter was reset): the next read starts over.
 function ns.ForgetMeter()
   if CountlessCharDB then
     CountlessCharDB.meter = nil
   end
 end
 
--- A fresh login: sessions that already exist are marked as counted at the next read.
+-- A fresh login: until the first fight, sessions not seen before are marked as counted. What
+-- was counted earlier is kept.
 function ns.MeterFreshLogin()
-  ns.ForgetMeter()
   pendingBaseline = true
+end
+
+-- A fight began: sessions that appear from now on are new.
+function ns.MeterFightStarted()
+  pendingBaseline = false
 end
 
 -- Counts what the damage meter gained since the last read. Safe to call any time and as often
@@ -235,11 +242,12 @@ function ns.ReadDamageMeter()
     return
   end
   if C_DamageMeter.IsDamageMeterAvailable and not C_DamageMeter.IsDamageMeterAvailable() then
-    pendingBaseline = false -- no meter at login: nothing exists to mark
     return
   end
   local ids = SessionIDs()
-  if not ids then
+  -- An empty list says nothing: right after a login the meter may not list its sessions yet, and
+  -- forgetting them would count them again. A real reset is DAMAGE_METER_RESET.
+  if not ids or #ids == 0 then
     return
   end
   local meter = CountlessCharDB.meter
@@ -248,15 +256,18 @@ function ns.ReadDamageMeter()
     CountlessCharDB.meter = meter
   end
   local newest = ids[#ids]
-  if newest and newest < (meter.top or 0) then
+  if newest < (meter.top or 0) then
     meter = { top = 0, sessions = {} } -- the IDs started over: the meter was reset
     CountlessCharDB.meter = meter
   end
   local sessions = meter.sessions
+  local unseen = {}
   if pendingBaseline then
-    pendingBaseline = false
     for _, id in ipairs(ids) do
-      sessions[id] = { baseline = true }
+      if not sessions[id] then
+        sessions[id] = { baseline = true }
+        unseen[id] = true
+      end
     end
   end
   if InCombatLockdown() then
@@ -270,7 +281,9 @@ function ns.ReadDamageMeter()
       counted = {}
       sessions[id] = counted
     end
-    if not counted.done then
+    -- Before the first fight a session counted earlier is left alone: its amounts may not be
+    -- loaded yet, and reading too little would look like a reset.
+    if not counted.done and (not pendingBaseline or unseen[id] or counted.baseline) then
       if ReadSession(id, counted, counted.baseline) then
         counted.baseline = nil
         if id ~= newest then
@@ -285,7 +298,7 @@ function ns.ReadDamageMeter()
       sessions[id] = nil -- the meter dropped that session
     end
   end
-  if newest and newest > (meter.top or 0) then
+  if newest > (meter.top or 0) then
     meter.top = newest
   end
 end
