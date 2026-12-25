@@ -271,6 +271,7 @@ game" means an automated test proves it.
 | 112 | Ore veins mined (`/probe`, recorded): mine two ore veins, one that takes several swings. Expect Ore veins mined +2, one for each vein | open |
 | 113 | Creatures skinned (`/probe`, recorded): skin two corpses. Expect Creatures skinned +2 | open |
 | 114 | Herbs picked (`/probe`, recorded): on a character with Herbalism, pick two herbs. Expect Herbs picked +2 | open |
+| 115 | Damage after a new login (fix for a double count found in check 94's session, 2026-12-25, build 71619): note Damage done in `/cl`, log out to the character screen, log in, don't fight, wait 30 s, `/reload`. Expect: unchanged. Then fight once: it grows by that fight only | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat
