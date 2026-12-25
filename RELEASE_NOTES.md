@@ -43,7 +43,8 @@ also still being checked. Please report anything odd at https://github.com/ProgT
   row).
 - When you play: time played per day, hour of the day and weekday.
 - Every stat's tooltip says since when it's counted and for how much of your played time.
-- Inspect another player: target someone and type `/cl inspect` to see their game statistics,
+- Inspect another player: click "Stats" under the game's inspect window, or target them and
+  type `/cl inspect`, to see their game statistics,
   with yours a hover away. Not saved.
 - A "Coming next" page with the stats planned next and where to send requests and bug reports,
   and a countdown to Hardcore on February 4.

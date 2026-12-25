@@ -9,9 +9,9 @@ For WoW Forever (Interface 16001).
 `/countless` (or `/cl`) opens the stats window; the minimap button does too. Pick a
 character, or all of them, at the top, and a category on the left. Hover over a stat to see
 since when it's been counted. `/cl help` lists the other commands.
-Target a player and type `/cl inspect` to see that player's game statistics, with yours when you
-hover (not saved; boss kills need an English client). That view lists only what the game counts, and
-has its own Summary picks.
+Click "Stats" under the game's inspect window, or target a player and type `/cl inspect`, to
+see that player's game statistics, with yours when you hover (not saved; boss kills need an
+English client). That view lists only what the game counts, and has its own Summary picks.
 The "Coming next" page in the window lists the stats planned next. Missing a stat, or found a
 bug? Open an issue at https://github.com/ProgTon/Countless/issues, or comment on
 https://www.curseforge.com/wow/addons/countless.

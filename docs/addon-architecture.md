@@ -9,6 +9,7 @@ Counts everything your character does, from jumps to /roll results.
 | `Database.lua` | SavedVariables defaults and migration (`ns.InitDB`), this character's entry (`ns.InitCharacter`, `ns.RemoveCharacter`). No UI. |
 | `Metrics.lua` | The list of metrics (`ns.METRICS`; a `language` field marks English-only or name-storing metrics, `ns.IsEnglishClient`), changing stats (`ns.Add`, `ns.SetMax`, `ns.AddKeyed`) and reading them for one or all characters (`ns.GetStat`, `ns.GetOwnStat`, `ns.GetSince`). A metric with a `game` field also has the game's own statistic; `gameOnly` ones come only from there. No events, no UI. |
 | `GameStats.lua` | The game's own statistics (`ns.ReadGameStats`, `ns.ParseStatistic`): reads `GetStatistic` for every metric with a `game` ID, plus every "<Boss> kills (<Instance>)" statistic, into the character's `game` table (one reader, `ReadStatsInto`, shared with inspecting). Also inspecting another player (`ns.CompareWith`, `ns.ClearCompared`, `ns.compared`, below). |
+| `InspectButton.lua` | The "Stats" button under the game's inspect window, see "Inspecting another player". |
 | `UI.lua` | Formatting (`ns.FormatCoins`, `ns.FormatNumber`, `ns.FormatDuration`, `ns.FormatDate`, `ns.ClassColored`) and frame helpers (`ns.CreateButton`, ...). |
 | `Core.lua` | Event frame, `ADDON_LOADED`, `/countless` command. |
 | `Circles.lua` | Circles run (`ns.CircleSample`, `ns.ResetCircle`, thresholds in `ns.CIRCLE`): spots a full circle from position and facing samples. Pure logic, no WoW API; fed by `Tracker.lua`. |
@@ -130,6 +131,12 @@ could count them again after a login).
 | `GetPVPLifetimeStats` | `GameStats.lua` | Honorable kills (the game's lifetime number), read with the statistics. |
 
 ## Inspecting another player
+
+`InspectButton.lua` puts a "Stats" button under the bottom left of `InspectFrame` once
+`Blizzard_InspectUI` has loaded (`ADDON_LOADED`). It remembers the GUID the window shows (on its
+`OnShow`, and on `INSPECT_READY` for the window's own unit), so a later target change can't swap
+the player: it then looks for another unit token (`UnitTokenFromGUID`) or says to target them
+again.
 
 `/cl inspect` or `/cl compare` (target a player) or "Inspect statistics" in the window's
 character menu (shown with a player targeted) calls `ns.CompareWith("target")`. It refuses (with a chat line) a
