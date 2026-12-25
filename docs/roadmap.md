@@ -53,6 +53,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-23 | **1.0.0 may be released while checks 57 and 62 are open** (owner): they need a mount and are done after the release. ~~All other checks still have to pass.~~ Replaced 2026-12-24, see below. |
 | 2026-12-24 | **A beta first, before the checks** (owner): `1.0.0-beta.1` goes to CurseForge as a beta file, with release notes saying the newest stats are untested. It also tries out the webhook. 1.0.0 still waits for the `/probe` checks, about a week later. |
 | 2026-12-24 | **Only the checks under "Needed for 1.0.0" have to pass before 1.0.0** (owner, short on time to test): a failure there would mean wrong counts or errors in something players use often. "Good to have" (rare events, small things, looks) and "Later" (needs a mount) may stay open. The list is KitProbe's `/probe` window (`Checklist.lua` in the kit). |
+| 2026-12-25 | **Damage meter totals start over once** (owner): 1.0.0-beta.1 could count them again after a new login, and nothing records how often, so they can't be corrected. Schema 2 clears them (not "Most damage in one fight") for every character in the next version. |
 
 ## Open questions
 
@@ -244,6 +245,22 @@ A "Summary" entry at the top of the category list, selected when the window open
 
 Step 1 is done (PR #22, merged 2026-12-21): tiles, right-click a stat to add it, right-click a
 tile to remove it, click a tile to open its category. In game OK.
+
+### Drag summary tiles to reorder (owner, 2026-12-25; after 1.0.0, not built)
+
+Drag a tile onto another on the Summary page to move it. Today the only way to change the order is
+to remove stats and add them again, since tiles follow the order stats were added.
+
+- **Drop on another tile:** the two swap places. Drop on an empty tile: the stat moves last. Drop
+  anywhere else: nothing changes. Left-click and right-click keep working as now.
+- **Inspecting too:** the same drag reorders the inspected players' set
+  (`CountlessDB.settings.inspectSummary`); your own order stays as it is.
+- **Saved data:** no change. The order is already the order of the list in
+  `CountlessDB.settings.summary` / `inspectSummary`. The first drag saves the default list.
+- **How:** `RegisterForDrag`, `OnDragStart`, `OnDragStop` and `IsMouseOver` on the tiles (all in
+  the Forever reference), in `Window.lua`, with tests and one `/probe` check. 🎮 that a drag
+  doesn't also count as a click, and that dragging a tile doesn't move the window.
+- "Countless in numbers" boxes stay where they are.
 
 ### Coverage, login history and when you play (owner, 2026-12-19)
 

@@ -28,9 +28,13 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 - The Coming next page lists two new planned stats: your most flown routes and most visited flight
   masters.
 - The Coming next page also lists a planned guild page, and stats per hour played.
+- The Coming next page also lists dragging Summary tiles to reorder them.
 
 ### Fixed
 
+- Damage, healing, absorbs, damage taken, interrupts, dispels, overkill and damage by spell could
+  be counted again after logging out and back in. Those totals may be too high, so they start
+  over from this version, for all your characters. "Most damage in one fight" stays.
 - Money on the Summary is smaller, so it fits its box. A record no longer shows the character's
   name there; hover the box to see it.
 - "Times camped" shows only the game's own number, which counts gathering around a campfire.
