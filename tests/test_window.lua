@@ -336,6 +336,16 @@ t.test("all characters: summed, records with their holder", function()
   click(parts.categoryButtons[3])
   t.eq(value("Most gold owned"), "99g 99s 99c |cffd8d0c0(Alt)|r", "record holder")
   t.eq(parts.removeButton:IsShown(), false, "nothing to remove")
+  click(parts.summaryButton)
+  local gold = tile("Most gold owned")
+  t.eq(gold.value:GetText(), "99g 99s 99c", "no name on the tile")
+  wow.tooltip = {}
+  gold:GetScript("OnEnter")(gold)
+  t.eq(tooltipHas("Character: Alt"), true, "the holder is in the tooltip")
+  local jumps = tile("Jumps")
+  wow.tooltip = {}
+  jumps:GetScript("OnEnter")(jumps)
+  t.eq(tooltipHas("Character:"), false, "a sum has no holder")
 end)
 
 t.test("every row expands to each character's value, in every view", function()
