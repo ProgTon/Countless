@@ -11,6 +11,11 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 - New stats under Skills: ore veins mined, herbs picked and creatures skinned. Each vein, herb or
   corpse counts once, however many swings it takes. Works in every client language.
+
+## [1.0.0-beta.2] - 2026-12-25
+
+### Added
+
 - A "Stats" button with the Countless icon under the game's inspect window opens that player's
   statistics.
 - Inspecting a player has its own Summary picks. Right-click stats while inspecting to choose up
@@ -34,6 +39,7 @@ and its number, newest merge first. Pull requests that changed nothing for playe
   masters.
 - The Coming next page also lists a planned guild page, and stats per hour played.
 - The Coming next page also lists dragging Summary tiles to reorder them.
+- The Coming next page also lists the levels of the players you've killed.
 
 ### Fixed
 
