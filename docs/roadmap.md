@@ -300,6 +300,7 @@ the last update (show its date).
 - When someone logs in, guildmates who are online send what they missed, also for members who
   are offline. The newest copy of a character wins.
 - A setting turns sharing off.
+- Where the game has a lifetime number, that's the one shared, ranked and compared.
 - Sends can be refused while chat is locked down (`C_ChatInfo.InChatMessagingLockdown`): wait
   and retry.
 - Guildmates without Countless aren't listed. The game's comparison can't fill the gap: it reads
@@ -310,10 +311,6 @@ the last update (show its date).
 **Against faked numbers** (owner, 2026-12-25). Full protection isn't possible: players can edit
 their own saved file and the addon's code. These make faking harder and easier to spot:
 
-- **Check against the game's statistics.** When a guildmate can be compared (they're a unit, such
-  as your target), read their game statistics with `GetComparisonStatistic` and flag a shared
-  number that doesn't match. Allow for the copy being older than the reading. The leaderboard
-  marks the stats that can be checked this way.
 - **Flag impossible numbers:** more than the played time allows, or a huge leap between updates.
 - **The player's own addon wins over passed-on copies.** A copy passed on by someone else never
   replaces numbers received from the player directly, unless it's newer, and is replaced the
@@ -321,7 +318,8 @@ their own saved file and the addon's code. These make faking harder and easier t
 - **Hide a player** from your own leaderboard.
 
 No checksum or signature on the saved file: the code is public, so it's easy to get around.
-Stats only Countless counts (jumps, `/roll`) can't be checked and stay on trust.
+No check of shared numbers against the game's statistics either (owner, 2026-12-25: little value,
+since those stats already show the game's lifetime number).
 
 Guild Ledger, Guild Ladder and Death Records (Forever) describe the same approach on CurseForge.
 What sets Countless apart is the number of stats.
@@ -333,8 +331,7 @@ To decide before building:
 - Is sharing on by default, or only after the player turns it on?
 - Which stats are never shared (names of mail recipients and the like)?
 - When are copies deleted (sharing turned off, left the guild, not updated for a long time)?
-- Fairness: Countless's counters start at install. Show "counted since", or rank the game's
-  statistics where there is one.
+- Fairness for stats only Countless counts, which start at install: show "counted since"?
 
 ### Hardcore (owner, 2026-12-21)
 
