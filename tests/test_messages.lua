@@ -273,7 +273,7 @@ t.test("things opened: chests and items with loot, not gathering, fishing or cor
   local savedName = C_Spell.GetSpellName
   C_Spell.GetSpellName = function() end
   CountlessCharDB.gathered, ns.char.stats.containersOpened = nil, nil
-  ns.char.stats.uniqueContainers = nil
+  ns.char.stats.uniqueContainers, CountlessCharDB.chestsOpened = nil, nil
   local sources = {}
   function GetNumLootItems() return #sources end
   function GetLootSourceInfo(slot) return sources[slot] end
@@ -347,6 +347,13 @@ t.test("things opened: chests and items with loot, not gathering, fishing or cor
   opened(5, 4, "a hidden source")
   wow.fire("CHAT_MSG_OPENING", "Someone opens a chest.", "Someone")
   opened(5, 4, "the opening message isn't counted")
+
+  for i = 1, 30 do
+    cast(3564)
+    loot("GameObject-0-1-0-1-1731-0000000F" .. i)
+  end
+  loot("GameObject-0-1-0-1-2843-00000000A1")
+  opened(6, 4, "a chest is remembered after many veins")
   C_Spell.GetSpellName, GetNumLootItems, GetLootSourceInfo = savedName, nil, nil
 end)
 
