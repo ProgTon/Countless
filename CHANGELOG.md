@@ -7,6 +7,8 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ## [Unreleased]
 
+## [1.0.0-beta.2] - 2026-12-25
+
 ### Added
 
 - A "Stats" button with the Countless icon under the game's inspect window opens that player's
@@ -32,6 +34,7 @@ and its number, newest merge first. Pull requests that changed nothing for playe
   masters.
 - The Coming next page also lists a planned guild page, and stats per hour played.
 - The Coming next page also lists dragging Summary tiles to reorder them.
+- The Coming next page also lists the levels of the players you've killed.
 
 ### Fixed
 
