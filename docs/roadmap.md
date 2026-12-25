@@ -43,6 +43,7 @@ ive rolled 77. The more metrics, the better."
 | 2026-12-21 | **Other players' statistics** (owner): the first release shows the game's statistics of an inspected player next to yours. Sharing Countless's own counters between Countless users comes in a later release. Plan: "Other players' statistics" under Next. |
 | 2026-12-21 | **Hardcore category** (owner): stats for Forever's Hardcore ruleset (live 2027-02-04), shown only on Hardcore characters. Health percentages are secret on Forever, so the owner's "below 5/10/20 % health" stats need an in-game workaround. Plan: "Hardcore" under Next. |
 | 2026-12-21 | **Hardcore teaser** (owner): before Hardcore goes live, the window shows the Hardcore category greyed out and a countdown teaser. Plan: "Hardcore" under Next. |
+| 2026-12-25 | **Guild page** (owner): compare stats with any guild member, and a guild summary (start) page with a leaderboard. Guildmates' stats are saved as copies, so it works while they're offline; a setting turns sharing off. Planned for after 1.0.0, not built. Plan: "Guild page" under Next. |
 | 2026-12-22 | **"Coming next" page** (owner): the window shows what's planned and how players can request stats or leave feedback (CurseForge comments, GitHub issues). First release. Plan: "Coming next" under Next. |
 | 2026-12-22 | **The remaining batches are built before the release if they fit** (owner: "We might be able to fit in more than intended before releasing"). Six stacked PRs, each shippable without the ones after it: damage stats, loot and skills, activity counters, movement and distance, loot roll results, mail and durability. The release (about 2027-01-04) doesn't wait for them. **All six merged 2026-12-23 (PRs #45–#50).** |
 | 2026-12-23 | **After the review of the whole repo** (PR #55): "Emotes used" is the total and "Different emotes used" how many kinds; Jumps replaces Mounts summoned in the Summary's default pick; zones and places flown over keep counting, and the tooltip says so; `/cl debug` is gone (nothing used it). |
@@ -278,7 +279,69 @@ The owner wants this in the first release: look at another player's stats. Two k
 - **Countless's own counters of another Countless player** (later release, decided 2026-12-21): both players need
   Countless; ask and answer over addon messages (`C_ChatInfo.SendAddonMessage`,
   `CHAT_MSG_ADDON`, both ✅), whisper channel, a small summary on request only, never
-  broadcast. Needs a setting to refuse sharing. This is what no other addon can show.
+  broadcast. Needs a setting to refuse sharing. Guildmates are the exception: they share
+  automatically ("Guild page", below).
+
+### Guild page (owner, 2026-12-25, after 1.0.0)
+
+- **A guild summary (start) page** with a leaderboard: a ranking per stat of the guildmates who
+  have Countless, and a guild total.
+- **Compare with any guild member**, without targeting them, stat by stat, in the same way as
+  the inspect comparison: the window shows their value in each stat's row, and the row's tooltip
+  adds yours ("You: ...").
+
+**How it works** (owner, 2026-12-25): every guildmate with Countless keeps a saved copy of the
+others' stats, so ranking and comparing also work while they're offline, with the numbers from
+the last update (show its date).
+
+- Sent as hidden addon messages on the guild channel (`C_ChatInfo.SendAddonMessage` with
+  `GUILD`, `CHAT_MSG_ADDON`; ✅ in the Forever reference, 🎮 not tried).
+- The full set is sent once, slowly; after that only what changed.
+- When someone logs in, guildmates who are online send what they missed, also for members who
+  are offline. The newest copy of a character wins.
+- A setting turns sharing off.
+- Where the game has a lifetime number, that's the one shared, ranked and compared.
+- Sends can be refused while chat is locked down (`C_ChatInfo.InChatMessagingLockdown`): wait
+  and retry.
+- Guildmates without Countless aren't listed. The game's comparison can't fill the gap: it reads
+  one player at a time, by unit.
+- Copies live apart from the player's own characters in `CountlessDB` and never count in "All
+  characters". Players compared by inspecting are still not saved.
+
+**Fair comparing** (owner, 2026-12-25), both one against one and on the leaderboard:
+
+- Stats only Countless counts show the share of played time they were counted for, next to the
+  total: "500 (20% of played time)". Totals are never scaled up to a guessed 100%.
+- A **per hour played** switch; totals are the default. It divides the total by the hours the
+  stat was counted, or by the full /played for the game's lifetime numbers. So each stat's
+  `since` and `sinceTime`, and /played, are shared too.
+- Ranking per hour needs a minimum of counted hours (10 to start with).
+- Records (biggest crit and the like) only show the plain number. So do stats without a
+  `sinceTime`, which have no percentage either.
+
+**Against faked numbers** (owner, 2026-12-25). Full protection isn't possible: players can edit
+their own saved file and the addon's code. These make faking harder and easier to spot:
+
+- **Flag impossible numbers:** more than the played time allows, or a huge leap between updates.
+- **The player's own addon wins over passed-on copies.** A copy passed on by someone else never
+  replaces numbers received from the player directly, unless it's newer, and is replaced the
+  next time they're online. 🎮 Check that `CHAT_MSG_ADDON` gives a sender we can trust.
+- **Hide a player** from your own leaderboard.
+
+No checksum or signature on the saved file: the code is public, so it's easy to get around.
+No check of shared numbers against the game's statistics either (owner, 2026-12-25: little value,
+since those stats already show the game's lifetime number).
+
+Guild Ledger, Guild Ladder and Death Records (Forever) describe the same approach on CurseForge.
+What sets Countless apart is the number of stats.
+
+To find out in game first: how much and how fast Forever lets an addon send to the guild.
+
+To decide before building:
+
+- Is sharing on by default, or only after the player turns it on?
+- Which stats are never shared (names of mail recipients and the like)?
+- When are copies deleted (sharing turned off, left the guild, not updated for a long time)?
 
 ### Hardcore (owner, 2026-12-21)
 
