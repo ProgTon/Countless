@@ -15,6 +15,7 @@ and its number, newest merge first. Pull requests that changed nothing for playe
   items you looted. Your saved counts and Summary picks aren't affected.
 - The Coming next page lists two new planned stats: your most flown routes and most visited flight
   masters.
+- The Coming next page also lists a planned guild leaderboard.
 
 ### Fixed
 
