@@ -442,4 +442,21 @@ t.test("inspecting in another language: boss kills say they need English", funct
   ns.IsEnglishClient = english
 end)
 
+t.test("closing the window ends inspecting", function()
+  local parts = ns.GetWindowParts()
+  ns.CompareWith("target")
+  wow.fire("INSPECT_ACHIEVEMENT_READY", target.guid)
+  t.eq(parts.window:IsShown(), true, "open")
+  parts.window:Hide()
+  t.eq(ns.compared, nil, "forgotten")
+  ns.ToggleWindow()
+  t.eq(parts.picker:GetText():find("Inspecting"), nil, "your own stats")
+  t.eq(parts.summary.tagline:GetText(), "How many times did I...?", "your heading")
+  ns.CompareWith("target")
+  parts.window:Hide()
+  t.eq(ns.CompareWaiting(), false, "request dropped")
+  wow.fire("INSPECT_ACHIEVEMENT_READY", target.guid)
+  t.eq(parts.window:IsShown(), false, "stays closed")
+end)
+
 t.done()

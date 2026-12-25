@@ -1356,9 +1356,18 @@ local function CreateMenuArrow(direction)
   return arrow
 end
 
+-- Forgets the inspected player, and an answer still on its way, and goes back to your own stats.
+local function EndInspect()
+  ns.CancelInspect()
+  ns.ClearCompared()
+  if selectedChar == ns.COMPARED_KEY then
+    selectedChar = ns.charKey or false
+  end
+end
+
 local function OnRemoveClick()
   if selectedChar == ns.COMPARED_KEY then
-    ns.ClearCompared()
+    EndInspect()
     Select(ns.charKey or false)
     return
   end
@@ -1755,6 +1764,8 @@ local function CreateWindow()
   CreateComing()
   CreateCategoryList()
 
+  window:Hide() -- before the scripts below: creating the window is not closing it
+  menu:Hide()
   window:SetScript("OnShow", function()
     ns.ReadGameStats()
     -- Refresh now, then every second while open (session time and gold keep changing).
@@ -1772,8 +1783,11 @@ local function CreateWindow()
     menu:Hide()
     removeArmed = false
     ClearComingFocus() -- or the keyboard stays captured
+    -- Closing the window ends inspecting. Hidden with the whole interface (Alt+Z), it stays open.
+    if not window:IsShown() then
+      EndInspect()
+    end
   end)
-  window:Hide()
 end
 
 -- Opens the window on the inspected player (called when their statistics arrive).
