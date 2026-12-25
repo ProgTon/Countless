@@ -1176,7 +1176,7 @@ local function SetMenuEntry(button, entry)
   button.compare = nil
   if type(entry) == "table" and entry.compare then
     button.key, button.header, button.compare = nil, nil, true
-    button.text:SetText(GREEN .. "Compare with target|r")
+    button.text:SetText(GREEN .. "Compare statistics|r")
   elseif type(entry) == "table" then
     button.key, button.header = nil, entry.header
     button.text:SetText(GOLD .. entry.header .. "|r")

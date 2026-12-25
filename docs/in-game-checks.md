@@ -236,7 +236,7 @@ game" means an automated test proves it.
 | 73 | Rolls (step 3): `/roll` during a fight: Rolls +1? If not, the game hid the message in combat (note it) | open |
 | 74 | Rolls (step 4): `/roll` inside a dungeon: Rolls +1? If not, the message is hidden there (note it) | open |
 | 75 | Compare (PR #31 step 1): target another player, `/cl compare`: the window opens on "Compared: <Name>"; Deaths, Quests completed, Total gold acquired and Total kills show their numbers, hover shows "You: ..." | open |
-| 76 | Compare (step 2): a creature, yourself, or in combat: a chat line says why, nothing changes. Also "Compare with target" in the character menu appears only with a player targeted | open |
+| 76 | Compare (step 2): a creature, yourself, or in combat: a chat line says why, nothing changes. Also "Compare statistics" in the character menu appears only with a player targeted | open |
 | 77 | Compare (step 3): open the game's Achievement window and compare there, after Countless compared: it still works | open |
 | 78 | Compare (step 4): `/reload`: the compared entry is gone, and `Countless.lua` in SavedVariables has no trace of the other player | not needed in game (2026-12-22): `tests/test_compare.lua` covers that nothing is saved |
 | 79 | Coming next (PR #38 step 1): `/cl`: all 16 buttons (with Skills) fit without scrolling and the window looks right at your UI scale. The Summary shows the Hardcore countdown under the tagline and nothing overlaps it | open |

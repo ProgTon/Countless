@@ -217,7 +217,7 @@ t.test("nothing about the other player is saved", function()
   t.eq(CountlessDB.chars[ns.COMPARED_KEY], nil, "no compared entry")
 end)
 
-t.test("the menu lists the compared player and 'Compare with target'", function()
+t.test("the menu lists the compared player and 'Compare statistics'", function()
   local parts = ns.GetWindowParts()
   parts.picker:GetScript("OnClick")(parts.picker)
   local texts = {}
@@ -228,7 +228,7 @@ t.test("the menu lists the compared player and 'Compare with target'", function(
   end
   local all = table.concat(texts, "|")
   t.eq(all:find("Compared", 1, true) ~= nil, true, "section")
-  t.eq(all:find("Compare with target", 1, true) ~= nil, true, "action")
+  t.eq(all:find("Compare statistics", 1, true) ~= nil, true, "action")
   target.player = false
   parts.picker:GetScript("OnClick")(parts.picker)
   parts.picker:GetScript("OnClick")(parts.picker)
@@ -238,7 +238,7 @@ t.test("the menu lists the compared player and 'Compare with target'", function(
       texts[#texts + 1] = b.text:GetText()
     end
   end
-  t.eq(table.concat(texts, "|"):find("Compare with target", 1, true), nil, "hidden for a creature")
+  t.eq(table.concat(texts, "|"):find("Compare statistics", 1, true), nil, "hidden for a creature")
   target.player = true
 end)
 

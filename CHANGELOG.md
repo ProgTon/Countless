@@ -9,6 +9,8 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ### Changed
 
+- The character menu's "Compare with target" is now called "Compare statistics". It still shows
+  when you have a player targeted.
 - Stats are easier to find. A new Skills category holds skill-ups, spells learned, items crafted
   and fishing catches. Hearthstone bound is under Travel, durability and broken items under
   Character, and gold mailed under Wealth. Rolls comes right after Loot, and Loot starts with the
