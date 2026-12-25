@@ -11,20 +11,22 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 - New stats under Skills: ore veins mined, herbs picked and creatures skinned. Each vein, herb or
   corpse counts once, however many swings it takes. Works in every client language.
+- "Unique chests and boxes opened": like "Chests and boxes opened", but a chest you open again
+  counts only once. Lockboxes and clams count every time. Works in every client language.
 - A small star after a stat's name shows that it's already on your Dashboard. While inspecting, it
   marks the picks of the inspect Dashboard.
 
 ### Changed
 
-- "Loot windows opened" is now called "Times looted", and "Things opened" is now "Chests and boxes
-  opened": the old names sounded the same. Their tooltips say what counts.
+- "Things opened" is now called "Chests and boxes opened", so it can't be mistaken for "Loot
+  windows opened". The tooltips of both say what counts.
 - The Summary page is now called Dashboard. Your picked stats stay as they are.
 
 ### Fixed
 
-- "Things opened" (now "Chests and boxes opened") didn't count chests. It now counts every chest,
-  lockbox, clam or quest object you loot, and starts over from 0. Ore, herbs and fishing don't count.
-  Works in every client language.
+- "Things opened" (now "Chests and boxes opened") didn't count chests. It now counts every time you
+  open a chest, lockbox, clam or quest object, even if you take nothing, and starts over from 0.
+  Ore, herbs and fishing don't count. Works in every client language.
 - "Steps (estimated)" was nearly three times too high: it used a real person's step length, and
   characters cover more ground per step. Steps you already have are corrected too, so the number drops.
 

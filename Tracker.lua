@@ -354,11 +354,12 @@ local lootCounted, catchCounted
 -- The open loot: the object or item it comes from, or the corpse; whether a cast gathered it.
 local openedSource, corpseSource, lootGathered
 
--- Counts a loot source once for a stat, also when it's looted again later.
-local function AddSourceOnce(stat, guid)
+-- Counts a loot source once for a stat, also when it's looted again later. `remember` is the name it
+-- is remembered under, if not the stat's.
+local function AddSourceOnce(stat, guid, remember)
   local seen = CountlessCharDB.gathered or {}
   CountlessCharDB.gathered = seen
-  local key = stat .. " " .. guid
+  local key = (remember or stat) .. " " .. guid
   for _, old in ipairs(seen) do
     if old == key then
       return
@@ -389,16 +390,19 @@ local function RememberSource()
   end
 end
 
--- Chests and boxes opened: a loot from an object in the world (a chest) or from an item (a lockbox, a clam) that
--- is no vein, herb or fishing catch. The game sends no CHAT_MSG_OPENING for the player's own chests.
--- Counted when the loot closes, because the gathering cast can arrive after the loot opened. Items
--- count every time: a stack of clams shares one GUID.
+-- Chests and boxes opened: a loot from an object in the world (a chest) or from an item (a lockbox, a
+-- clam) that is no vein, herb or fishing catch. The game sends no CHAT_MSG_OPENING for the player's own
+-- chests. Every loot window counts; the unique stat counts an object in the world once. Items count
+-- every time in both: a stack of clams shares one GUID. Counted when the loot closes, because the
+-- gathering cast can arrive after the loot opened.
 local function CountOpened()
   if openedSource and not lootGathered and not catchCounted then
+    ns.Add("containersOpened")
     if openedSource:find("^Item%-") then
-      ns.Add("containersOpened")
+      ns.Add("uniqueContainers")
     else
-      AddSourceOnce("containersOpened", openedSource)
+      -- Remembered as before the unique stat existed, so chests counted then don't count again.
+      AddSourceOnce("uniqueContainers", openedSource, "containersOpened")
     end
   end
   openedSource, corpseSource, lootGathered = nil, nil, nil
