@@ -91,8 +91,9 @@ ns.METRICS = {
   M("itemsLooted", "Loot", "Items", "Items looted", "sum"),
   M("lootQuality", "Loot", "Items", "Items looted by quality", "keyed"),
   M("itemsDestroyed", "Loot", "Items", "Items destroyed", "sum"),
-  M("lootWindows", "Loot", "Loot", "Times looted", "sum"),
+  M("lootWindows", "Loot", "Loot", "Loot windows opened", "sum"),
   M("containersOpened", "Loot", "Loot", "Chests and boxes opened", "sum"),
+  M("uniqueContainers", "Loot", "Loot", "Unique chests and boxes opened", "sum"),
   M("chestsLeft", "Loot", "Loot", "Chests left with loot", "sum"),
   M("currencyRewards", "Loot", "Loot", "Currency rewards", "sum"),
   M("rollsNeed", "Loot", "Group loot", "Need rolls", "sum"),
@@ -311,8 +312,10 @@ ns.METRIC_BY_ID.lootQuality.nameFormat = function(key)
   return ns.QualityName(key)
 end
 ns.METRIC_BY_ID.fishingCatches.note = "Each time you looted a catch."
-ns.METRIC_BY_ID.containersOpened.note = "Chests, lockboxes, clams and quest objects you loot. A chest counts once, "
-  .. "when you close it, even if you open it again. Ore, herbs and fishing don't count."
+ns.METRIC_BY_ID.containersOpened.note = "Every time you open a chest, lockbox, clam or quest object, even if you "
+  .. "take nothing. Ore, herbs and fishing don't count."
+ns.METRIC_BY_ID.uniqueContainers.note = "A chest or quest object counts once, also when you open it again. "
+  .. "Lockboxes and clams count every time."
 ns.METRIC_BY_ID.chestsLeft.note = "Chests and quest objects you closed with something still in them. "
   .. "Come back and empty one, and it no longer counts. A full bag counts too."
 ns.METRIC_BY_ID.oreVeinsMined.note = "Each vein once, however many times you mine it."

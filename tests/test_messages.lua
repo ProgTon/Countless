@@ -273,6 +273,7 @@ t.test("things opened: chests and items with loot, not gathering, fishing or cor
   local savedName = C_Spell.GetSpellName
   C_Spell.GetSpellName = function() end
   CountlessCharDB.gathered, ns.char.stats.containersOpened = nil, nil
+  ns.char.stats.uniqueContainers = nil
   local sources = {}
   function GetNumLootItems() return #sources end
   function GetLootSourceInfo(slot) return sources[slot] end
@@ -286,43 +287,44 @@ t.test("things opened: chests and items with loot, not gathering, fishing or cor
     wow.fire("LOOT_CLOSED")
     wow.fire("LOOT_CLOSED")
   end
-  local function opened(expected, what)
+  local function opened(expected, unique, what)
     t.eq(stat("containersOpened"), expected, what)
+    t.eq(stat("uniqueContainers"), unique, what .. " (unique)")
     wow.clock = wow.clock + 10
   end
 
   cast(3365)
   loot("GameObject-0-1-0-1-2843-00000000A1", "GameObject-0-1-0-1-2843-00000000A1")
-  opened(1, "a chest, several items")
+  opened(1, 1, "a chest, several items")
   loot("GameObject-0-1-0-1-2843-00000000A1")
-  opened(1, "the same chest again")
+  opened(2, 1, "the same chest again")
   loot("GameObject-0-1-0-1-2843-00000000A2")
-  opened(2, "another chest")
+  opened(3, 2, "another chest")
   loot("Item-1-0-00000000B1")
   loot("Item-1-0-00000000B1")
-  opened(4, "two clams of one stack share its GUID")
+  opened(5, 4, "two clams of one stack share its GUID")
   loot("Creature-0-1-0-1-1195-00000000C1")
   loot()
-  opened(4, "a corpse, an empty loot")
+  opened(5, 4, "a corpse, an empty loot")
 
   cast(3564)
   loot("GameObject-0-1-0-1-1731-00000000D1")
-  opened(4, "a vein")
+  opened(5, 4, "a vein")
   cast(3564)
   loot("GameObject-0-1-0-1-1731-00000000D1")
-  opened(4, "the same vein, next swing")
+  opened(5, 4, "the same vein, next swing")
   sources = { "GameObject-0-1-0-1-1731-00000000D2" }
   wow.fire("LOOT_READY", true)
   cast(3564) -- after its loot opened
   wow.fire("LOOT_CLOSED")
-  opened(4, "a vein whose cast comes late")
+  opened(5, 4, "a vein whose cast comes late")
   local ore, skinned = stat("oreVeinsMined"), stat("creaturesSkinned")
   sources = { "GameObject-0-1-0-1-1731-00000000D3" }
   wow.fire("LOOT_READY", true)
   sources = {} -- auto loot emptied it before the cast
   cast(3564)
   wow.fire("LOOT_CLOSED")
-  opened(4, "a vein already emptied when its cast comes")
+  opened(5, 4, "a vein already emptied when its cast comes")
   t.eq(stat("oreVeinsMined"), ore + 1, "it's a vein")
   sources = { "Creature-0-1-0-1-1195-00000000D4" }
   wow.fire("LOOT_READY", true)
@@ -330,21 +332,21 @@ t.test("things opened: chests and items with loot, not gathering, fishing or cor
   cast(8618)
   wow.fire("LOOT_CLOSED")
   t.eq(stat("creaturesSkinned"), skinned + 1, "a corpse already emptied when its cast comes")
-  opened(4, "a skinned corpse")
+  opened(5, 4, "a skinned corpse")
   cast(13262)
   loot("Item-1-0-00000000B2")
-  opened(4, "a disenchanted item")
+  opened(5, 4, "a disenchanted item")
 
   fishing = true
   loot("GameObject-0-1-0-1-35591-00000000E1")
   fishing = false
-  opened(4, "a fishing bobber")
+  opened(5, 4, "a fishing bobber")
   issecretvalue = function(v) return v == SECRET end
   loot(SECRET)
   issecretvalue = nil
-  opened(4, "a hidden source")
+  opened(5, 4, "a hidden source")
   wow.fire("CHAT_MSG_OPENING", "Someone opens a chest.", "Someone")
-  opened(4, "the opening message isn't counted")
+  opened(5, 4, "the opening message isn't counted")
   C_Spell.GetSpellName, GetNumLootItems, GetLootSourceInfo = savedName, nil, nil
 end)
 
