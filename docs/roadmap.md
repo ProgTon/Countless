@@ -289,6 +289,10 @@ and comparing is a bonus. Everything players see about another player says "insp
 
 A "Stats" button under the game's inspect window opens it too (owner, 2026-12-25; check 110).
 
+**The right-click menu entry is on hold, not in 1.0.0** (PR #73, 2026-12-25). Other addons report
+that entries added to the game's unit menus can break the game's own entries, and the button
+gives the same result. The owner asked for the entry and can overrule this.
+
 ### Inspecting: its own summary, only WoW's stats (owner, 2026-12-25; built for 1.0.0, check 106 open)
 
 Inspecting a player only gives the game's statistics (30 of the 165 stats). Decided by

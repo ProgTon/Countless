@@ -7,14 +7,18 @@ local button, shownGUID
 
 -- Remembers who the window shows, so a later target change can't swap the player.
 local function Remember(guid)
-  if guid and ns.IsReadable(guid) then
+  if guid then
     shownGUID = guid
   end
 end
 
+-- nil when the game hides it: a secret GUID raises an error if compared.
 local function CurrentGUID()
   local unit = InspectFrame.unit
-  return unit and UnitGUID(unit)
+  local guid = unit and UnitGUID(unit)
+  if guid and ns.IsReadable(guid) then
+    return guid
+  end
 end
 
 local function OnClick()
@@ -52,7 +56,7 @@ end
 
 frame:SetScript("OnEvent", function(_, event, arg1)
   if event == "INSPECT_READY" then
-    if InspectFrame:IsShown() and arg1 == CurrentGUID() then
+    if InspectFrame:IsShown() and ns.IsReadable(arg1) and arg1 == CurrentGUID() then
       Remember(arg1)
     end
   else

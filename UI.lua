@@ -1,7 +1,7 @@
 -- Shared UI helpers: formatting and frame building. Loaded before Core.lua.
 local _, ns = ...
 
--- The addon's own icon, inline in an "Inspect statistics" menu entry.
+-- The addon's own icon, inline in a button's or menu entry's text.
 ns.ICON_TEXT = "|TInterface\\AddOns\\Countless\\Media\\icon:14:14|t"
 
 function ns.FormatMoney(copper)

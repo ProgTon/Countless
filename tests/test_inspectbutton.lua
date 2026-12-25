@@ -68,4 +68,30 @@ t.test("when the window itself changes player, the button follows", function()
   t.eq(click(), "target", "follows")
 end)
 
+t.test("hidden GUIDs are never compared", function()
+  -- Like the game's secrets: comparing two raises an error.
+  local secrets = {}
+  local meta = {
+    __eq = function()
+      error("compared a secret")
+    end,
+  }
+  local function secret()
+    local value = setmetatable({}, meta)
+    secrets[value] = true
+    return value
+  end
+  issecretvalue = function(v)
+    return secrets[v] == true
+  end
+  units.target = secret()
+  wow.fire("INSPECT_READY", secret())
+  token = nil
+  t.eq(click(), nil, "the remembered player can't be confirmed")
+  units.target = "Player-1-BBBB"
+  wow.fire("INSPECT_READY", secret())
+  t.eq(click(), "target", "still the same")
+  issecretvalue = nil
+end)
+
 t.done()
