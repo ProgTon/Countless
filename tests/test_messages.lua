@@ -273,7 +273,7 @@ t.test("things opened: chests and items with loot, not gathering, fishing or cor
   local savedName = C_Spell.GetSpellName
   C_Spell.GetSpellName = function() end
   CountlessCharDB.gathered, ns.char.stats.containersOpened = nil, nil
-  ns.char.stats.uniqueContainers, CountlessCharDB.chestsOpened = nil, nil
+  ns.char.stats.uniqueContainers = nil
   local sources = {}
   function GetNumLootItems() return #sources end
   function GetLootSourceInfo(slot) return sources[slot] end
@@ -354,6 +354,11 @@ t.test("things opened: chests and items with loot, not gathering, fishing or cor
   end
   loot("GameObject-0-1-0-1-2843-00000000A1")
   opened(6, 4, "a chest is remembered after many veins")
+  for i = 1, 20 do
+    loot("GameObject-0-1-0-1-2843-000000AA" .. i)
+  end
+  loot("GameObject-0-1-0-1-2843-00000000A1")
+  opened(27, 25, "forgotten after 20 other chests")
   C_Spell.GetSpellName, GetNumLootItems, GetLootSourceInfo = savedName, nil, nil
 end)
 

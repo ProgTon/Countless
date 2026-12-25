@@ -44,8 +44,7 @@
 --   dead = true while a counted death isn't over, so the game sending it again doesn't count
 --   meter = what was counted per damage meter session (Damage.lua)
 --   lootDrops = the last 50 loot roll drops counted (LootRolls.lua)
---   gathered = the last 20 veins, herbs and corpses counted, "stat GUID" (Tracker.lua)
---   chestsOpened = the last 1000 chests counted as unique, the same way (Tracker.lua)
+--   gathered = the last 20 each of veins, herbs, corpses and chests counted, "stat GUID" (Tracker.lua)
 --   chestsLeft = the GUIDs of the last 20 chests closed with loot left in them (Tracker.lua)
 local _, ns = ...
 
