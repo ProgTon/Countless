@@ -9,6 +9,7 @@ Counts everything your character does, from jumps to /roll results.
 | `Database.lua` | SavedVariables defaults and migration (`ns.InitDB`), this character's entry (`ns.InitCharacter`, `ns.RemoveCharacter`). No UI. |
 | `Metrics.lua` | The list of metrics (`ns.METRICS`; a `language` field marks English-only or name-storing metrics, `ns.IsEnglishClient`), changing stats (`ns.Add`, `ns.SetMax`, `ns.AddKeyed`) and reading them for one or all characters (`ns.GetStat`, `ns.GetOwnStat`, `ns.GetSince`). A metric with a `game` field also has the game's own statistic; `gameOnly` ones come only from there. No events, no UI. |
 | `GameStats.lua` | The game's own statistics (`ns.ReadGameStats`, `ns.ParseStatistic`): reads `GetStatistic` for every metric with a `game` ID, plus every "<Boss> kills (<Instance>)" statistic, into the character's `game` table (one reader, `ReadStatsInto`, shared with inspecting). Also inspecting another player (`ns.CompareWith`, `ns.ClearCompared`, `ns.compared`, below). |
+| `InspectButton.lua` | The "Stats" button under the game's inspect window, see "Inspecting another player". |
 | `UnitMenu.lua` | "Inspect statistics" in the game's right-click menu on a player, see "Inspecting another player". |
 | `UI.lua` | Formatting (`ns.FormatCoins`, `ns.FormatNumber`, `ns.FormatDuration`, `ns.FormatDate`, `ns.ClassColored`) and frame helpers (`ns.CreateButton`, ...). |
 | `Core.lua` | Event frame, `ADDON_LOADED`, `/countless` command. |
@@ -129,6 +130,12 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 | `GetPVPLifetimeStats` | `GameStats.lua` | Honorable kills (the game's lifetime number), read with the statistics. |
 
 ## Inspecting another player
+
+`InspectButton.lua` puts a "Stats" button under the bottom left of `InspectFrame` once
+`Blizzard_InspectUI` has loaded (`ADDON_LOADED`). It remembers the GUID the window shows (on its
+`OnShow`, and on `INSPECT_READY` for the window's own unit), so a later target change can't swap
+the player: it then looks for another unit token (`UnitTokenFromGUID`) or says to target them
+again.
 
 `UnitMenu.lua` adds one button to `MENU_UNIT_PLAYER`, `MENU_UNIT_PARTY` and `MENU_UNIT_RAID_PLAYER`
 with `Menu.ModifyMenu`, registered when the file loads. Addon entries in these menus run tainted,

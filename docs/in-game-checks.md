@@ -270,6 +270,7 @@ game" means an automated test proves it.
 | 107 | Summary money: `/cl`, choose "All characters", Summary. Expect: money in a smaller font than the other numbers, no character name and nothing cut off, clear of the game's logo. Hover "Most gold owned": the tooltip says "Character: " and the name | open |
 | 108 | Right-click menu: right-click a friendly player (target frame, then a party member). Expect "Inspect statistics" with the Countless icon at the bottom; clicking it opens their statistics. Then, from that same menu, check Invite, Whisper, Inspect, Trade, Follow, Duel, Set Focus and Target Marker Icon still work, with no "blocked" or Lua error | open |
 | 109 | Right-click menu, where nothing is added: in combat, in a dungeon, on an enemy player and on a creature there is no Countless entry, and the menu (Target Marker Icon too) works as usual | open |
+| 110 | Inspect window button: inspect a player. Expect a "Stats" button with the Countless icon under the window, bottom left, not overlapping anything (with and without Forever IRS). It opens their statistics. Then inspect again, target someone else, and click it: it opens the player the inspect window shows, or says to target them again | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat
