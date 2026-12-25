@@ -7,6 +7,10 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ## [Unreleased]
 
+### Changed
+
+- The Summary page is now called Dashboard. Your picked stats stay as they are.
+
 ### Fixed
 
 - "Steps (estimated)" was nearly three times too high: it used a real person's step length, and
