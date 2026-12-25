@@ -15,7 +15,7 @@
 -- (DAMAGE_METER_RESET, or IDs starting over) forgets it.
 --
 -- Right after a login the meter may be unavailable, list nothing, only some sessions, or sessions
--- whose amounts aren't loaded. So from a fresh login to the end of the first fight's start
+-- whose amounts aren't loaded. So from a fresh login until the first fight
 -- (CountlessCharDB.meterOld, saved so a /reload doesn't end it) every session Countless hasn't
 -- seen is older than the login and only marked as counted, and nothing is forgotten. If the meter
 -- couldn't be read at all before the first fight (CountlessCharDB.meterUnread) and nothing is
@@ -37,7 +37,6 @@ local TYPES = {
   { "damageTaken", "DamageTaken", 7 },
   { "avoidableDamage", "AvoidableDamageTaken", 8 },
 }
-
 
 local function TypeNumber(entry)
   local enum = Enum and Enum.DamageMeterType
@@ -145,8 +144,9 @@ local function ReadSession(sessionID, counted, baseline)
   for _, entry in ipairs(TYPES) do
     local metric = entry[1]
     local now = OwnAmount(sessionID, TypeNumber(entry))
-    -- 0 where something was counted: not loaded yet, or a reused ID, whose later amounts count
-    -- in full either way. Remembering the 0 would count the old amount again once it loads.
+    -- 0 where something was counted: most likely not loaded yet, and remembering the 0 would
+    -- count the old amount again once it loads. (For a reused ID only what later goes above the
+    -- old amount counts, or all of it if it stays below.)
     if now == 0 and (counted[metric] or 0) > 0 then
       if metric == "damageDone" then
         noDamage = true
@@ -224,7 +224,6 @@ end
 function ns.ForgetMeter()
   if CountlessCharDB then
     CountlessCharDB.meter = nil
-    CountlessCharDB.meterOld, CountlessCharDB.meterUnread = nil, nil -- nothing old is left
   end
 end
 
@@ -282,16 +281,19 @@ function ns.ReadDamageMeter()
   local newest = ids[#ids]
   local old = CountlessCharDB.meterOld
   local noMemory = (meter.top or 0) == 0
-  if not old and newest < (meter.top or 0) then
+  local restarted = not old and newest < (meter.top or 0)
+  if restarted then
     meter = { top = 0, sessions = {} } -- the IDs started over: the meter was reset
     CountlessCharDB.meter = meter
   end
   local sessions = meter.sessions
   local unseen = {}
   for i, id in ipairs(ids) do
-    -- Old: seen for the first time before the first fight, or (never read since the login) not
-    -- the session that fight made.
-    if not sessions[id] and (old or (CountlessCharDB.meterUnread and noMemory and i < #ids)) then
+    -- Old: seen for the first time before the first fight; or, when the IDs have just started
+    -- over or the meter was never read since the login and nothing is remembered, any but the
+    -- newest (the session that fight made).
+    local earlier = i < #ids and (restarted or (CountlessCharDB.meterUnread and noMemory))
+    if not sessions[id] and (old or earlier) then
       sessions[id] = { baseline = true }
       unseen[id] = true
     end

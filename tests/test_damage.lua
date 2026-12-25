@@ -217,8 +217,8 @@ t.test("spell rows: biggest first, names from the game, an unknown spell by ID",
 end)
 
 t.test("two sessions secret when read are both counted later (no lost fights)", function()
+  wow.fire("DAMAGE_METER_RESET")
   sessions = {}
-  wow.fire("PLAYER_ENTERING_WORLD", true, false)
   local before = stat("damageDone")
   sessions[1] = { [0] = 100, secret = true }
   sessions[2] = { [0] = 50, secret = true }
@@ -477,6 +477,35 @@ t.test("updated while playing, then /reload: what the meter already lists isn't 
   fightEnds()
   t.eq(stat("damageDone"), before, "old")
   CountlessDB.schemaVersion, CountlessCharDB = saved, savedChar
+end)
+
+t.test("a reset event while the meter loads after a login counts nothing again", function()
+  local before = countedSessions()
+  local all = sessions
+  sessions = {}
+  wow.fire("PLAYER_ENTERING_WORLD", true, false)
+  wow.fire("DAMAGE_METER_RESET")
+  sessions = all
+  C_Timer.RunPending()
+  fightEnds()
+  t.eq(meterTotals(), before, "every meter stat")
+end)
+
+t.test("IDs that start lower after a login: only the new session counts", function()
+  wow.fire("DAMAGE_METER_RESET")
+  sessions = {}
+  for id = 1, 7 do
+    sessions[id] = { [0] = 100 }
+    fightEnds()
+  end
+  local before = stat("damageDone")
+  sessions = { [1] = { [0] = 100 }, [2] = { [0] = 100 }, [3] = { [0] = 100 } }
+  login()
+  wow.fire("PLAYER_REGEN_DISABLED")
+  sessions[4] = { [0] = 50 }
+  wow.fire("PLAYER_REGEN_ENABLED")
+  C_Timer.RunPending()
+  t.eq(stat("damageDone"), before + 50, "the fight")
 end)
 
 t.test("data from 1.0.0-beta.1: the meter totals start over once, for every character", function()
