@@ -11,6 +11,11 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 - The Summary page is now called Dashboard. Your picked stats stay as they are.
 
+### Fixed
+
+- "Steps (estimated)" was nearly three times too high: it used a real person's step length, and
+  characters cover more ground per step. Steps you already have are corrected too, so the number drops.
+
 ## [1.0.0-beta.2] - 2026-12-25
 
 ### Added

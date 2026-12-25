@@ -125,7 +125,7 @@ a "Built" note is only there where it adds something.
 | Distance travelled | `UnitPosition` from the samples Circles run already takes while moving | ✅ 🎮 | Polling | Works outdoors (check 7); dungeons still to check. The map ID is always 0, so a loading screen resets the last sample. Built (`Movement.lua`), with the ways below. |
 | Circles run / most in a row | `UnitPosition` + `GetPlayerFacing` sampled 4 times a second while moving (`C_Timer.After` chain from `PLAYER_STARTED_MOVING`); a net 360° turn while moving, within 30 yd, back near the start, in 30 s | ✅ 🎮 | Polling, only while moving | Built (`Circles.lua`). Nil in instances (Retail since 7.1; the ForeverAPI probe got nil with the Map restriction on). Check 7. |
 | Distance by how: on foot, mounted, swimming, flight paths, boats/zeppelins/tram, vehicles | same samples, labelled by `UnitOnTaxi`, `UnitInVehicle`, `IsMounted`, `IsSwimming` (no flying mounts on Forever) | ✅ 🎮 | Polling | Built, except boats, zeppelins and the tram: no API says "on a transport", and a step faster than the way allows is dropped (so walking on a boat isn't running). |
-| Steps (estimated) | distance on foot ÷ a stride length, from the same `UnitPosition` samples; only while not mounted, on a taxi or swimming | ✅ 🎮 | Polling | No step event exists. Built: distance on foot over 0.83 yards. |
+| Steps (estimated) | distance on foot ÷ a stride length, from the same `UnitPosition` samples; only while not mounted, on a taxi or swimming | ✅ 🎮 | Polling | No step event exists. Built: distance on foot over 2.4 yards (check 116; other races: 117). |
 
 ### Combat
 

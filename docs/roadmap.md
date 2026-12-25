@@ -204,7 +204,8 @@ check.
 ### Batch F: distance travelled, by how, and steps
 
 Built (PR #48; check 99 is the cost measure, 100 the numbers): distance on foot,
-mounted, swimming, in vehicles and on flight paths, the total, estimated steps (0.83 yards a step),
+mounted, swimming, in vehicles and on flight paths, the total, estimated steps (2.4 yards a step, measured in game
+on a male human, 2026-12-25, check 116; other races may differ, check 117),
 time on foot, riding and swimming, and time standing still. Boats, zeppelins and the tram are
 not built (no way to tell a transport from walking; the kit's `/probe` records the dock subzones).
 A step faster than the way allows is dropped (that also drops walking on a boat).
