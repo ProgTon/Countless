@@ -114,7 +114,7 @@ ns.COMPARED_KEY = "compared"
 local COMPARE_TIMEOUT = 5 -- seconds to wait for the server
 local pending -- { guid, name, class } while waiting for INSPECT_ACHIEVEMENT_READY
 
--- Whether a compared player can have a value for this stat: it has a statistic ID, or it's the
+-- Whether an inspected player can have a value for this stat: it has a statistic ID, or it's the
 -- boss kills (read by statistic name). Not Honorable kills: they're not in the achievement
 -- comparison Countless reads (the inspect window's honor data might have them, untested).
 function ns.IsInspectable(metric)
@@ -146,7 +146,7 @@ end
 
 compareFrame:SetScript("OnEvent", function(_, _, guid)
   -- Blizzard's Achievement window fires this event for its own comparisons too.
-  if not (pending and guid == pending.guid) then
+  if not (pending and ns.IsReadable(guid) and guid == pending.guid) then
     return
   end
   local who = pending
