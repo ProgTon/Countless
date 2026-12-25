@@ -224,6 +224,34 @@ t.test("right-click adds a stat to the summary and removes it", function()
   ns.ToggleWindow()
 end)
 
+t.test("a star marks the stats on the Dashboard", function()
+  ns.ToggleWindow()
+  local parts = ns.GetWindowParts()
+  click(parts.categoryButtons[1])
+  CountlessDB.settings.summary = { "deaths" }
+  ns.RefreshWindow()
+  local line = row("Logins")
+  t.eq(line.star:IsShown(), false, "not picked")
+  rightClick(line)
+  t.eq(row("Logins").star:IsShown(), true, "picked")
+  rightClick(row("Logins"))
+  t.eq(row("Logins").star:IsShown(), false, "removed again")
+  rightClick(row("Logins"))
+  click(parts.categoryButtons[2])
+  for _, shown in ipairs(parts.lines) do
+    if shown:IsShown() and shown.metric then
+      local picked = shown.metric.id == "deaths" or shown.metric.id == "logins"
+      t.eq(shown.star:IsShown(), picked and not shown.charKey and not shown.detail, shown.label:GetText())
+    end
+  end
+  parts.searchBox:SetText("logins")
+  parts.searchBox:GetScript("OnTextChanged")(parts.searchBox)
+  t.eq(row("Logins").star:IsShown(), true, "in search results too")
+  ns.ClearSearch()
+  CountlessDB.settings.summary = nil
+  ns.ToggleWindow()
+end)
+
 t.test("the tooltip shows the share of played time a stat was counted for", function()
   ns.ToggleWindow()
   local parts = ns.GetWindowParts()

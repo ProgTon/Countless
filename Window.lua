@@ -54,6 +54,7 @@ local function CharacterName(key, nameOnly)
 end
 
 -- The game's Achievements window art (Blizzard_AchievementUI), referenced by path.
+local STAR = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1" -- the yellow star raid marker
 local ART = "Interface\\AchievementFrame\\UI-Achievement-"
 local STAT_BUTTONS = ART .. "Stat-Buttons" -- header banner and the two row stripes
 local PLUS_MINUS = ART .. "PlusMinus"
@@ -443,7 +444,11 @@ local function GetLine(i)
     line.gameIcon = line:CreateTexture(nil, "OVERLAY")
     line.gameIcon:SetTexture(GAME_ICON)
     line.gameIcon:SetSize(GAME_ICON_WIDTH, GAME_ICON_HEIGHT)
-    line.gameIcon:SetPoint("LEFT", line.label, "RIGHT", 4, 0)
+    -- After the name of a stat that's on the Dashboard.
+    line.star = line:CreateTexture(nil, "OVERLAY")
+    line.star:SetTexture(STAR)
+    line.star:SetSize(12, 12)
+    line.star:SetPoint("LEFT", line.label, "RIGHT", 4, 0)
     line:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     line:SetScript("OnClick", OnLineClick)
     line:SetScript("OnEnter", ShowStatTooltip)
@@ -466,12 +471,20 @@ local function PlaceLabel(line, x)
   line.label:SetPoint("LEFT", line, "LEFT", x, 0)
 end
 
+-- Shows or hides a row's star; the game's logo goes after the star when both show.
+local function SetStar(line, shown)
+  line.star:SetShown(shown)
+  line.gameIcon:ClearAllPoints()
+  line.gameIcon:SetPoint("LEFT", shown and line.star or line.label, "RIGHT", 4, 0)
+end
+
 local function SetHeader(line, text)
   line.metric, line.charKey, line.canExpand, line.viewed, line.detail = nil, nil, false, nil, nil
   ShowBanner(line, true)
   line.title:SetText(text)
   line.label:SetText("")
   line.value:SetText("")
+  SetStar(line, false)
   line.gameIcon:Hide()
   line.stripe:Hide()
   line.band:Hide()
@@ -519,6 +532,7 @@ local function SetStat(line, metric, light, canExpand, value, holder, fromGame, 
   end
   line.label:SetText(metric.label)
   line.value:SetText(ns.FormatStat(metric, value, holder, noValue))
+  SetStar(line, SummaryIndex(metric.id) ~= nil)
   line.gameIcon:SetShown(fromGame == true)
 end
 
@@ -537,6 +551,7 @@ local function SetCharacterLine(line, metric, entry)
   PlaceLabel(line, CHILD_INDENT)
   line.label:SetText(entry.name)
   line.value:SetText(ns.FormatStat(metric, entry.value, nil, entry.noValue))
+  SetStar(line, false)
   line.gameIcon:SetShown(entry.fromGame == true)
 end
 
@@ -551,6 +566,7 @@ local function SetDetailLine(line, metric, detail)
   PlaceLabel(line, CHILD_INDENT)
   line.label:SetText(detail.label)
   line.value:SetText(detail.value)
+  SetStar(line, false)
   line.gameIcon:Hide()
 end
 
