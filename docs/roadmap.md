@@ -285,8 +285,9 @@ The owner wants this in the first release: look at another player's stats. Two k
 
 - **A guild summary (start) page** with a leaderboard: a ranking per stat of the guildmates who
   have Countless, and a guild total.
-- **Compare with any guild member:** pick one and see their stats next to yours, without
-  targeting them.
+- **Compare with any guild member**, without targeting them, stat by stat, in the same way as
+  the inspect comparison: the window shows their value in each stat's row, and the row's tooltip
+  adds yours ("You: ...").
 
 Both build on the sharing of Countless's counters above: ask over the addon channels
 (`C_ChatInfo.SendAddonMessage`: `GUILD` for the leaderboard, whisper for one member; ✅ in the
