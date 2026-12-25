@@ -23,8 +23,7 @@ local GATHER = {
   { source = "^Item%-", spells = { 13262 } },
 }
 local GATHER_WAIT = 3 -- seconds from the cast to its loot
-local GATHER_KEEP = 20 -- the latest sources counted, saved, so a vein half mined before a /reload counts once
-local CHESTS_OPENED_KEEP = 1000 -- the latest chests opened, saved, so reopening one isn't a new chest
+local GATHER_KEEP = 20 -- the latest of each kind counted, saved, so a vein half mined before a /reload counts once
 local gathering, gatherTime -- the GATHER entry of the last gathering cast, until its loot is counted
 
 local function SpellName(spellID)
@@ -355,23 +354,26 @@ local lootCounted, catchCounted
 -- The open loot: the object or item it comes from, or the corpse; whether a cast gathered it.
 local openedSource, corpseSource, lootGathered
 
--- Counts a loot source once for a stat, also when it's looted again later. `list` names the saved
--- list that remembers it and `keep` how many it holds: chests have their own, so gathering can't push
--- them out.
-local function AddSourceOnce(stat, guid, list, keep)
-  list, keep = list or "gathered", keep or GATHER_KEEP
-  local seen = CountlessCharDB[list] or {}
-  CountlessCharDB[list] = seen
-  local key = stat .. " " .. guid
-  for _, old in ipairs(seen) do
+-- Counts a loot source once for a stat, also when it's looted again later. `remember` is the name it
+-- is remembered under, if not the stat's.
+local function AddSourceOnce(stat, guid, remember)
+  local seen = CountlessCharDB.gathered or {}
+  CountlessCharDB.gathered = seen
+  local prefix = (remember or stat) .. " "
+  local key = prefix .. guid
+  -- Each source has its own limit, so skinning or mining can't push the chests out.
+  local count, oldest = 0, nil
+  for i, old in ipairs(seen) do
     if old == key then
       return
+    elseif old:sub(1, #prefix) == prefix then
+      count, oldest = count + 1, oldest or i
     end
   end
-  seen[#seen + 1] = key
-  if #seen > keep then
-    table.remove(seen, 1)
+  if count >= GATHER_KEEP then
+    table.remove(seen, oldest)
   end
+  seen[#seen + 1] = key
   ns.Add(stat)
 end
 
@@ -404,7 +406,8 @@ local function CountOpened()
     if openedSource:find("^Item%-") then
       ns.Add("uniqueContainers")
     else
-      AddSourceOnce("uniqueContainers", openedSource, "chestsOpened", CHESTS_OPENED_KEEP)
+      -- Remembered as before the unique stat existed, so chests counted then don't count again.
+      AddSourceOnce("uniqueContainers", openedSource, "containersOpened")
     end
   end
   openedSource, corpseSource, lootGathered = nil, nil, nil

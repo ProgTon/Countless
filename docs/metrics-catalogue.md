@@ -107,7 +107,7 @@ a "Built" note is only there where it adds something.
 | Items destroyed | `hooksecurefunc("DeleteCursorItem")` | ✅ | Rare | `DELETE_ITEM_CONFIRM` only opens the dialog (it can be cancelled), so the delete itself is counted; the hook runs only on a confirmed destroy (check 61 OK, 2026-12-19). Built in PR #15 (owner, 2026-12-19). |
 | Items used | hook `C_Container.UseContainerItem` | ✅ | Moderate | Not built: the hook also fires for selling and misses the action bar. |
 | Chests and boxes opened (until 2026-12-25 "Things opened": chests, lockboxes, clams, quest objects) | `LOOT_READY` or `LOOT_OPENED` + `GetLootSourceInfo`, at `LOOT_CLOSED` | ✅ 🎮 | Moderate | Every opening. Not ore, herbs or fishing. `CHAT_MSG_OPENING` isn't sent for the player's own chests (2026-12-25). |
-| Unique chests and boxes opened | the same, each `GameObject` GUID once | ✅ 🎮 | Moderate | The last 1000 chests counted are remembered (`chestsOpened`). `Item` sources count every time (a stack shares one GUID). |
+| Unique chests and boxes opened | the same, each `GameObject` GUID once | ✅ 🎮 | Moderate | The last 20 chests counted are remembered. `Item` sources count every time (a stack shares one GUID). |
 | Currency gained | `CHAT_MSG_CURRENCY` | ✅ | Rare | |
 
 ### Travel
