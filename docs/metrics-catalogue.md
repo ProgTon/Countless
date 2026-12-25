@@ -192,7 +192,8 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
 |---|---|---|---|---|
 | ★ Skill-ups | `CHAT_MSG_SKILL` | ✅ | Moderate | Built (`SKILL_RANK_UP`, weapon skills too, opens by skill). Message can be secret: skipped (a few may be missed). |
 | Items crafted | `TRADE_SKILL_ITEM_CRAFTED_RESULT` (✅, 4 seen) | ✅ | Rare | Built: `data.quantity`, at least 1; not the chat message (4,402 in the probe, other players' too). |
-| Fish caught, herbs, ore | `CHAT_MSG_LOOT` while gathering | ✅ 🎮 | Frequent | Fishing catches built (`LOOT_READY` or `LOOT_OPENED` + `IsFishingLoot`). Herbs and ore not built: needs a way to tell gathering loot from other loot. |
+| Ore veins mined, herbs picked, creatures skinned | `UNIT_SPELLCAST_SUCCEEDED` (player) + `GetLootSourceInfo` | 🎮 | Rare | Built (`Tracker.lua`): one per vein, herb or corpse, by the loot source's GUID, so several swings count once. Every client language. Mining 3564 and skinning 8618 seen on Forever. |
+| Fish caught | `LOOT_READY` or `LOOT_OPENED` + `IsFishingLoot` | ✅ 🎮 | Frequent | Built. |
 
 ### Dungeons and raids
 

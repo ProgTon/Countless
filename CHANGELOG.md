@@ -9,6 +9,8 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ### Added
 
+- New stats under Skills: ore veins mined, herbs picked and creatures skinned. Each vein, herb or
+  corpse counts once, however many swings it takes. Works in every client language.
 - Inspecting a player has its own Summary picks. Right-click stats while inspecting to choose up
   to 8; your own Summary stays as it is.
 

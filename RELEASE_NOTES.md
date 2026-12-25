@@ -23,6 +23,7 @@ also still being checked. Please report anything odd at https://github.com/ProgT
   moving and standing still. Distance isn't counted in dungeons, or on boats, zeppelins and the
   tram.
 - Items looted by quality, fishing catches, skill-ups, items crafted, reputation and duels.
+- Ore veins mined, herbs picked and creatures skinned.
 - Loot rolls: need and greed, how many you won, and your average.
 - Emotes used and how many different ones, messages said and yelled, spells cast, targets selected
   and places visited.
