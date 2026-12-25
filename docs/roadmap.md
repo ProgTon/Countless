@@ -245,7 +245,7 @@ A "Summary" entry at the top of the category list, selected when the window open
 Step 1 is done (PR #22, merged 2026-12-21): tiles, right-click a stat to add it, right-click a
 tile to remove it, click a tile to open its category. In game OK.
 
-### Drag summary tiles to reorder (owner's idea, 2026-12-25; not built, timing open)
+### Drag summary tiles to reorder (owner, 2026-12-25; after 1.0.0, not built)
 
 Drag a tile onto another on the Summary page to move it. Today the only way to change the order is
 to remove stats and add them again, since tiles follow the order stats were added.
