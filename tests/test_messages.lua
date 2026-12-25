@@ -40,7 +40,7 @@ local SECRET = {}
 
 t.test("new metrics get since/sinceTime", function()
   for _, id in ipairs({ "itemsLooted", "lootQuality", "fishingCatches", "skillUps", "itemsCrafted", "repGained",
-    "repLost", "duels", "duelsWon" }) do
+    "repLost", "duels", "duelsWon", "oreVeinsMined", "herbsPicked", "creaturesSkinned" }) do
     t.eq(ns.char.since[id] ~= nil and ns.char.sinceTime[id] ~= nil, true, id)
   end
 end)
@@ -210,6 +210,62 @@ t.test("auto loot that empties the loot before the window opens still counts, on
   t.eq(stat("lootWindows"), windows + 2, "ready and opened are one loot")
   t.eq(stat("fishingCatches"), catches + 2, "and one catch")
   fishing = false
+end)
+
+t.test("gathering: one count per vein, herb or corpse, only after a gathering cast", function()
+  local names = { [2575] = "Mining", [2366] = "Herb Gathering", [8613] = "Skinning", [9999] = "Mining" }
+  C_Spell = C_Spell or {}
+  local savedName = C_Spell.GetSpellName
+  C_Spell.GetSpellName = function(id) return names[id] or (id == 3564 and "Mining") or (id == 8618 and "Skinning") end
+  local source
+  function GetNumLootItems() return 2 end
+  function GetLootSourceInfo(slot) return slot == 2 and source or nil end
+  local function cast(id) wow.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", id) end
+  local function loot(guid)
+    source = guid
+    wow.fire("LOOT_READY", true)
+    wow.fire("LOOT_OPENED", true, false)
+    wow.fire("LOOT_CLOSED")
+  end
+
+  loot("GameObject-0-1-0-1-1731-0000000001")
+  t.eq(stat("oreVeinsMined"), 0, "loot without a gathering cast")
+  for _ = 1, 4 do -- four swings on one vein
+    cast(3564)
+    loot("GameObject-0-1-0-1-1731-000000000A")
+  end
+  t.eq(stat("oreVeinsMined"), 1, "one vein")
+  cast(9999) -- a rank not listed, known by its name
+  loot("GameObject-0-1-0-1-1731-000000000B")
+  t.eq(stat("oreVeinsMined"), 2, "second vein")
+  cast(2366)
+  loot("GameObject-0-1-0-1-1617-000000000C")
+  t.eq(stat("herbsPicked"), 1, "one herb")
+  cast(8618)
+  loot("Creature-0-1-0-1-1195-000000000D")
+  cast(8618)
+  loot("Creature-0-1-0-1-1195-000000000D")
+  t.eq(stat("creaturesSkinned"), 1, "one corpse")
+  cast(3564) -- mining a golem's corpse is not a vein
+  loot("Creature-0-1-0-1-1195-000000000E")
+  t.eq(stat("oreVeinsMined"), 2, "corpses aren't veins")
+  cast(3564)
+  wow.clock = wow.clock + 10
+  loot("GameObject-0-1-0-1-1731-000000000F")
+  t.eq(stat("oreVeinsMined"), 2, "a cast long ago counts nothing")
+  cast(8618) -- the skinning loot had nothing to count: the next corpse looted isn't skinned
+  wow.fire("LOOT_CLOSED")
+  loot("Creature-0-1-0-1-1195-000000000G")
+  t.eq(stat("creaturesSkinned"), 1, "a leftover cast counts nothing")
+
+  source = "GameObject-0-1-0-1-1731-000000000H" -- the cast arrives after its loot opened
+  wow.fire("LOOT_READY", true)
+  cast(3564)
+  wow.fire("LOOT_CLOSED")
+  t.eq(stat("oreVeinsMined"), 3, "either order counts")
+  loot("GameObject-0-1-0-1-2843-000000000I")
+  t.eq(stat("oreVeinsMined"), 3, "and the cast is used up: the next chest isn't a vein")
+  C_Spell.GetSpellName, GetNumLootItems, GetLootSourceInfo = savedName, nil, nil
 end)
 
 t.done()

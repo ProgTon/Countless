@@ -75,8 +75,8 @@ uploaded by hand. Change the icon by editing the script and rerunning it, not by
   `game.sessionTime` was last brought up to date, so a `/reload` carries it on), `dead` (this death
   is counted and the character hasn't been seen alive since; the game sends `PLAYER_DEAD` again
   when a character logs in as an unreleased corpse, in game check 28), `meter` (what was counted
-  per damage meter session, `Damage.lua`), `meterOld`/`meterUnread` (no fight yet since the login, and the meter not yet read) and `lootDrops` (the last 50 loot roll drops counted,
-  `LootRolls.lua`).
+  per damage meter session, `Damage.lua`), `meterOld`/`meterUnread` (no fight yet since the login, and the meter not yet read), `lootDrops` (the last 50 loot roll drops counted,
+  `LootRolls.lua`) and `gathered` (the last 20 veins, herbs and corpses counted, as "stat GUID").
 
 Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the layout changes.
 Schema 2 (account data): the damage meter totals and their `since`/`sinceTime` are cleared once (beta.1
@@ -116,7 +116,7 @@ could count them again after a login).
 | `PLAYER_ENTERING_WORLD` (neither flag) | `Tracker.lua` | Loading screens. |
 | `PLAYER_EQUIPMENT_CHANGED`, `LEARNED_SPELL_IN_SKILL_LINE`, `BARBER_SHOP_OPEN`, `HEARTHSTONE_BOUND`, `SCREENSHOT_SUCCEEDED` | `Tracker.lua` | Character counters, one per event. |
 | `CHAT_MSG_LOOT`, `CHAT_MSG_SKILL`, `CHAT_MSG_COMBAT_FACTION_CHANGE`, `TRADE_SKILL_ITEM_CRAFTED_RESULT`, `CHAT_MSG_SYSTEM` (duel texts) | `Tracker.lua` → `Messages.lua` | Items looted (by quality), skill-ups, reputation, items crafted (`data.quantity`), duels. |
-| `LOOT_READY`, `LOOT_OPENED`, `LOOT_CLOSED`, `CHAT_MSG_OPENING`, `CHAT_MSG_CURRENCY` | `Tracker.lua` | Loot windows and fishing catches (`IsFishingLoot`): the first of ready and opened counts, once until the loot closes (with auto loot `LOOT_OPENED` may not fire). Things opened, currency rewards (messages counted, not read). |
+| `LOOT_READY`, `LOOT_OPENED`, `LOOT_CLOSED`, `CHAT_MSG_OPENING`, `CHAT_MSG_CURRENCY` | `Tracker.lua` | Loot windows and fishing catches (`IsFishingLoot`): the first of ready and opened counts, once until the loot closes (with auto loot `LOOT_OPENED` may not fire). Things opened, currency rewards (messages counted, not read). Gathering: a mining, herb gathering or skinning cast (`UNIT_SPELLCAST_SUCCEEDED`, by rank spell ID or name) followed within 3 s by its loot counts the loot's source (`GetLootSourceInfo`: a `GameObject` for veins and herbs, a `Creature` for skinning) once, whether the cast or the loot comes first; `LOOT_CLOSED` drops an unused cast; the last 20 are kept in `CountlessCharDB.gathered`. A secret spell ID or GUID (restricted fights) counts nothing. |
 | `hooksecurefunc("RollOnLoot")`, `START_LOOT_ROLL` | `Tracker.lua` | Need, greed, disenchant and pass (rollType 1, 2, 3, 0). One count per roll ID: choosing again (after cancelling the bind-on-pickup dialog) replaces the first choice; `START_LOOT_ROLL` forgets an ID that is used again. |
 | `hooksecurefunc("JumpOrAscendStart")` + `IsFalling`, `IsSwimming`, `IsFlying`, `UnitOnTaxi`, `UnitInVehicle` | `Tracker.lua` | Jumps: a key press counts only from the ground (not in the air, in water, on a flight path or in a vehicle; `IsFlying` is a guard only, Forever has no flying mounts). Holding the key counts what the game reports per press (check 70). |
 | `LOOT_HISTORY_UPDATE_DROP`, `C_LootHistory.GetSortedInfoForDrop` | `Tracker.lua` → `LootRolls.lua` | Fires many times per drop; counted once when finished. Secret fields: tried again on the next event. A drop is one table read, nothing else. |

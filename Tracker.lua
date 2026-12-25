@@ -10,11 +10,59 @@ local handlers = {}
 -- RegisterEvent. The spell ID can be secret: counting doesn't read it; the hearthstone (8690) is
 -- counted only when the ID is readable.
 local HEARTHSTONE = 8690
+
+-- Gathering. Each rank of a profession has its own spell ID (3564 and 8618 seen in game on Forever).
+-- A rank not listed here is recognized by its name, which the game gives in the client's language for
+-- both. A vein, herb or corpse is counted when the loot of the gathering cast opens (CountGathered),
+-- so a cancelled or failed cast counts nothing.
+local GATHER = {
+  { stat = "oreVeinsMined", source = "^GameObject%-", spells = { 2575, 2576, 3564, 10248 } },
+  { stat = "herbsPicked", source = "^GameObject%-", spells = { 2366, 2368, 3570, 11993 } },
+  { stat = "creaturesSkinned", source = "^Creature%-", spells = { 8613, 8617, 8618, 10768 } },
+}
+local GATHER_WAIT = 3 -- seconds from the cast to its loot
+local GATHER_KEEP = 20 -- the latest nodes counted, saved, so a vein half mined before a /reload counts once
+local gathering, gatherTime -- the GATHER entry of the last gathering cast, until its loot is counted
+
+local function SpellName(spellID)
+  local name = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(spellID)
+  return ns.IsReadable(name) and name or nil
+end
+
+local kindBySpell = {} -- spell ID -> its GATHER entry or false, so each spell is looked up once
+local function GatherKind(spellID)
+  local kind = kindBySpell[spellID]
+  if kind ~= nil then
+    return kind
+  end
+  local name = SpellName(spellID)
+  kind = false
+  for _, entry in ipairs(GATHER) do
+    for _, id in ipairs(entry.spells) do
+      if id == spellID or (name and SpellName(id) == name) then
+        kind = entry
+      end
+    end
+  end
+  if kind or name then -- without a name the answer may change once the game has it
+    kindBySpell[spellID] = kind
+  end
+  return kind
+end
+
 local spellFrame = CreateFrame("Frame")
 spellFrame:SetScript("OnEvent", function(_, _, _, _, spellID)
   ns.Add("spellsCast")
-  if ns.IsReadable(spellID) and spellID == HEARTHSTONE then
+  if not ns.IsReadable(spellID) then
+    return
+  end
+  if spellID == HEARTHSTONE then
     ns.Add("hearthstones")
+  end
+  local kind = GatherKind(spellID)
+  if kind then
+    gathering, gatherTime = kind, GetTime()
+    ns.GatherCast() -- the cast can arrive after the loot opened
   end
 end)
 
@@ -303,8 +351,44 @@ end
 local lootCounted, catchCounted
 local function ForgetLoot()
   lootCounted, catchCounted = nil, nil
+  gathering = nil -- a cast whose loot had nothing to count mustn't count the next loot
 end
+-- The loot's source says which vein, herb or corpse it is: a vein that takes several swings keeps
+-- the same one, so it's counted once.
+local function CountGathered()
+  if not gathering or GetTime() - gatherTime > GATHER_WAIT or not (GetNumLootItems and GetLootSourceInfo) then
+    return
+  end
+  for slot = 1, GetNumLootItems() do
+    local guid = GetLootSourceInfo(slot)
+    if ns.IsReadable(guid) and type(guid) == "string" and guid:find(gathering.source) then
+      local seen = CountlessCharDB.gathered or {}
+      CountlessCharDB.gathered = seen
+      local key, counted = gathering.stat .. " " .. guid, false
+      for _, old in ipairs(seen) do
+        counted = counted or old == key
+      end
+      if not counted then
+        seen[#seen + 1] = key
+        if #seen > GATHER_KEEP then
+          table.remove(seen, 1)
+        end
+        ns.Add(gathering.stat)
+      end
+      gathering = nil
+      return
+    end
+  end
+end
+
+function ns.GatherCast()
+  if lootCounted then -- a loot is open
+    CountGathered()
+  end
+end
+
 local function CountLoot()
+  CountGathered()
   if not lootCounted then
     lootCounted = true
     ns.Add("lootWindows")
