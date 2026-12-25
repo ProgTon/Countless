@@ -310,7 +310,7 @@ ns.METRIC_BY_ID.lootQuality.nameFormat = function(key)
   return ns.QualityName(key)
 end
 ns.METRIC_BY_ID.fishingCatches.note = "Loot windows opened while fishing."
-ns.METRIC_BY_ID.oreVeinsMined.note = "Each vein once, however many swings it takes. Stone veins count too."
+ns.METRIC_BY_ID.oreVeinsMined.note = "Each vein once, however many swings it takes."
 ns.METRIC_BY_ID.herbsPicked.note = "Each herb once."
 ns.METRIC_BY_ID.creaturesSkinned.note = "Each corpse once."
 ns.METRIC_BY_ID.skillUps.language = "names" -- skill names in the client's language

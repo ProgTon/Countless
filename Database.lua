@@ -44,6 +44,7 @@
 --   dead = true while a counted death isn't over, so the game sending it again doesn't count
 --   meter = what was counted per damage meter session (Damage.lua)
 --   lootDrops = the last 50 loot roll drops counted (LootRolls.lua)
+--   gathered = the last 20 veins, herbs and corpses counted, "stat GUID" (Tracker.lua)
 local _, ns = ...
 
 ns.SCHEMA_VERSION = 1

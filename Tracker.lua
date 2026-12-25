@@ -62,6 +62,7 @@ spellFrame:SetScript("OnEvent", function(_, _, _, _, spellID)
   local kind = GatherKind(spellID)
   if kind then
     gathering, gatherTime = kind, GetTime()
+    ns.GatherCast() -- the cast can arrive after the loot opened
   end
 end)
 
@@ -350,6 +351,7 @@ end
 local lootCounted, catchCounted
 local function ForgetLoot()
   lootCounted, catchCounted = nil, nil
+  gathering = nil -- a cast whose loot had nothing to count mustn't count the next loot
 end
 -- The loot's source says which vein, herb or corpse it is: a vein that takes several swings keeps
 -- the same one, so it's counted once.
@@ -376,6 +378,12 @@ local function CountGathered()
       gathering = nil
       return
     end
+  end
+end
+
+function ns.GatherCast()
+  if lootCounted then -- a loot is open
+    CountGathered()
   end
 end
 

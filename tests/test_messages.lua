@@ -253,6 +253,18 @@ t.test("gathering: one count per vein, herb or corpse, only after a gathering ca
   wow.clock = wow.clock + 10
   loot("GameObject-0-1-0-1-1731-000000000F")
   t.eq(stat("oreVeinsMined"), 2, "a cast long ago counts nothing")
+  cast(8618) -- the skinning loot had nothing to count: the next corpse looted isn't skinned
+  wow.fire("LOOT_CLOSED")
+  loot("Creature-0-1-0-1-1195-000000000G")
+  t.eq(stat("creaturesSkinned"), 1, "a leftover cast counts nothing")
+
+  source = "GameObject-0-1-0-1-1731-000000000H" -- the cast arrives after its loot opened
+  wow.fire("LOOT_READY", true)
+  cast(3564)
+  wow.fire("LOOT_CLOSED")
+  t.eq(stat("oreVeinsMined"), 3, "either order counts")
+  loot("GameObject-0-1-0-1-2843-000000000I")
+  t.eq(stat("oreVeinsMined"), 3, "and the cast is used up: the next chest isn't a vein")
   C_Spell.GetSpellName, GetNumLootItems, GetLootSourceInfo = savedName, nil, nil
 end)
 
