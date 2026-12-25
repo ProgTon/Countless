@@ -136,8 +136,8 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 the player: it then looks for another unit token (`UnitTokenFromGUID`) or says to target them
 again.
 
-`/cl inspect` or `/cl compare` (target a player) or "Inspect statistics" in the window's
-character menu (shown with a player targeted) calls `ns.CompareWith("target")`. It refuses (with a chat line) a
+`/cl inspect` or `/cl compare` (target a player) or the window's "Inspect target"
+button (top right, enabled with another player targeted, updated on `PLAYER_TARGET_CHANGED`) calls `ns.CompareWith("target")`. It refuses (with a chat line) a
 non-player, yourself, combat, a unit
 `CanInspect` refuses, and while Blizzard's own achievement comparison is shown
 (`AchievementFrameComparison:IsShown()`; the game has one comparison at a time). Otherwise it

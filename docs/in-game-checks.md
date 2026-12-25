@@ -236,7 +236,7 @@ game" means an automated test proves it.
 | 73 | Rolls (step 3): `/roll` during a fight: Rolls +1? If not, the game hid the message in combat (note it) | open |
 | 74 | Rolls (step 4): `/roll` inside a dungeon: Rolls +1? If not, the message is hidden there (note it) | open |
 | 75 | Compare (PR #31 step 1): target another player, `/cl inspect`: the window opens on "Inspecting: <Name>"; Deaths, Quests completed, Total gold acquired and Total kills show their numbers, hover shows "You: ...". The Summary heading has their name and no Hardcore countdown | open |
-| 76 | Compare (step 2): a creature, yourself, or in combat: a chat line says why, nothing changes. Also "Inspect statistics", with the Countless icon in front, appears in the character menu only with a player targeted | open |
+| 76 | Compare (step 2): a creature, yourself, or in combat: a chat line says why, nothing changes. | open |
 | 77 | Compare (step 3): open the game's Achievement window and compare there, after Countless compared: it still works | open |
 | 78 | Compare (step 4): `/reload`: the compared entry is gone, and `Countless.lua` in SavedVariables has no trace of the other player | not needed in game (2026-12-22): `tests/test_compare.lua` covers that nothing is saved |
 | 79 | Coming next (PR #38 step 1): `/cl`: all 16 buttons (with Skills) fit without scrolling and the window looks right at your UI scale. The Summary shows the Hardcore countdown under the tagline and nothing overlaps it | open |
@@ -269,6 +269,7 @@ game" means an automated test proves it.
 | 106 | Inspect summary: target a player, `/cl inspect`. Expect: 8 tiles with the game's stats, no "Countless in numbers"; Skills, Loot, Rolls, Social and Time are grey. Right-click a tile to remove it, then right-click a stat in a category to add it. Stop inspecting: your own Summary is unchanged. After a `/reload` and inspecting again, your inspect picks are still there | open |
 | 107 | Summary money: `/cl`, choose "All characters", Summary. Expect: money in a smaller font than the other numbers, no character name and nothing cut off, clear of the game's logo. Hover "Most gold owned": the tooltip says "Character: " and the name | open |
 | 110 | Inspect window button: inspect a player. Expect a "Stats" button with the Countless icon under the window, bottom left, not overlapping anything (with and without Forever IRS). It opens their statistics. Then inspect again, target someone else, and click it: it opens the player the inspect window shows, or says to target them again | open |
+| 111 | "Inspect target": `/cl` with nothing targeted: the button, top right, is grey. Target a player: it lights up; click it: their statistics. It overlaps nothing, also next to "Stop inspecting" and "Remove character". The character menu has no inspect entry | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat
