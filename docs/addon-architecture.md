@@ -78,6 +78,8 @@ uploaded by hand. Change the icon by editing the script and rerunning it, not by
   `LootRolls.lua`).
 
 Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the layout changes.
+Schema 2 (account data): the damage meter totals and their `since`/`sinceTime` are cleared once (beta.1
+could count them again after a login).
 
 ## Events and hooks
 

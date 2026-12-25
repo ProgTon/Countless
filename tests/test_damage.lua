@@ -389,6 +389,29 @@ t.test("sessions from before Countless that the meter lists late aren't counted"
   t.eq(stat("damageDone"), before + 25, "new")
 end)
 
+t.test("data from 1.0.0-beta.1: the meter totals start over once, for every character", function()
+  local function char()
+    return { stats = { damageDone = 900, spellDamage = { ["133"] = 5 }, mostDamageFight = 300, deaths = 2 },
+      since = { damageDone = 1, deaths = 1 }, sinceTime = { damageDone = 0, deaths = 0 } }
+  end
+  local saved = CountlessDB
+  CountlessDB = { schemaVersion = 1, chars = { a = char(), b = char() } }
+  ns.InitDB()
+  for _, key in ipairs({ "a", "b" }) do
+    local c = CountlessDB.chars[key]
+    t.eq(c.stats.damageDone, nil, key .. " damage")
+    t.eq(c.stats.spellDamage, nil, key .. " by spell")
+    t.eq(c.since.damageDone, nil, key .. " since")
+    t.eq(c.sinceTime.damageDone, nil, key .. " since time")
+    t.eq(c.stats.mostDamageFight, 300, key .. " the biggest fight stays")
+    t.eq(c.stats.deaths, 2, key .. " other stats stay")
+  end
+  CountlessDB.chars.a.stats.damageDone = 40
+  ns.InitDB()
+  t.eq(CountlessDB.chars.a.stats.damageDone, 40, "only once")
+  CountlessDB = saved
+end)
+
 t.test("DAMAGE_METER_COMBAT_SESSION_UPDATED is never registered", function()
   local f = io.open("Tracker.lua"):read("*a")
   t.eq(f:find("function handlers.DAMAGE_METER_COMBAT_SESSION_UPDATED", 1, true), nil, "no handler")

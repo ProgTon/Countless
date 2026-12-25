@@ -46,7 +46,12 @@
 --   lootDrops = the last 50 loot roll drops counted (LootRolls.lua)
 local _, ns = ...
 
-ns.SCHEMA_VERSION = 1
+ns.SCHEMA_VERSION = 2
+
+-- The damage meter totals that 1.0.0-beta.1 could count again after a login (schema 2 starts them
+-- over). "Most damage in one fight" is a maximum, so it couldn't grow that way.
+local RECOUNTED = { "damageDone", "healingDone", "absorbs", "interrupts", "dispels", "damageTaken",
+  "avoidableDamage", "overkill", "spellDamage" }
 
 local ACCOUNT_DEFAULTS = {
   settings = {
@@ -78,7 +83,17 @@ end
 -- Upgrades saved data from older versions. Add a step for each SCHEMA_VERSION bump.
 local function Migrate(db)
   local from = db.schemaVersion or ns.SCHEMA_VERSION
-  -- if from < 2 then ... end
+  if from < 2 and type(db.chars) == "table" then -- the account data
+    for _, char in pairs(db.chars) do
+      for _, field in ipairs({ "stats", "since", "sinceTime" }) do
+        if type(char) == "table" and type(char[field]) == "table" then
+          for _, id in ipairs(RECOUNTED) do
+            char[field][id] = nil
+          end
+        end
+      end
+    end
+  end
   db.schemaVersion = math.max(from, ns.SCHEMA_VERSION)
 end
 
