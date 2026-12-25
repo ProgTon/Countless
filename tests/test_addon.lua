@@ -21,7 +21,7 @@ end)
 t.test("/countless help lists the commands", function()
   SlashCmdList["COUNTLESS"]("help")
   local line = wow.chat[#wow.chat]
-  for _, command in ipairs({ "compare", "minimap", "help" }) do
+  for _, command in ipairs({ "inspect", "minimap", "help" }) do
     t.eq(line:find(command, 1, true) ~= nil, true, command)
   end
   t.eq(line:find("debug", 1, true), nil, "no debug command")

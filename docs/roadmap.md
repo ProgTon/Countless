@@ -291,7 +291,7 @@ The owner wants this in the first release: look at another player's stats. Two k
   merged 2026-12-21; checks 75–77 open**): target a player, then `SetAchievementComparisonUnit(unit)`, wait for `INSPECT_ACHIEVEMENT_READY`
   (✅ in the Forever reference) and read `GetComparisonStatistic(id)` for the same statistics
   `GameStats.lua` reads. Works on anyone, with or without Countless. Shown side by side with
-  yours in the window (`/cl compare`). Both functions are undocumented but return readable
+  yours on hover (`/cl inspect`). Both functions are undocumented but return readable
   values, with no range limit seen (in game, 2026-12-21). Forever IRS already shows this, so on its own it doesn't set
   Countless apart.
 - **Countless's own counters of another Countless player** (later release, decided 2026-12-21): both players need
@@ -299,6 +299,19 @@ The owner wants this in the first release: look at another player's stats. Two k
   `CHAT_MSG_ADDON`, both ✅), whisper channel, a small summary on request only, never
   broadcast. Needs a setting to refuse sharing. Guildmates are the exception: they share
   automatically ("Guild page", below).
+
+It's an **inspect** view, not a comparison (owner, 2026-12-25): looking at their stats is the point
+and comparing is a bonus. Everything players see about another player says "inspect";
+"compare" stays for your own characters and the guild page.
+
+A "Stats" button under the game's inspect window opens it too (owner, 2026-12-25; check 110).
+In the Countless window it's an "Inspect target" button, not an entry in the character menu
+(owner, 2026-12-25; check 111).
+Merged 2026-12-25 (#72, #74, #75) after the owner tried it in game.
+
+**The right-click menu entry is on hold, not in 1.0.0** (PR #73, 2026-12-25). Other addons report
+that entries added to the game's unit menus can break the game's own entries, and the button
+gives the same result. The owner asked for the entry and can overrule this.
 
 ### Inspecting: its own summary, only WoW's stats (owner, 2026-12-25; built for 1.0.0, check 106 open)
 
@@ -335,7 +348,7 @@ the start. Two things fix that wherever Countless compares characters:
 | Where | Share of played time | Per hour |
 |---|---|---|
 | Your own characters (the rows under an expanded stat) | Yes; today only in each row's tooltip (`ns.GetCoverage`) | Yes; everything needed is already saved |
-| Inspect compare (`/cl compare`) | Not needed: only the game's lifetime numbers | No: we know no way to read another player's /played. Possible for a guildmate whose saved copy has it |
+| Inspect (`/cl inspect`) | Not needed: only the game's lifetime numbers | No: we know no way to read another player's /played. Possible for a guildmate whose saved copy has it |
 | Guild page: one against one and the leaderboard | Yes | Yes |
 
 Your own characters can come first: that part doesn't need the guild page.
