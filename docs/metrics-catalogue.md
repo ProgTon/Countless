@@ -238,8 +238,9 @@ Never register `DAMAGE_METER_COMBAT_SESSION_UPDATED`: the probe saw it 273,246 t
   statistics.)
 - Anything from unit health or power (always secret).
 - Other players' private data. Their game statistics are shown for the session only
-  (`/cl compare`, never saved); shared Countless counters are a later release: roadmap, "Other
-  players' statistics".
+  (`/cl compare`, never saved); Countless counters shared by the players
+  themselves are a later release, with saved copies for guildmates only: roadmap, "Other
+  players' statistics" and "Guild page".
 
 ## Storage and performance rules for every metric
 
