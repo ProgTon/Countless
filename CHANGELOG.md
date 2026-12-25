@@ -28,6 +28,8 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ### Fixed
 
+- Money on the Summary is smaller, so it fits its box. A record no longer shows the character's
+  name there; hover the box to see it.
 - "Times camped" shows only the game's own number, which counts gathering around a campfire.
   Without one it showed how often you used `/camp` to log out.
 
