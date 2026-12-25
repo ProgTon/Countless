@@ -138,8 +138,8 @@ could count them again after a login).
 the player: it then looks for another unit token (`UnitTokenFromGUID`) or says to target them
 again.
 
-`/cl inspect` or `/cl compare` (target a player) or "Inspect statistics" in the window's
-character menu (shown with a player targeted) calls `ns.CompareWith("target")`. It refuses (with a chat line) a
+`/cl inspect` or `/cl compare` (target a player) or the window's "Inspect target"
+button (top right, enabled with another player targeted, updated on `PLAYER_TARGET_CHANGED`) calls `ns.CompareWith("target")`. It refuses (with a chat line) a
 non-player, yourself, combat, a unit
 `CanInspect` refuses, and while Blizzard's own achievement comparison is shown
 (`AchievementFrameComparison:IsShown()`; the game has one comparison at a time). Otherwise it
@@ -147,7 +147,8 @@ calls `SetAchievementComparisonUnit`, registers `INSPECT_ACHIEVEMENT_READY` and 
 When the event arrives with the asked-for GUID (Blizzard's window fires it too, for its own
 comparisons), it reads every statistic with `GetComparisonStatistic` into `ns.compared = { guid,
 name, class, time, game, char }`, clears the game's comparison and opens the window on it. No
-range limit was seen (step 0, 2026-12-21). Never saved: `ns.compared` lives until `/reload`, so
+range limit was seen (step 0, 2026-12-21). Never saved: `ns.compared` lives until the window closes (Escape too, not Alt+Z, which hides
+the whole interface; a request still waiting is dropped, `ns.CancelInspect`) or `/reload`, so
 `CountlessDB` never holds another player's data. `ns.LookupChar(ns.COMPARED_KEY)` returns
 `ns.compared.char`, a character with only a `game` table, so the window's usual reading
 (`ns.GetStat`, `ns.HasValue`) shows `--` for everything the game has no statistic for. It isn't

@@ -213,6 +213,13 @@ function ns.CompareWaiting()
   return pending ~= nil
 end
 
+-- Drops a request still waiting for the server, so its answer can't open the window again.
+function ns.CancelInspect()
+  if pending then
+    StopWaiting()
+  end
+end
+
 -- Forgets the compared player.
 function ns.ClearCompared()
   ns.compared = nil

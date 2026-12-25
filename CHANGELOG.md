@@ -18,8 +18,9 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 - While inspecting a player, only the game's statistics are listed. Categories it has nothing for
   are greyed out, and "Countless in numbers" is hidden.
-- The character menu's "Compare with target" is now called "Inspect statistics" and has the
-  Countless icon. It still shows when you have a player targeted.
+- "Compare with target" is no longer in the character menu: it's now an "Inspect target" button
+  at the top of the window, greyed out until you target a player.
+- Closing the Countless window ends inspecting: it opens on your own stats again.
 - Looking at another player now says "inspect" everywhere: "Inspecting: <name>", "Stop
   inspecting" and `/cl inspect` (`/cl compare` still works). The Summary heading asks "How many
   times did <name>...?", and the Hardcore countdown is left out there.

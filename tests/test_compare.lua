@@ -217,7 +217,7 @@ t.test("nothing about the other player is saved", function()
   t.eq(CountlessDB.chars[ns.COMPARED_KEY], nil, "no compared entry")
 end)
 
-t.test("the menu lists the compared player and 'Inspect statistics'", function()
+t.test("the menu lists the inspected player, without an inspect entry", function()
   local parts = ns.GetWindowParts()
   parts.picker:GetScript("OnClick")(parts.picker)
   local texts = {}
@@ -228,19 +228,33 @@ t.test("the menu lists the compared player and 'Inspect statistics'", function()
   end
   local all = table.concat(texts, "|")
   t.eq(all:find("Inspected (this session)", 1, true) ~= nil, true, "section")
-  t.eq(all:find("Inspect statistics", 1, true) ~= nil, true, "action")
-  t.eq(all:find("Media\\icon:", 1, true) ~= nil, true, "icon")
-  target.player = false
+  t.eq(all:find("Inspect statistics", 1, true), nil, "no entry")
   parts.picker:GetScript("OnClick")(parts.picker)
-  parts.picker:GetScript("OnClick")(parts.picker)
-  texts = {}
-  for _, b in ipairs(parts.menuButtons) do
-    if b:IsShown() then
-      texts[#texts + 1] = b.text:GetText()
-    end
+end)
+
+t.test("'Inspect target' inspects, and is greyed without a player target", function()
+  local parts = ns.GetWindowParts()
+  local button = parts.inspectButton
+  local enabled
+  button.SetEnabled = function(_, state)
+    enabled = state
   end
-  t.eq(table.concat(texts, "|"):find("Inspect statistics", 1, true), nil, "hidden for a creature")
-  target.player = true
+  t.eq(button:GetText(), "Inspect target", "label")
+  wow.fire("PLAYER_TARGET_CHANGED")
+  t.eq(enabled, true, "a player")
+  target.player = false
+  wow.fire("PLAYER_TARGET_CHANGED")
+  t.eq(enabled, false, "a creature")
+  target.player, target.self = true, true
+  wow.fire("PLAYER_TARGET_CHANGED")
+  t.eq(enabled, false, "yourself")
+  target.self = false
+  ns.ClearCompared()
+  comparing = nil
+  button:GetScript("OnClick")(button)
+  t.eq(comparing, "target", "asked the game")
+  wow.fire("INSPECT_ACHIEVEMENT_READY", target.guid)
+  t.eq(ns.compared ~= nil, true, "inspected")
 end)
 
 t.test("no answer: time out with a chat line", function()
@@ -426,6 +440,23 @@ t.test("inspecting in another language: boss kills say they need English", funct
   t.eq(tooltipHas("No value for this player"), false, "not blamed on the player")
   click(parts.summaryButton)
   ns.IsEnglishClient = english
+end)
+
+t.test("closing the window ends inspecting", function()
+  local parts = ns.GetWindowParts()
+  ns.CompareWith("target")
+  wow.fire("INSPECT_ACHIEVEMENT_READY", target.guid)
+  t.eq(parts.window:IsShown(), true, "open")
+  parts.window:Hide()
+  t.eq(ns.compared, nil, "forgotten")
+  ns.ToggleWindow()
+  t.eq(parts.picker:GetText():find("Inspecting"), nil, "your own stats")
+  t.eq(parts.summary.tagline:GetText(), "How many times did I...?", "your heading")
+  ns.CompareWith("target")
+  parts.window:Hide()
+  t.eq(ns.CompareWaiting(), false, "request dropped")
+  wow.fire("INSPECT_ACHIEVEMENT_READY", target.guid)
+  t.eq(parts.window:IsShown(), false, "stays closed")
 end)
 
 t.done()
