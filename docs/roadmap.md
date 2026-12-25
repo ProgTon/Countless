@@ -308,6 +308,17 @@ the last update (show its date).
 - Copies live apart from the player's own characters in `CountlessDB` and never count in "All
   characters". Players compared by inspecting are still not saved.
 
+**Fair comparing** (owner, 2026-12-25), both one against one and on the leaderboard:
+
+- Stats only Countless counts show the share of played time they were counted for, next to the
+  total: "500 (20% of played time)". Totals are never scaled up to a guessed 100%.
+- A **per hour played** switch; totals are the default. It divides the total by the hours the
+  stat was counted, or by the full /played for the game's lifetime numbers. So each stat's
+  `since` and `sinceTime`, and /played, are shared too.
+- Ranking per hour needs a minimum of counted hours (10 to start with).
+- Records (biggest crit and the like) only show the plain number. So do stats without a
+  `sinceTime`, which have no percentage either.
+
 **Against faked numbers** (owner, 2026-12-25). Full protection isn't possible: players can edit
 their own saved file and the addon's code. These make faking harder and easier to spot:
 
@@ -331,7 +342,6 @@ To decide before building:
 - Is sharing on by default, or only after the player turns it on?
 - Which stats are never shared (names of mail recipients and the like)?
 - When are copies deleted (sharing turned off, left the guild, not updated for a long time)?
-- Fairness for stats only Countless counts, which start at install: show "counted since"?
 
 ### Hardcore (owner, 2026-12-21)
 
