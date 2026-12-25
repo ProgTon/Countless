@@ -245,6 +245,22 @@ A "Summary" entry at the top of the category list, selected when the window open
 Step 1 is done (PR #22, merged 2026-12-21): tiles, right-click a stat to add it, right-click a
 tile to remove it, click a tile to open its category. In game OK.
 
+### Drag summary tiles to reorder (owner's idea, 2026-12-25; not built, timing open)
+
+Drag a tile onto another on the Summary page to move it. Today the only way to change the order is
+to remove stats and add them again, since tiles follow the order stats were added.
+
+- **Drop on another tile:** the two swap places. Drop on an empty tile: the stat moves last. Drop
+  anywhere else: nothing changes. Left-click and right-click keep working as now.
+- **Inspecting too:** the same drag reorders the inspected players' set
+  (`CountlessDB.settings.inspectSummary`); your own order stays as it is.
+- **Saved data:** no change. The order is already the order of the list in
+  `CountlessDB.settings.summary` / `inspectSummary`. The first drag saves the default list.
+- **How:** `RegisterForDrag`, `OnDragStart`, `OnDragStop` and `IsMouseOver` on the tiles (all in
+  the Forever reference), in `Window.lua`, with tests and one `/probe` check. 🎮 that a drag
+  doesn't also count as a click, and that dragging a tile doesn't move the window.
+- "Countless in numbers" boxes stay where they are.
+
 ### Coverage, login history and when you play (owner, 2026-12-19)
 
 Done (PR #23, merged 2026-12-21). In game OK:
