@@ -307,6 +307,7 @@ and comparing is a bonus. Everything players see about another player says "insp
 A "Stats" button under the game's inspect window opens it too (owner, 2026-12-25; check 110).
 In the Countless window it's an "Inspect target" button, not an entry in the character menu
 (owner, 2026-12-25; check 111).
+Merged 2026-12-25 (#72, #74, #75) after the owner tried it in game.
 
 **The right-click menu entry is on hold, not in 1.0.0** (PR #73, 2026-12-25). Other addons report
 that entries added to the game's unit menus can break the game's own entries, and the button
