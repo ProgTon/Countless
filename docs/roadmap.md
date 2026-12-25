@@ -107,7 +107,7 @@ reward messages) and groups left (not counted: leaving isn't interesting on its 
 greed and disenchant are also counted in batch A's Rolls category (decisions, 2026-12-17);
 passes are only counted here. In game, OK: the 11 categories fit, gear changes not counted at
 login (check 45), spirit releases, honorable kills, whispers, trades, items destroyed. Open:
-things opened (44), groups joined on `/reload` (46), crowd control (47), guild
+groups joined on `/reload` (46), crowd control (47), guild
 messages (59), mounts vs flight paths (62), loot rolls (63). "Times camped" is
 only the game's number: it counts gathering around a campfire, not `/camp` logouts.
 
