@@ -12,6 +12,10 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 - New stats under Skills: ore veins mined, herbs picked and creatures skinned. Each vein, herb or
   corpse counts once, however many swings it takes. Works in every client language.
 
+### Changed
+
+- The Summary page is now called Dashboard. Your picked stats stay as they are.
+
 ## [1.0.0-beta.2] - 2026-12-25
 
 ### Added
