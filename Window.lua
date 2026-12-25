@@ -297,7 +297,9 @@ local function ShowStatTooltip(line)
     local mine, _, mineFromGame = ns.GetStat(ns.charKey, metric.id)
     GameTooltip:AddLine("You: " .. ns.FormatStat(metric, mine, nil, not ns.HasValue(ns.charKey, metric, mine))
       .. (mineFromGame and " " .. GAME_ICON_TEXT or ""), 1, 1, 1)
-    if value == nil then
+    if metric.language == "english" and not ns.IsEnglishClient() then
+      GameTooltip:AddLine("Not read in your game client's language: needs English", 1, 0.3, 0.3, true)
+    elseif value == nil then
       GameTooltip:AddLine("No value for this player", 0.6, 0.6, 0.6)
     end
     if not line.charKey then
@@ -1521,7 +1523,7 @@ local function CreateCategoryList()
       if self.unavailable then
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(category.name, 1, 1, 1)
-        GameTooltip:AddLine("WoW has no statistics for this to inspect.", 0.8, 0.8, 0.8, true)
+        GameTooltip:AddLine("The game has no statistics here for other players.", 0.8, 0.8, 0.8, true)
         GameTooltip:Show()
       end
     end)

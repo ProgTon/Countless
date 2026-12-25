@@ -285,8 +285,8 @@ The owner wants this in the first release: look at another player's stats. Two k
 
 ### Inspecting: its own summary, only WoW's stats (owner, 2026-12-25; built for 1.0.0, check 106 open)
 
-Inspecting a player only gives the game's statistics (30 of the 165 stats; not Honorable kills,
-which the game only tells you about yourself). Decided by the owner, before 1.0.0:
+Inspecting a player only gives the game's statistics (30 of the 165 stats). Decided by
+the owner, before 1.0.0:
 
 - **A second set of Summary picks** for inspected players, saved account-wide
   (`CountlessDB.settings.inspectSummary`, up to 8). Right-click while inspecting changes this set;
@@ -298,6 +298,10 @@ which the game only tells you about yourself). Decided by the owner, before 1.0.
 - **Categories with no game statistic** (Skills, Loot, Rolls, Social, Time) are greyed out like
   Hardcore. Being on one when you switch to the player shows the Summary.
 - **"Countless in numbers" is hidden** on the inspect summary.
+
+Honorable kills is left out: it isn't in the achievement comparison Countless reads. The inspect
+window's honor data (`GetInspectHonorData`, `INSPECT_HONOR_UPDATE`) might have it, untested; not
+built.
 
 ### Fair comparing (owner, 2026-12-25, after 1.0.0)
 

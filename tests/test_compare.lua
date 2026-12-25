@@ -331,7 +331,7 @@ t.test("inspecting: empty categories are grey and do nothing", function()
   t.eq(category("Combat").selected:IsShown(), true, "the click did nothing")
   wow.tooltip = {}
   category("Time"):GetScript("OnEnter")(category("Time"))
-  t.eq(tooltipHas("no statistics for this"), true, "says why")
+  t.eq(tooltipHas("no statistics here"), true, "says why")
 end)
 
 t.test("inspecting: its own summary picks", function()
@@ -385,6 +385,23 @@ t.test("your own view is unchanged after inspecting", function()
     end
   end
   t.eq(parts.summary.frame:IsShown(), true, "an empty category falls back to the summary")
+end)
+
+t.test("inspecting in another language: boss kills say they need English", function()
+  local parts = ns.GetWindowParts()
+  t.eq(ns.compared ~= nil, true, "compared")
+  local english = ns.IsEnglishClient
+  ns.IsEnglishClient = function()
+    return false
+  end
+  click(category("Dungeons and raids"))
+  wow.tooltip = {}
+  local line = row("Different bosses killed")
+  line:GetScript("OnEnter")(line)
+  t.eq(tooltipHas("needs English"), true, "says why")
+  t.eq(tooltipHas("No value for this player"), false, "not blamed on the player")
+  click(parts.summaryButton)
+  ns.IsEnglishClient = english
 end)
 
 t.done()
