@@ -268,6 +268,7 @@ game" means an automated test proves it.
 | 105 | A mail with gold or an item to a character who isn't in your guild, a friend or your own (`/probe`, recorded): the game asks you to confirm; wait 10 seconds, then confirm. Expect Mails sent +1. Records whether `SECURE_TRANSFER_CONFIRM_SEND_MAIL` fires | open |
 | 106 | Inspect summary: target a player, `/cl inspect`. Expect: 8 tiles with the game's stats, no "Countless in numbers"; Skills, Loot, Rolls, Social and Time are grey. Right-click a tile to remove it, then right-click a stat in a category to add it. Stop inspecting: your own Summary is unchanged. After a `/reload` and inspecting again, your inspect picks are still there | open |
 | 107 | Summary money: `/cl`, choose "All characters", Summary. Expect: money in a smaller font than the other numbers, no character name and nothing cut off, clear of the game's logo. Hover "Most gold owned": the tooltip says "Character: " and the name | open |
+| 110 | Inspect window button: inspect a player. Expect a "Stats" button with the Countless icon under the window, bottom left, not overlapping anything (with and without Forever IRS). It opens their statistics. Then inspect again, target someone else, and click it: it opens the player the inspect window shows, or says to target them again | open |
 
 Own counts for checks 17–28 (the window shows the game's lifetime number for deaths and quests
 completed, so read Countless's own count here). The longer `/run` lines didn't fit in the chat

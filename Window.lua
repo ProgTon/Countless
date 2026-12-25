@@ -1260,16 +1260,13 @@ local function MenuButton(i)
   return button
 end
 
--- The addon's own icon, inline in the menu's "Inspect statistics" entry.
-local MENU_ICON_TEXT = "|TInterface\\AddOns\\Countless\\Media\\icon:14:14|t"
-
 -- Shows one menu entry on a button. Returns the text's indent.
 local function SetMenuEntry(button, entry)
   local indent = 4
   button.compare = nil
   if type(entry) == "table" and entry.compare then
     button.key, button.header, button.compare = nil, nil, true
-    button.text:SetText(MENU_ICON_TEXT .. " " .. GREEN .. "Inspect statistics|r")
+    button.text:SetText(ns.ICON_TEXT .. " " .. GREEN .. "Inspect statistics|r")
   elseif type(entry) == "table" then
     button.key, button.header = nil, entry.header
     button.text:SetText(GOLD .. entry.header .. "|r")

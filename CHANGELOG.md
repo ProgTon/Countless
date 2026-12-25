@@ -9,6 +9,8 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ### Added
 
+- A "Stats" button with the Countless icon under the game's inspect window opens that player's
+  statistics.
 - Inspecting a player has its own Summary picks. Right-click stats while inspecting to choose up
   to 8; your own Summary stays as it is.
 

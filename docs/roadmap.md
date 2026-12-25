@@ -287,6 +287,8 @@ It's an **inspect** view, not a comparison (owner, 2026-12-25): looking at their
 and comparing is a bonus. Everything players see about another player says "inspect";
 "compare" stays for your own characters and the guild page.
 
+A "Stats" button under the game's inspect window opens it too (owner, 2026-12-25; check 110).
+
 ### Inspecting: its own summary, only WoW's stats (owner, 2026-12-25; built for 1.0.0, check 106 open)
 
 Inspecting a player only gives the game's statistics (30 of the 165 stats). Decided by
