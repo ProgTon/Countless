@@ -19,8 +19,8 @@ local GATHER = {
   { stat = "oreVeinsMined", source = "^GameObject%-", spells = { 2575, 2576, 3564, 10248 } },
   { stat = "herbsPicked", source = "^GameObject%-", spells = { 2366, 2368, 3570, 11993 } },
   { stat = "creaturesSkinned", source = "^Creature%-", spells = { 8613, 8617, 8618, 10768 } },
-  -- No stat: disenchanting, prospecting and milling loot an item too, which isn't opening it.
-  { source = "^Item%-", spells = { 13262, 31252, 51005 } },
+  -- No stat: disenchanting loots an item too, which isn't opening it. The ID isn't verified on Forever.
+  { source = "^Item%-", spells = { 13262 } },
 }
 local GATHER_WAIT = 3 -- seconds from the cast to its loot
 local GATHER_KEEP = 20 -- the latest sources counted, saved, so a vein half mined before a /reload counts once
@@ -351,7 +351,8 @@ end
 -- its window opens (the reference saw 648 LOOT_READY and 167 LOOT_OPENED): so whichever comes first
 -- counts, once until the loot closes.
 local lootCounted, catchCounted
-local openedSource, lootGathered -- the chest or item of the open loot; whether a cast gathered it
+-- The open loot: the object or item it comes from, or the corpse; whether a cast gathered it.
+local openedSource, corpseSource, lootGathered
 
 -- Counts a loot source once for a stat, also when it's looted again later.
 local function AddSourceOnce(stat, guid)
@@ -370,15 +371,20 @@ local function AddSourceOnce(stat, guid)
   ns.Add(stat)
 end
 
--- The GUID of the first loot slot whose source matches one of the patterns.
-local function LootSource(pattern, other)
-  if not (GetNumLootItems and GetLootSourceInfo) then
+-- Remembers what the open loot comes from, as soon as it can be read: auto loot may have emptied the
+-- slots when a gathering cast arrives after its loot.
+local function RememberSource()
+  if openedSource or corpseSource or not (GetNumLootItems and GetLootSourceInfo) then
     return
   end
   for slot = 1, GetNumLootItems() do
     local guid = GetLootSourceInfo(slot)
-    if ns.IsReadable(guid) and type(guid) == "string" and (guid:find(pattern) or other and guid:find(other)) then
-      return guid
+    if ns.IsReadable(guid) and type(guid) == "string" then
+      if guid:find("^GameObject%-") or guid:find("^Item%-") then
+        openedSource = openedSource or guid
+      elseif guid:find("^Creature%-") then
+        corpseSource = corpseSource or guid
+      end
     end
   end
 end
@@ -395,7 +401,7 @@ local function CountOpened()
       AddSourceOnce("containersOpened", openedSource)
     end
   end
-  openedSource, lootGathered = nil, nil
+  openedSource, corpseSource, lootGathered = nil, nil, nil
 end
 
 local function ForgetLoot()
@@ -409,7 +415,8 @@ local function CountGathered()
   if not gathering or GetTime() - gatherTime > GATHER_WAIT then
     return
   end
-  local guid = LootSource(gathering.source)
+  local guid = openedSource and openedSource:find(gathering.source) and openedSource
+    or corpseSource and corpseSource:find(gathering.source) and corpseSource
   if guid then
     if gathering.stat then
       AddSourceOnce(gathering.stat, guid)
@@ -425,8 +432,8 @@ function ns.GatherCast()
 end
 
 local function CountLoot()
+  RememberSource()
   CountGathered()
-  openedSource = openedSource or LootSource("^GameObject%-", "^Item%-")
   if not lootCounted then
     lootCounted = true
     ns.Add("lootWindows")

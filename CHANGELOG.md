@@ -19,7 +19,7 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 ### Fixed
 
 - "Things opened" didn't count chests. It now counts every chest, lockbox, clam or quest object you
-  loot. Ore, herbs and fishing don't count. Works in every client language.
+  loot, and starts over from 0. Ore, herbs and fishing don't count. Works in every client language.
 - "Steps (estimated)" was nearly three times too high: it used a real person's step length, and
   characters cover more ground per step. Steps you already have are corrected too, so the number drops.
 

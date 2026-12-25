@@ -316,6 +316,21 @@ t.test("things opened: chests and items with loot, not gathering, fishing or cor
   cast(3564) -- after its loot opened
   wow.fire("LOOT_CLOSED")
   opened(4, "a vein whose cast comes late")
+  local ore, skinned = stat("oreVeinsMined"), stat("creaturesSkinned")
+  sources = { "GameObject-0-1-0-1-1731-00000000D3" }
+  wow.fire("LOOT_READY", true)
+  sources = {} -- auto loot emptied it before the cast
+  cast(3564)
+  wow.fire("LOOT_CLOSED")
+  opened(4, "a vein already emptied when its cast comes")
+  t.eq(stat("oreVeinsMined"), ore + 1, "it's a vein")
+  sources = { "Creature-0-1-0-1-1195-00000000D4" }
+  wow.fire("LOOT_READY", true)
+  sources = {}
+  cast(8618)
+  wow.fire("LOOT_CLOSED")
+  t.eq(stat("creaturesSkinned"), skinned + 1, "a corpse already emptied when its cast comes")
+  opened(4, "a skinned corpse")
   cast(13262)
   loot("Item-1-0-00000000B2")
   opened(4, "a disenchanted item")
