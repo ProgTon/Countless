@@ -8,7 +8,8 @@ Counts everything your character does, from jumps to /roll results.
 |---|---|
 | `Database.lua` | SavedVariables defaults and migration (`ns.InitDB`), this character's entry (`ns.InitCharacter`, `ns.RemoveCharacter`). No UI. |
 | `Metrics.lua` | The list of metrics (`ns.METRICS`; a `language` field marks English-only or name-storing metrics, `ns.IsEnglishClient`), changing stats (`ns.Add`, `ns.SetMax`, `ns.AddKeyed`) and reading them for one or all characters (`ns.GetStat`, `ns.GetOwnStat`, `ns.GetSince`). A metric with a `game` field also has the game's own statistic; `gameOnly` ones come only from there. No events, no UI. |
-| `GameStats.lua` | The game's own statistics (`ns.ReadGameStats`, `ns.ParseStatistic`): reads `GetStatistic` for every metric with a `game` ID, plus every "<Boss> kills (<Instance>)" statistic, into the character's `game` table (one reader, `ReadStatsInto`, shared with the comparison). Also comparing with another player (`ns.CompareWith`, `ns.ClearCompared`, `ns.compared`, below). |
+| `GameStats.lua` | The game's own statistics (`ns.ReadGameStats`, `ns.ParseStatistic`): reads `GetStatistic` for every metric with a `game` ID, plus every "<Boss> kills (<Instance>)" statistic, into the character's `game` table (one reader, `ReadStatsInto`, shared with inspecting). Also inspecting another player (`ns.CompareWith`, `ns.ClearCompared`, `ns.compared`, below). |
+| `InspectButton.lua` | The "Stats" button under the game's inspect window, see "Inspecting another player". |
 | `UI.lua` | Formatting (`ns.FormatCoins`, `ns.FormatNumber`, `ns.FormatDuration`, `ns.FormatDate`, `ns.ClassColored`) and frame helpers (`ns.CreateButton`, ...). |
 | `Core.lua` | Event frame, `ADDON_LOADED`, `/countless` command. |
 | `Circles.lua` | Circles run (`ns.CircleSample`, `ns.ResetCircle`, thresholds in `ns.CIRCLE`): spots a full circle from position and facing samples. Pure logic, no WoW API; fed by `Tracker.lua`. |
@@ -17,7 +18,7 @@ Counts everything your character does, from jumps to /roll results.
 | `Deaths.lua` | Death details: the place name (`ns.PlaceName`: "Subzone, Zone", or the zone alone), the saved log of the last 20 deaths (`ns.RecordDeath`, `char.deathLog`, oldest dropped) and reading it for the window (`ns.GetDeathLog`: one character, or all merged by time with the name; `ns.DescribeDeath`). The "Last deaths" metric uses `compute`/`details` with the character key as their second argument. |
 | `Money.lua` | Where gold goes and comes from: `ns.MoneyChanged(diff, now)` gives a change of money to one cause or none (contexts `ns.MoneyContext`, marks `ns.MarkRepair`, `ns.MarkMail`, `ns.MarkQuestMoney`, `ns.ClearMoneyContexts`), and `ns.TradeAmounts`. Pure logic. What matches nothing stays only in Gold earned and spent, so causes never add up to more than those. |
 | `Timers.lua` | Time in a state (`ns.SetTimer(id, on, now)`, `ns.FlushTimers(now)`; state in locals, so a `/reload` or login reads every state again and offline time is never counted), `ns.RaiseLevelTime` for the game's own "time played this level", and reading the time per level for the window: `ns.AverageLevelTime` (finished levels; the current one while none is finished) and `ns.LevelTimeRows` (the row opens to one row per level instead of one per character; with all characters each level is their average, and each level's tooltip lists every character's time). |
-| `Damage.lua` | The game's damage meter (`C_DamageMeter`): `ns.ReadDamageMeter` adds each session's *growth* (new amount minus what was counted for that session ID; a lower amount means a reset and counts all of it) for damage done, healing, absorbs, damage taken, avoidable damage, interrupts, dispels, overkill and per-spell damage (the 100 biggest, `char.stats.spellDamage`, keyed by spell ID). A session's spell list can hold one spell ID more than once (yours and your pet's), so `SumSpells` adds it up per ID before comparing; a list with anything hidden waits for the next read. Remembers every session the meter still lists in `CountlessCharDB.meter = { top, sessions = { [id] = counted } }` so a `/reload` doesn't count one again; a session that couldn't be read completely (secret values) is read again next time (no lost fights), a completely read one that is no longer the newest is `done` and never read again; sessions existing at a fresh login are marked `baseline` (counted only from their growth, even if secret at login); `ns.ForgetMeter` (`DAMAGE_METER_RESET`) and `ns.MeterFreshLogin` (a fresh login marks existing sessions as counted; with no meter at login nothing is marked). Skips while `InCombatLockdown()`, when the meter is unavailable and for secret values. `ns.SpellName`, `ns.SpellDamageRows` for the window. |
+| `Damage.lua` | The game's damage meter (`C_DamageMeter`): `ns.ReadDamageMeter` adds each session's *growth* (new amount minus what was counted for that session ID; a lower amount means a reset and counts all of it) for damage done, healing, absorbs, damage taken, avoidable damage, interrupts, dispels, overkill and per-spell damage (the 100 biggest, `char.stats.spellDamage`, keyed by spell ID). A session's spell list can hold one spell ID more than once (yours and your pet's), so `SumSpells` adds it up per ID before comparing; a list with anything hidden waits for the next read. Remembers every session the meter still lists in `CountlessCharDB.meter = { top, sessions = { [id] = counted } }` so neither a `/reload` nor a new login counts one again (the meter keeps sessions across logins; an empty list is ignored, as it may not be loaded yet, and an amount that reads 0 where one was counted is left as it was); a session that couldn't be read completely (secret values) is read again next time (no lost fights), a completely read one that is no longer the newest is `done` and never read again; right after a login the meter may be unavailable, or list nothing, only some sessions or sessions with no amounts yet, so from a fresh login (`ns.MeterFreshLogin`, also the schema 2 step on the character data) until the first fight (`ns.MeterFought`; saved as `CountlessCharDB.meterOld`, so a `/reload` doesn't end it) sessions not seen before are marked `baseline` (kept until read with an amount), sessions counted earlier aren't read and nothing is forgotten; reads at the login and 5 and 30 s later catch a list that arrives late. If it was never read before the first fight (`meterUnread`) and nothing is remembered, only the newest session counts. Only `ns.ForgetMeter` (`DAMAGE_METER_RESET`) or IDs starting over forget what was counted. Skips while `InCombatLockdown()`, when the meter is unavailable and for secret values. `ns.SpellName`, `ns.SpellDamageRows` for the window. |
 | `Patterns.lua` | Turns the client's own format strings into Lua patterns: `ns.MessagePattern(format, nArgs, openEnd)` (any number of `%s`/`%d`, positional `%1$s`), `ns.MatchMessage` (allocates only on a match), and `ns.GlobalPattern(name, nArgs, openEnd)`, built once per global string; a missing string gives no pattern, so that stat stays 0. `ns.RollPattern` goes through it. |
 | `Messages.lua` | Counting from chat messages: own loot (`ns.OnLootMessage`: stack form first, count added, quality from `C_Item.GetItemQualityByID`, never names or links), skill-ups, reputation gained/lost (open end: only when the last argument is a number), duels (own only). Breakdowns by skill and faction are saved in `stats.skillNames`, `repGainedBy`, `repLostBy` and read by `ns.BreakdownRows`. Secret messages are skipped. |
 | `Mail.lua` | Mails sent: `ns.OnSendMail` (from the `SendMail` hook: recipient, `GetSendMailMoney/COD/Price`, `HasSendMailItem`; falls back to the form remembered on `MAIL_SEND_INFO_UPDATE`), `ns.OnMailSent` (`MAIL_SEND_SUCCESS`), `ns.OnMailFailed`, `ns.MailMoneyLoss` (Money.lua asks it first: the loss of postage + gold is the mail's). `ns.OnMailConfirm` (`SECURE_TRANSFER_CONFIRM_SEND_MAIL`, gold or items to a stranger) makes that mail wait 120 s instead of 5 for the player's confirmation; sending another mail or opening a merchant, trainer or auction window ends that wait (`ns.DropUnconfirmedMails`), so a purchase of the same amount isn't taken for a cancelled mail's postage. A success event goes to the mail whose money already left, else to the newest. A mail counts once, on whichever comes first within 5 s; a loss of money goes to the newest mail with that amount. Postage alone doesn't make the remembered form useful (only gold, COD and items do); `MAIL_SHOW` forgets it. Recipients typed in another case share one row. Recipients "Name > Name" capped at 200 (`ns.AddCapped`), saved only in SavedVariables. |
@@ -74,10 +75,12 @@ uploaded by hand. Change the icon by editing the script and rerunning it, not by
   `game.sessionTime` was last brought up to date, so a `/reload` carries it on), `dead` (this death
   is counted and the character hasn't been seen alive since; the game sends `PLAYER_DEAD` again
   when a character logs in as an unreleased corpse, in game check 28), `meter` (what was counted
-  per damage meter session, `Damage.lua`) and `lootDrops` (the last 50 loot roll drops counted,
+  per damage meter session, `Damage.lua`), `meterOld`/`meterUnread` (no fight yet since the login, and the meter not yet read) and `lootDrops` (the last 50 loot roll drops counted,
   `LootRolls.lua`).
 
 Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the layout changes.
+Schema 2 (account data): the damage meter totals and their `since`/`sinceTime` are cleared once (beta.1
+could count them again after a login).
 
 ## Events and hooks
 
@@ -103,13 +106,13 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 | `PLAYER_TARGET_CHANGED`, `CHAT_MSG_SAY`, `CHAT_MSG_YELL` | `Tracker.lua` | Targets selected; messages said and yelled (own GUID, count only). |
 | `ZONE_CHANGED`, `ZONE_CHANGED_INDOORS`, `ZONE_CHANGED_NEW_AREA` | `Tracker.lua` | Places visited: the event only starts a 1 s wait (a newer event restarts it, the zone and subzone texts can each lag), then `GetZoneText` and `GetSubZoneText` are read and the zone visit is checked again; also at `PLAYER_ENTERING_WORLD`. The last event also counts zone changes at once. |
 | `hooksecurefunc(C_ChatInfo, "PerformEmote")`, `hooksecurefunc(C_QuestLog, "AbandonQuest")` | `Tracker.lua` | Emotes used; quests abandoned (beside the game's statistic). |
-| `PLAYER_REGEN_DISABLED` / `_ENABLED` | `Tracker.lua` | Fights, time in combat; `_ENABLED` also reads the damage meter (`Damage.lua`), again after 1 s. |
+| `PLAYER_REGEN_DISABLED` / `_ENABLED` | `Tracker.lua` | Fights, time in combat; both end the login's "old sessions" phase of the damage meter; `_ENABLED` also reads the damage meter (`Damage.lua`), again after 1 s. |
 | `DAMAGE_METER_RESET` | `Tracker.lua` | Forgets what was counted from the meter. `DAMAGE_METER_COMBAT_SESSION_UPDATED` is never registered (273,246 in the probe). |
 | `PLAYER_DEAD` | `Tracker.lua` | Deaths. Only the first `PLAYER_DEAD` after a login or `/reload` with `CountlessCharDB.dead` saved is skipped (the game resending that death); every other one counts, so a death right after a resurrection is counted even without an "alive" event. |
 | `PLAYER_ALIVE`, `PLAYER_UNGHOST` | `Tracker.lua` | Alive again: clears `CountlessCharDB.dead`, and the skip above. Looked at again 1 s later (`AliveLater`: Time dead, spirit releases), in case the game's answer lags. |
 | `QUEST_ACCEPTED`, `QUEST_TURNED_IN` | `Tracker.lua` | Quests accepted and completed. |
 | `PLAYER_STARTED_MOVING` / `_STOPPED_MOVING`, `PLAYER_LEAVING_WORLD` | `Tracker.lua` | Movement samples and the moving timers, below. |
-| `INSPECT_ACHIEVEMENT_READY` (registered only while waiting) | `GameStats.lua` | The other player's statistics are ready, see "Comparing with another player". Ignored unless the GUID is the one asked for. |
+| `INSPECT_ACHIEVEMENT_READY` (registered only while waiting) | `GameStats.lua` | The other player's statistics are ready, see "Inspecting another player". Ignored unless the GUID is the one asked for. |
 | `PLAYER_ENTERING_WORLD` (neither flag) | `Tracker.lua` | Loading screens. |
 | `PLAYER_EQUIPMENT_CHANGED`, `LEARNED_SPELL_IN_SKILL_LINE`, `BARBER_SHOP_OPEN`, `HEARTHSTONE_BOUND`, `SCREENSHOT_SUCCEEDED` | `Tracker.lua` | Character counters, one per event. |
 | `CHAT_MSG_LOOT`, `CHAT_MSG_SKILL`, `CHAT_MSG_COMBAT_FACTION_CHANGE`, `TRADE_SKILL_ITEM_CRAFTED_RESULT`, `CHAT_MSG_SYSTEM` (duel texts) | `Tracker.lua` → `Messages.lua` | Items looted (by quality), skill-ups, reputation, items crafted (`data.quantity`), duels. |
@@ -127,10 +130,16 @@ Bump `ns.SCHEMA_VERSION` and add a migration step in `Database.lua` when the lay
 | `GROUP_JOINED`, `PARTY_INVITE_REQUEST`, `TRADE_SHOW`, `CHAT_MSG_WHISPER`, `CHAT_MSG_BN_WHISPER`, `CHAT_MSG_WHISPER_INFORM`, `CHAT_MSG_BN_WHISPER_INFORM`, `CHAT_MSG_GUILD`, `TRADE_CLOSED`, `UI_INFO_MESSAGE` | `Tracker.lua` | Groups, invites, trade windows (completed when `UI_INFO_MESSAGE` is `ERR_TRADE_COMPLETE`, otherwise cancelled one second after `TRADE_CLOSED`; one table per trade guards against `TRADE_CLOSED` firing twice), whispers received and sent, own guild messages (sender GUID, arg 12, must be readable and the player's). Messages are counted, never read or stored. |
 | `GetPVPLifetimeStats` | `GameStats.lua` | Honorable kills (the game's lifetime number), read with the statistics. |
 
-## Comparing with another player
+## Inspecting another player
 
-`/cl compare` (target a player) or "Inspect statistics" in the window's character menu (shown
-with a player targeted) calls `ns.CompareWith("target")`. It refuses (with a chat line) a
+`InspectButton.lua` puts a "Stats" button under the bottom left of `InspectFrame` once
+`Blizzard_InspectUI` has loaded (`ADDON_LOADED`). It remembers the GUID the window shows (on its
+`OnShow`, and on `INSPECT_READY` for the window's own unit), so a later target change can't swap
+the player: it then looks for another unit token (`UnitTokenFromGUID`) or says to target them
+again.
+
+`/cl inspect` or `/cl compare` (target a player) or the window's "Inspect target"
+button (top right, enabled with another player targeted, updated on `PLAYER_TARGET_CHANGED`) calls `ns.CompareWith("target")`. It refuses (with a chat line) a
 non-player, yourself, combat, a unit
 `CanInspect` refuses, and while Blizzard's own achievement comparison is shown
 (`AchievementFrameComparison:IsShown()`; the game has one comparison at a time). Otherwise it
@@ -138,14 +147,16 @@ calls `SetAchievementComparisonUnit`, registers `INSPECT_ACHIEVEMENT_READY` and 
 When the event arrives with the asked-for GUID (Blizzard's window fires it too, for its own
 comparisons), it reads every statistic with `GetComparisonStatistic` into `ns.compared = { guid,
 name, class, time, game, char }`, clears the game's comparison and opens the window on it. No
-range limit was seen (step 0, 2026-12-21). Never saved: `ns.compared` lives until `/reload`, so
+range limit was seen (step 0, 2026-12-21). Never saved: `ns.compared` lives until the window closes (Escape too, not Alt+Z, which hides
+the whole interface; a request still waiting is dropped, `ns.CancelInspect`) or `/reload`, so
 `CountlessDB` never holds another player's data. `ns.LookupChar(ns.COMPARED_KEY)` returns
 `ns.compared.char`, a character with only a `game` table, so the window's usual reading
 (`ns.GetStat`, `ns.HasValue`) shows `--` for everything the game has no statistic for. It isn't
-part of "All characters". The picker lists it under "Compared (this session)"; its Remove button
-becomes "Stop comparing"; rows don't expand; a row's tooltip adds "You: <your value>".
+part of "All characters". The picker lists it under "Inspected (this session)"; its Remove button
+becomes "Stop inspecting"; the picker button reads "Inspecting: <name>", the Summary heading asks
+"How many times did <name>...?" without the Hardcore teaser; rows don't expand; a row's tooltip adds "You: <your value>".
 
-While the compared player is shown, only `ns.IsInspectable` metrics (a statistic ID, or the boss
+While the inspected player is shown, only `ns.IsInspectable` metrics (a statistic ID, or the boss
 kills) are listed and searched. A category without any is greyed and ignores clicks, and if it
 was open the Summary is shown instead. The Summary has its own picks,
 `settings.inspectSummary`, and hides "Countless in numbers".

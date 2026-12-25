@@ -28,7 +28,6 @@ local MENU_MAX_ROWS = 16 -- more entries scroll (mouse wheel or the arrows)
 local MENU_ARROW_SIZE = 16
 local MENU_INDENT = 16 -- characters under their ruleset's header
 local GOLD = "|cffffd100" -- gold, like the game's headers
-local GREEN = "|cff00ff00" -- the game's action green (like the tooltips' click hints)
 local CHILD_INDENT = 34 -- a character's row under an expanded stat
 local TOOLTIP_TOP = 10 -- names shown in a "keyed" stat's tooltip
 local GREY = "|cff888888"
@@ -60,6 +59,7 @@ local STAT_BUTTONS = ART .. "Stat-Buttons" -- header banner and the two row stri
 local PLUS_MINUS = ART .. "PlusMinus"
 local BACKGROUND_ATLAS = "UI-Background-Rock-Brown"
 
+local inspectButton -- "Inspect target", at the top right
 local window, scrollFrame, content, pickerButton, removeButton, menu, searchBox, hideEmptyCheck, summaryButton
 local hardcoreButton, comingButton -- the two buttons after the real categories
 local summary -- the summary page: { frame, tagline, teaser, shift, tiles = { ... }, countsTitle, counts = { ... } }
@@ -802,6 +802,23 @@ local function SetUnavailable(button, unavailable)
   end
 end
 
+-- Whether the target is a player you could inspect (/cl inspect checks the rest).
+local function CanInspectTarget()
+  return UnitExists("target") and UnitIsPlayer("target") and not UnitIsUnit("target", "player") and true or false
+end
+
+-- Greys "Inspect target" without a player to inspect, and puts it next to the Remove button
+-- when that one shows.
+local function RefreshInspectButton()
+  inspectButton:SetEnabled(CanInspectTarget())
+  inspectButton:ClearAllPoints()
+  if removeButton:IsShown() then
+    inspectButton:SetPoint("RIGHT", removeButton, "LEFT", -4, 0)
+  else
+    inspectButton:SetPoint("TOPRIGHT", window, "TOPRIGHT", -INSET - 8, -35)
+  end
+end
+
 local function RefreshHeader()
   local text
   if selectedChar == false then
@@ -809,16 +826,17 @@ local function RefreshHeader()
   else
     text = ns.LookupChar(selectedChar) and CharacterName(selectedChar, true) or "?"
     if selectedChar == ns.COMPARED_KEY then
-      text = "Compared: " .. text
+      text = "Inspecting: " .. text
     end
   end
   SetPickerText(text)
   removeButton:SetShown(selectedChar ~= false and selectedChar ~= ns.charKey)
   if selectedChar == ns.COMPARED_KEY then
-    removeButton:SetText("Stop comparing")
+    removeButton:SetText("Stop inspecting")
   else
     removeButton:SetText(removeArmed and "Click again to remove" or "Remove character")
   end
+  RefreshInspectButton()
   -- While searching, the results come from every category: none is lit.
   for i, button in ipairs(categoryButtons) do
     SetUnavailable(button, not HasVisible(categories[i]))
@@ -1029,9 +1047,12 @@ end
 
 function RefreshSummary()
   local key = CharKey()
-  SetSummaryTeaser(ns.HardcoreTeaser(ns.ServerNow(), ns.HasHardcoreCharacter()))
   local metrics = {}
   local inspect = Inspecting()
+  -- The heading is about whoever is shown. The Hardcore teaser speaks to you: not while inspecting.
+  local who = inspect and CharacterName(ns.COMPARED_KEY, true) or "I"
+  summary.tagline:SetText("How many times did " .. who .. "...?")
+  SetSummaryTeaser(not inspect and ns.HardcoreTeaser(ns.ServerNow(), ns.HasHardcoreCharacter()) or nil)
   for _, id in ipairs(ns.SummaryIDs(inspect)) do
     local metric = ns.METRIC_BY_ID[id]
     if metric and (not inspect or ns.IsInspectable(metric)) and #metrics < SUMMARY_MAX then
@@ -1182,11 +1203,6 @@ local function RulesetOrder(ruleset)
   return RULESET_ORDER[ruleset] or 100, ruleset
 end
 
--- Whether the target is a player you could compare with (/cl compare checks the rest).
-local function CanCompareTarget()
-  return UnitExists("target") and UnitIsPlayer("target") and not UnitIsUnit("target", "player") and true or false
-end
-
 -- The menu: characters grouped under a header per ruleset, this character first in its group,
 -- then the others by name; "All characters" last. Each entry is a character key, false for
 -- all characters, or { header = text }.
@@ -1223,13 +1239,10 @@ local function MenuEntries()
     end
   end
   if ns.compared then
-    entries[#entries + 1] = { header = "Compared (this session)" }
+    entries[#entries + 1] = { header = "Inspected (this session)" }
     entries[#entries + 1] = ns.COMPARED_KEY
   end
   entries[#entries + 1] = false
-  if CanCompareTarget() then
-    entries[#entries + 1] = { compare = true }
-  end
   return entries
 end
 
@@ -1247,9 +1260,6 @@ local function MenuButton(i)
     button:SetScript("OnClick", function(self)
       if self.key ~= nil then -- headers aren't clickable
         Select(self.key)
-      elseif self.compare then
-        menu:Hide()
-        ns.CompareWith("target")
       end
     end)
     menuButtons[i] = button
@@ -1257,17 +1267,10 @@ local function MenuButton(i)
   return button
 end
 
--- The addon's own icon, inline in the menu's "Inspect statistics" entry.
-local MENU_ICON_TEXT = "|TInterface\\AddOns\\Countless\\Media\\icon:14:14|t"
-
 -- Shows one menu entry on a button. Returns the text's indent.
 local function SetMenuEntry(button, entry)
   local indent = 4
-  button.compare = nil
-  if type(entry) == "table" and entry.compare then
-    button.key, button.header, button.compare = nil, nil, true
-    button.text:SetText(MENU_ICON_TEXT .. " " .. GREEN .. "Inspect statistics|r")
-  elseif type(entry) == "table" then
+  if type(entry) == "table" then
     button.key, button.header = nil, entry.header
     button.text:SetText(GOLD .. entry.header .. "|r")
   else
@@ -1353,9 +1356,18 @@ local function CreateMenuArrow(direction)
   return arrow
 end
 
+-- Forgets the inspected player, and an answer still on its way, and goes back to your own stats.
+local function EndInspect()
+  ns.CancelInspect()
+  ns.ClearCompared()
+  if selectedChar == ns.COMPARED_KEY then
+    selectedChar = ns.charKey or false
+  end
+end
+
 local function OnRemoveClick()
   if selectedChar == ns.COMPARED_KEY then
-    ns.ClearCompared()
+    EndInspect()
     Select(ns.charKey or false)
     return
   end
@@ -1715,8 +1727,18 @@ local function CreateWindow()
   end)
   pickerButton:SetPoint("TOPLEFT", window, "TOPLEFT", INSET + 8, -35)
 
-  removeButton = ns.CreateButton(window, 160, "Remove character", OnRemoveClick)
+  removeButton = ns.CreateButton(window, 150, "Remove character", OnRemoveClick)
   removeButton:SetPoint("TOPRIGHT", window, "TOPRIGHT", -INSET - 8, -35)
+  inspectButton = ns.CreateButton(window, 120, "Inspect target", function()
+    menu:Hide()
+    ns.CompareWith("target")
+  end)
+  window:RegisterEvent("PLAYER_TARGET_CHANGED")
+  window:SetScript("OnEvent", function()
+    if window:IsShown() then
+      RefreshInspectButton()
+    end
+  end)
 
   menu = ns.CreateBackdropFrame(nil, window)
   menu:SetWidth(MENU_MIN_WIDTH)
@@ -1742,6 +1764,8 @@ local function CreateWindow()
   CreateComing()
   CreateCategoryList()
 
+  window:Hide() -- before the scripts below: creating the window is not closing it
+  menu:Hide()
   window:SetScript("OnShow", function()
     ns.ReadGameStats()
     -- Refresh now, then every second while open (session time and gold keep changing).
@@ -1759,11 +1783,14 @@ local function CreateWindow()
     menu:Hide()
     removeArmed = false
     ClearComingFocus() -- or the keyboard stays captured
+    -- Closing the window ends inspecting. Hidden with the whole interface (Alt+Z), it stays open.
+    if not window:IsShown() then
+      EndInspect()
+    end
   end)
-  window:Hide()
 end
 
--- Opens the window on the compared player (called when a comparison arrives).
+-- Opens the window on the inspected player (called when their statistics arrive).
 function ns.ShowCompared()
   if not window then
     CreateWindow()
@@ -1789,6 +1816,7 @@ function ns.GetWindowParts()
     menu = menu,
     menuButtons = menuButtons,
     removeButton = removeButton,
+    inspectButton = inspectButton,
     categoryButtons = categoryButtons,
     summaryButton = summaryButton,
     hardcoreButton = hardcoreButton,
