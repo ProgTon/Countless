@@ -54,7 +54,7 @@ t.test("on foot: distance and time, from the start to a last sample at the stop"
   t.eq(near(stat("timeOnFoot"), 4), true, "4 seconds")
   t.eq(stat("distanceMounted"), 0, "nothing else")
   t.eq(near(ns.GetStat(KEY, "distance"), 28), true, "the total")
-  t.eq(ns.GetStat(KEY, "steps"), math.floor(28 / 0.83), "steps")
+  t.eq(ns.GetStat(KEY, "steps"), 11, "steps: 28 yards / 2.4")
   t.eq(ns.TimerRunning("timeOnFoot"), false, "stopped")
 end)
 
@@ -335,7 +335,11 @@ t.test("all characters add up; a character without distance gives nothing", func
     distanceOnFoot = 83 }, since = {}, sinceTime = {} }
   t.eq(ns.GetStat(KEY, "distance"), 156, "this character")
   t.eq(ns.GetStat(nil, "distance"), 239, "all added up")
-  t.eq(ns.GetStat(nil, "steps"), math.floor(183 / 0.83), "steps from all")
+  t.eq(ns.GetStat(nil, "steps"), 76, "steps from all: 183 yards / 2.4")
+  -- Owner's in-game run (2026-12-25): about 20 steps over 47.3 yards showed 57.
+  ns.char.stats.distanceOnFoot = 47.3
+  t.eq(ns.GetStat(KEY, "steps"), 19, "about 20 steps, as counted in game")
+  ns.char.stats.distanceOnFoot = 100
   t.eq(ns.GetStat("Player-8-0000000E", "distanceMounted"), nil, "nothing counted")
   CountlessDB.chars["Player-8-0000000E"] = nil
 end)
