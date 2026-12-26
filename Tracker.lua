@@ -27,6 +27,12 @@ local GATHER_KEEP = 20 -- the latest of each kind counted, saved, so a vein half
 local CHESTS_KEEP = 20 -- the latest chests left with loot, saved, so emptying one later takes it back
 local gathering, gatherTime -- the GATHER entry of the last gathering cast, until its loot is counted
 
+-- The name of what an "Opening" cast is aimed at: the one place the game may name a chest. The spell
+-- IDs were seen opening things on Forever; other ranks go by name.
+local OPENING = { 3365, 6477 }
+local OPENING_WAIT = 10 -- seconds from the start of the cast to its loot opening
+local openingName, openingTime
+
 local function SpellName(spellID)
   local name = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(spellID)
   return ns.IsReadable(name) and name or nil
@@ -54,7 +60,27 @@ local function GatherKind(spellID)
 end
 
 local spellFrame = CreateFrame("Frame")
-spellFrame:SetScript("OnEvent", function(_, _, _, _, spellID)
+local function RememberOpening(target, spellID)
+  if not ns.IsReadable(spellID) then
+    return
+  end
+  local name = SpellName(spellID)
+  for _, id in ipairs(OPENING) do
+    if spellID == id or (name and SpellName(id) == name) then
+      -- Also with no readable target: the name of an earlier cast mustn't go to this chest.
+      openingName = ns.IsReadable(target) and type(target) == "string" and target ~= "" and target or nil
+      openingTime = GetTime()
+      return
+    end
+  end
+end
+
+spellFrame:SetScript("OnEvent", function(_, event, _, second, third, fourth)
+  if event == "UNIT_SPELLCAST_SENT" then
+    RememberOpening(second, fourth)
+    return
+  end
+  local spellID = third
   ns.Add("spellsCast")
   if not ns.IsReadable(spellID) then
     return
@@ -354,11 +380,13 @@ end
 local lootCounted, catchCounted
 -- The open loot: the object or item it comes from, or the corpse; whether a cast gathered it.
 local openedSource, corpseSource, lootGathered
+local openedItem -- the item ID, if the source is an item: it's gone once it's emptied, so read early
+local openedName -- a chest's name, taken from the "Opening" cast when its loot opens
 -- How many slots of the open loot still hold something (nil: the game never said), and the cleared ones.
 local lootLeft, clearedSlots = nil, {}
 
--- Counts a loot source once for a stat, also when it's looted again later. `remember` is the name it
--- is remembered under, if not the stat's.
+-- Counts a loot source once for a stat, also when it's looted again later, and returns false then.
+-- `remember` is the name it is remembered under, if not the stat's.
 local function AddSourceOnce(stat, guid, remember)
   local seen = CountlessCharDB.gathered or {}
   CountlessCharDB.gathered = seen
@@ -368,7 +396,7 @@ local function AddSourceOnce(stat, guid, remember)
   local count, oldest = 0, nil
   for i, old in ipairs(seen) do
     if old == key then
-      return
+      return false
     elseif old:sub(1, #prefix) == prefix then
       count, oldest = count + 1, oldest or i
     end
@@ -378,11 +406,22 @@ local function AddSourceOnce(stat, guid, remember)
   end
   seen[#seen + 1] = key
   ns.Add(stat)
+  return true
 end
 
 -- Remembers what the open loot comes from, as soon as it can be read: auto loot may have emptied the
 -- slots when a gathering cast arrives after its loot.
+-- Asked again at a later loot event while the game gives no ID.
+local function LookUpItem()
+  if openedItem or not (openedSource and openedSource:find("^Item%-") and C_Item and C_Item.GetItemIDByGUID) then
+    return
+  end
+  local ok, id = pcall(C_Item.GetItemIDByGUID, openedSource)
+  openedItem = ok and ns.IsReadable(id) and id or nil
+end
+
 local function RememberSource()
+  LookUpItem()
   if openedSource or corpseSource or not (GetNumLootItems and GetLootSourceInfo) then
     return
   end
@@ -391,6 +430,11 @@ local function RememberSource()
     if ns.IsReadable(guid) and type(guid) == "string" then
       if guid:find("^GameObject%-") or guid:find("^Item%-") then
         openedSource = openedSource or guid
+        if openedSource == guid and guid:find("^GameObject%-") and openingName then
+          openedName = GetTime() - openingTime <= OPENING_WAIT and openingName or nil
+          openingName = nil
+        end
+        LookUpItem()
       elseif guid:find("^Creature%-") then
         corpseSource = corpseSource or guid
       end
@@ -448,23 +492,45 @@ local function CountChestLeft(guid)
   end
 end
 
+-- The kinds of chests and boxes this character has opened, for the unique stat, with how often and the
+-- name if the game gave one: an item by its ID, a chest or quest object by the object ID in its GUID.
+local function RememberKind(guid)
+  local object = guid:match("^GameObject%-[^-]*%-[^-]*%-[^-]*%-[^-]*%-(%d+)%-")
+  local kind, name
+  if object then
+    kind = "o" .. object
+    name = openedName
+  elseif openedItem then
+    kind = "i" .. openedItem
+    name = ns.ItemName(openedItem)
+  end
+  if kind and ns.char then
+    ns.char.openedKinds = ns.char.openedKinds or {}
+    local entry = ns.char.openedKinds[kind] or { count = 0 }
+    ns.char.openedKinds[kind] = entry
+    entry.count = entry.count + 1
+    entry.name = name or entry.name
+  end
+end
+
 -- Chests and boxes opened: a loot from an object in the world (a chest) or from an item (a lockbox, a
 -- clam) that is no vein, herb or fishing catch. The game sends no CHAT_MSG_OPENING for the player's own
--- chests. Every loot window counts; the unique stat counts each object or item once, as each has its own
--- GUID (lockboxes and clams don't stack). Counted when the loot closes, because the gathering cast can
--- arrive after the loot opened.
+-- chests. Each object or item counts as opened once, as each has its own GUID (lockboxes and clams
+-- don't stack); opening it again counts as reopened. Counted when the loot closes, because the
+-- gathering cast can arrive after the loot opened.
 local function CountOpened()
   if openedSource and not lootGathered and not catchCounted then
-    ns.Add("containersOpened")
-    if openedSource:find("^Item%-") then
-      AddSourceOnce("uniqueContainers", openedSource)
-    else
-      -- Remembered as before the unique stat existed, so chests counted then don't count again.
-      AddSourceOnce("uniqueContainers", openedSource, "containersOpened")
+    local item = openedSource:find("^Item%-") ~= nil
+    -- Items are remembered apart from chests (under an earlier stat's name), so each has its own 20.
+    if not AddSourceOnce("containersOpened", openedSource, item and "uniqueContainers" or nil) then
+      ns.Add("containersReopened")
+    end
+    RememberKind(openedSource)
+    if not item then
       CountChestLeft(openedSource)
     end
   end
-  openedSource, corpseSource, lootGathered = nil, nil, nil
+  openedSource, corpseSource, lootGathered, openedItem, openedName = nil, nil, nil, nil, nil
 end
 
 local function ForgetLoot()
@@ -523,6 +589,7 @@ end
 function handlers.PLAYER_LOGIN()
   ns.InitCharacter()
   spellFrame:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+  pcall(spellFrame.RegisterUnitEvent, spellFrame, "UNIT_SPELLCAST_SENT", "player")
   deathResent = CountlessCharDB.dead or nil
   for event in pairs(handlers) do
     if event ~= "PLAYER_LOGIN" then

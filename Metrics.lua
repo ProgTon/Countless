@@ -93,7 +93,9 @@ ns.METRICS = {
   M("itemsDestroyed", "Loot", "Items", "Items destroyed", "sum"),
   M("lootWindows", "Loot", "Loot", "Loot windows opened", "sum"),
   M("containersOpened", "Loot", "Loot", "Chests and boxes opened", "sum"),
-  M("uniqueContainers", "Loot", "Loot", "Unique chests and boxes opened", "sum"),
+  M("containersReopened", "Loot", "Loot", "Chests and boxes reopened", "sum"),
+  -- Worked out when shown (compute), from the kinds each character has opened (Tracker.lua).
+  M("containerKinds", "Loot", "Loot", "Unique chests and boxes opened", "keyed"),
   M("chestsLeft", "Loot", "Loot", "Chests left with loot", "sum"),
   M("currencyRewards", "Loot", "Loot", "Currency rewards", "sum"),
   M("rollsNeed", "Loot", "Group loot", "Need rolls", "sum"),
@@ -312,10 +314,55 @@ ns.METRIC_BY_ID.lootQuality.nameFormat = function(key)
   return ns.QualityName(key)
 end
 ns.METRIC_BY_ID.fishingCatches.note = "Each time you looted a catch."
-ns.METRIC_BY_ID.containersOpened.note = "Every time you open a chest, lockbox, clam or quest object, even if you "
-  .. "take nothing. Ore, herbs and fishing don't count."
-ns.METRIC_BY_ID.uniqueContainers.note = "Each chest, lockbox, clam or quest object once, also when you open it "
-  .. "again."
+ns.METRIC_BY_ID.containersOpened.note = "Each chest, lockbox, clam or quest object once, even if you take nothing. "
+  .. "Ore, herbs and fishing don't count."
+ns.METRIC_BY_ID.containersReopened.note = "Each time you open a chest, lockbox, clam or quest object again."
+ns.METRIC_BY_ID.containerKinds.note = "Different names, however often you opened them. A chest the game gave no "
+  .. "name for is told apart by its type number."
+-- An item's name in the client's language, or nil while the game doesn't know it.
+function ns.ItemName(itemID)
+  if not (C_Item and C_Item.GetItemNameByID) then
+    return nil
+  end
+  local ok, name = pcall(C_Item.GetItemNameByID, itemID)
+  return ok and ns.IsReadable(name) and name or nil
+end
+
+-- The one name a kind goes by, or nil: an item's from the game, else the one this character saved
+-- (likeliest in the client's language), else any character's (the first in order, to stay the same).
+local function KindName(kind)
+  if kind:sub(1, 1) == "i" then
+    local name = ns.ItemName(tonumber(kind:sub(2)))
+    if name then
+      return name
+    end
+  end
+  local own = ns.char and ns.char.openedKinds and ns.char.openedKinds[kind]
+  if own and own.name then
+    return own.name
+  end
+  local first
+  for _, char in pairs(CountlessDB.chars) do
+    local entry = char.openedKinds and char.openedKinds[kind]
+    if entry and entry.name and (not first or entry.name < first) then
+      first = entry.name
+    end
+  end
+  return first
+end
+
+-- { [name] = times opened }: kinds that share a name are one, also across characters.
+ns.METRIC_BY_ID.containerKinds.language = "names" -- chest names, saved in the client's language
+ns.METRIC_BY_ID.containerKinds.compute = function(_, charKey)
+  local names = {}
+  for _, char in pairs(charKey and { ns.LookupChar(charKey) } or CountlessDB.chars) do
+    for kind, entry in pairs(char.openedKinds or {}) do
+      local name = KindName(kind) or (kind:sub(1, 1) == "i" and "Item " or "Unnamed chest #") .. kind:sub(2)
+      names[name] = (names[name] or 0) + entry.count
+    end
+  end
+  return next(names) and names or nil
+end
 ns.METRIC_BY_ID.chestsLeft.note = "Chests and quest objects you closed with something still in them. "
   .. "Come back and empty one, and it no longer counts. A full bag counts too."
 ns.METRIC_BY_ID.oreVeinsMined.note = "Each vein once, however many times you mine it."
