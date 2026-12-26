@@ -44,16 +44,17 @@
 --   dead = true while a counted death isn't over, so the game sending it again doesn't count
 --   meter = what was counted per damage meter session (Damage.lua)
 --   lootDrops = the last 50 loot roll drops counted (LootRolls.lua)
---   gathered = the last 20 veins, herbs, corpses and chests counted, "stat GUID" (Tracker.lua)
+--   gathered = the last 20 each of veins, herbs, corpses and chests counted, "stat GUID" (Tracker.lua)
+--   chestsLeft = the GUIDs of the last 20 chests closed with loot left in them (Tracker.lua)
 local _, ns = ...
 
-ns.SCHEMA_VERSION = 3
+ns.SCHEMA_VERSION = 4
 
 -- The damage meter totals that 1.0.0-beta.1 could count again after a login (schema 2 starts them
 -- over). "Most damage in one fight" is a maximum, so it couldn't grow that way.
 local RECOUNTED = { "damageDone", "healingDone", "absorbs", "interrupts", "dispels", "damageTaken",
   "avoidableDamage", "overkill", "spellDamage" }
--- Before schema 3 "Things opened" didn't count chests: it starts over, so "counted since" is right.
+-- Before schema 3 "Chests and boxes opened" didn't count chests: it starts over, so "counted since" is right.
 local OPENED = { "containersOpened" }
 
 local ACCOUNT_DEFAULTS = {
@@ -96,6 +97,18 @@ local function StartOver(db, ids)
   end
 end
 
+-- Schema 3 counted each chest once in "Chests and boxes opened", which now counts every opening: its
+-- numbers are also where the unique stat starts.
+local function StartUnique(db)
+  for _, char in pairs(db.chars) do
+    for _, field in ipairs({ "stats", "since", "sinceTime" }) do
+      if type(char) == "table" and type(char[field]) == "table" then
+        char[field].uniqueContainers = char[field].containersOpened
+      end
+    end
+  end
+end
+
 -- Upgrades saved data from older versions. Add a step for each SCHEMA_VERSION bump.
 local function Migrate(db)
   local from = db.schemaVersion or ns.SCHEMA_VERSION
@@ -110,6 +123,8 @@ local function Migrate(db)
     end
     if from < 3 then
       StartOver(db, OPENED)
+    elseif from < 4 then
+      StartUnique(db)
     end
   end
   db.schemaVersion = math.max(from, ns.SCHEMA_VERSION)

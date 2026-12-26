@@ -92,7 +92,9 @@ ns.METRICS = {
   M("lootQuality", "Loot", "Items", "Items looted by quality", "keyed"),
   M("itemsDestroyed", "Loot", "Items", "Items destroyed", "sum"),
   M("lootWindows", "Loot", "Loot", "Loot windows opened", "sum"),
-  M("containersOpened", "Loot", "Loot", "Things opened", "sum"),
+  M("containersOpened", "Loot", "Loot", "Chests and boxes opened", "sum"),
+  M("uniqueContainers", "Loot", "Loot", "Unique chests and boxes opened", "sum"),
+  M("chestsLeft", "Loot", "Loot", "Chests left with loot", "sum"),
   M("currencyRewards", "Loot", "Loot", "Currency rewards", "sum"),
   M("rollsNeed", "Loot", "Group loot", "Need rolls", "sum"),
   M("rollsGreed", "Loot", "Group loot", "Greed rolls", "sum"),
@@ -309,10 +311,14 @@ ns.METRIC_BY_ID.itemsLooted.note = "Your own loot messages: stacks count as the 
 ns.METRIC_BY_ID.lootQuality.nameFormat = function(key)
   return ns.QualityName(key)
 end
-ns.METRIC_BY_ID.fishingCatches.note = "Loot windows opened while fishing."
-ns.METRIC_BY_ID.containersOpened.note = "Chests, lockboxes, clams and quest objects you loot. Ore, herbs and "
-  .. "fishing don't count."
-ns.METRIC_BY_ID.oreVeinsMined.note = "Each vein once, however many swings it takes."
+ns.METRIC_BY_ID.fishingCatches.note = "Each time you looted a catch."
+ns.METRIC_BY_ID.containersOpened.note = "Every time you open a chest, lockbox, clam or quest object, even if you "
+  .. "take nothing. Ore, herbs and fishing don't count."
+ns.METRIC_BY_ID.uniqueContainers.note = "Each chest, lockbox, clam or quest object once, also when you open it "
+  .. "again."
+ns.METRIC_BY_ID.chestsLeft.note = "Chests and quest objects you closed with something still in them. "
+  .. "Come back and empty one, and it no longer counts. A full bag counts too."
+ns.METRIC_BY_ID.oreVeinsMined.note = "Each vein once, however many times you mine it."
 ns.METRIC_BY_ID.herbsPicked.note = "Each herb once."
 ns.METRIC_BY_ID.creaturesSkinned.note = "Each corpse once."
 ns.METRIC_BY_ID.skillUps.language = "names" -- skill names in the client's language
@@ -338,7 +344,8 @@ ns.METRIC_BY_ID.mailRecipients.nameFormat = function(key)
 end
 ns.METRIC_BY_ID.mailRecipients.note = "Who you mailed, from this character: at most 200 different pairs. Names stay "
   .. "in your own SavedVariables."
-ns.METRIC_BY_ID.lootWindows.note = "Each time you looted something, with auto loot too."
+ns.METRIC_BY_ID.lootWindows.note = "Every time you open something to loot: corpses, chests, veins, herbs, "
+  .. "fishing. Opening the same one again counts again."
 ns.METRIC_BY_ID.mailsSent.note = "Counted when the game confirms the mail or the postage leaves your purse."
 ns.METRIC_BY_ID.goldMailed.note = "Gold attached to mails. Cash on delivery isn't gold you sent; postage is in the "
   .. "game's own gold statistic."

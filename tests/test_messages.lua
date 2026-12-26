@@ -273,6 +273,7 @@ t.test("things opened: chests and items with loot, not gathering, fishing or cor
   local savedName = C_Spell.GetSpellName
   C_Spell.GetSpellName = function() end
   CountlessCharDB.gathered, ns.char.stats.containersOpened = nil, nil
+  ns.char.stats.uniqueContainers = nil
   local sources = {}
   function GetNumLootItems() return #sources end
   function GetLootSourceInfo(slot) return sources[slot] end
@@ -286,43 +287,44 @@ t.test("things opened: chests and items with loot, not gathering, fishing or cor
     wow.fire("LOOT_CLOSED")
     wow.fire("LOOT_CLOSED")
   end
-  local function opened(expected, what)
+  local function opened(expected, unique, what)
     t.eq(stat("containersOpened"), expected, what)
+    t.eq(stat("uniqueContainers"), unique, what .. " (unique)")
     wow.clock = wow.clock + 10
   end
 
   cast(3365)
   loot("GameObject-0-1-0-1-2843-00000000A1", "GameObject-0-1-0-1-2843-00000000A1")
-  opened(1, "a chest, several items")
+  opened(1, 1, "a chest, several items")
   loot("GameObject-0-1-0-1-2843-00000000A1")
-  opened(1, "the same chest again")
+  opened(2, 1, "the same chest again")
   loot("GameObject-0-1-0-1-2843-00000000A2")
-  opened(2, "another chest")
+  opened(3, 2, "another chest")
   loot("Item-1-0-00000000B1")
   loot("Item-1-0-00000000B1")
-  opened(4, "two clams of one stack share its GUID")
+  opened(5, 3, "a lockbox or clam opened again")
   loot("Creature-0-1-0-1-1195-00000000C1")
   loot()
-  opened(4, "a corpse, an empty loot")
+  opened(5, 3, "a corpse, an empty loot")
 
   cast(3564)
   loot("GameObject-0-1-0-1-1731-00000000D1")
-  opened(4, "a vein")
+  opened(5, 3, "a vein")
   cast(3564)
   loot("GameObject-0-1-0-1-1731-00000000D1")
-  opened(4, "the same vein, next swing")
+  opened(5, 3, "the same vein, next swing")
   sources = { "GameObject-0-1-0-1-1731-00000000D2" }
   wow.fire("LOOT_READY", true)
   cast(3564) -- after its loot opened
   wow.fire("LOOT_CLOSED")
-  opened(4, "a vein whose cast comes late")
+  opened(5, 3, "a vein whose cast comes late")
   local ore, skinned = stat("oreVeinsMined"), stat("creaturesSkinned")
   sources = { "GameObject-0-1-0-1-1731-00000000D3" }
   wow.fire("LOOT_READY", true)
   sources = {} -- auto loot emptied it before the cast
   cast(3564)
   wow.fire("LOOT_CLOSED")
-  opened(4, "a vein already emptied when its cast comes")
+  opened(5, 3, "a vein already emptied when its cast comes")
   t.eq(stat("oreVeinsMined"), ore + 1, "it's a vein")
   sources = { "Creature-0-1-0-1-1195-00000000D4" }
   wow.fire("LOOT_READY", true)
@@ -330,22 +332,171 @@ t.test("things opened: chests and items with loot, not gathering, fishing or cor
   cast(8618)
   wow.fire("LOOT_CLOSED")
   t.eq(stat("creaturesSkinned"), skinned + 1, "a corpse already emptied when its cast comes")
-  opened(4, "a skinned corpse")
+  opened(5, 3, "a skinned corpse")
   cast(13262)
   loot("Item-1-0-00000000B2")
-  opened(4, "a disenchanted item")
+  opened(5, 3, "a disenchanted item")
 
   fishing = true
   loot("GameObject-0-1-0-1-35591-00000000E1")
   fishing = false
-  opened(4, "a fishing bobber")
+  opened(5, 3, "a fishing bobber")
   issecretvalue = function(v) return v == SECRET end
   loot(SECRET)
   issecretvalue = nil
-  opened(4, "a hidden source")
+  opened(5, 3, "a hidden source")
   wow.fire("CHAT_MSG_OPENING", "Someone opens a chest.", "Someone")
-  opened(4, "the opening message isn't counted")
+  opened(5, 3, "the opening message isn't counted")
+
+  for i = 1, 30 do
+    cast(3564)
+    loot("GameObject-0-1-0-1-1731-0000000F" .. i)
+  end
+  loot("GameObject-0-1-0-1-2843-00000000A1")
+  opened(6, 3, "a chest is remembered after many veins")
+  for i = 1, 20 do
+    loot("GameObject-0-1-0-1-2843-000000AA" .. i)
+  end
+  loot("GameObject-0-1-0-1-2843-00000000A1")
+  opened(27, 24, "forgotten after 20 other chests")
   C_Spell.GetSpellName, GetNumLootItems, GetLootSourceInfo = savedName, nil, nil
+end)
+
+t.test("chests left with loot: counted once, forgiven when emptied later", function()
+  C_Spell = C_Spell or {}
+  local savedName = C_Spell.GetSpellName
+  C_Spell.GetSpellName = function() end
+  CountlessCharDB.gathered, CountlessCharDB.chestsLeft, ns.char.stats.chestsLeft = nil, nil, nil
+  local slots, source = {}, nil -- slots[n] = "item", "locked" or false (emptied)
+  function GetNumLootItems() return #slots end
+  function GetLootSourceInfo(slot) return slots[slot] and source or nil end
+  function LootSlotHasItem(slot) return slots[slot] ~= false end
+  function GetLootSlotInfo(slot) return 1, "Thing", 1, nil, 1, slots[slot] == "locked" end
+  local function chest(n) return "GameObject-0-1-0-1-2843-00000000F" .. n end
+  local function open(guid, ...)
+    source, slots = guid, { ... }
+    wow.fire("LOOT_READY", true)
+    wow.fire("LOOT_OPENED", false, false)
+    wow.fire("LOOT_READY", true)
+  end
+  local function take(slot)
+    slots[slot] = false
+    wow.fire("LOOT_SLOT_CLEARED", slot)
+  end
+  local function close()
+    wow.fire("LOOT_CLOSED")
+    wow.fire("LOOT_CLOSED")
+    wow.clock = wow.clock + 10
+  end
+  local function left(expected, what) t.eq(stat("chestsLeft"), expected, what) end
+
+  open(chest(1), "item", "item")
+  take(1)
+  take(2)
+  close()
+  left(0, "emptied")
+  open(chest(2), "item", "item")
+  take(1)
+  close()
+  left(1, "one item left, closed twice")
+  open(chest(2), "item")
+  close()
+  left(1, "the same chest, still with loot")
+  open(chest(3), "item")
+  close()
+  left(2, "another chest")
+  open(chest(2), "item")
+  take(1)
+  close()
+  left(1, "emptied later: forgiven")
+  open(chest(2), "item")
+  take(1)
+  close()
+  left(1, "only once")
+
+  source, slots = chest(4), { "item", "item" } -- auto loot: no window
+  wow.fire("LOOT_READY", true)
+  take(1)
+  take(2)
+  close()
+  left(1, "auto loot")
+  open(chest(5), "item")
+  wow.fire("LOOT_SLOT_CLEARED", 1) -- the game still says the slot holds something
+  wow.fire("LOOT_READY", true)
+  close()
+  left(1, "a cleared slot is empty")
+  wow.fire("LOOT_SLOT_CLEARED", 1) -- late, after its loot closed: not the next chest's slot
+  CountlessCharDB.chestsLeft = {}
+  open(chest(0), "item")
+  close()
+  left(2, "a late slot event")
+  ns.char.stats.chestsLeft = 1
+  CountlessCharDB.chestsLeft = { chest(2) }
+  open(chest(6), "locked")
+  close()
+  left(1, "a slot being rolled for")
+
+  wow.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", 3564)
+  open("GameObject-0-1-0-1-1731-00000000F7", "item")
+  close()
+  open("Creature-0-1-0-1-1195-00000000F8", "item")
+  close()
+  open("Item-1-0-00000000F9", "item")
+  close()
+  local savedFishing = fishing
+  fishing = true
+  open("GameObject-0-1-0-1-35591-00000000FA", "item")
+  close()
+  fishing = savedFishing
+  left(1, "a vein, a corpse, a clam, a catch")
+
+  local has = LootSlotHasItem
+  LootSlotHasItem = function(slot) return slots[slot] or nil end -- nil for an empty slot
+  CountlessCharDB.chestsLeft = { chest(7) }
+  open(chest(7), false, "item")
+  take(2)
+  close()
+  left(0, "nil means empty: forgiven")
+  open(chest(7), false, "item")
+  close()
+  left(1, "nil means empty: the other slot is left")
+  LootSlotHasItem = has
+
+  issecretvalue = function(v) return v == SECRET end
+  LootSlotHasItem = function() return SECRET end
+  open(chest(1), "item")
+  close()
+  left(1, "a secret answer counts nothing")
+  open(chest(3), "item")
+  close()
+  left(1, "and forgives nothing")
+  LootSlotHasItem, issecretvalue = has, nil
+
+  local info = GetLootSlotInfo
+  GetLootSlotInfo = nil
+  open(chest(8), "item")
+  close()
+  left(2, "no GetLootSlotInfo: still counted")
+  GetLootSlotInfo = info
+  LootSlotHasItem = nil
+  open(chest(9), "item")
+  close()
+  left(2, "no LootSlotHasItem")
+  LootSlotHasItem = has
+
+  for n = 1, 25 do
+    open("GameObject-0-1-0-1-2843-000000AA" .. n, "item")
+    close()
+  end
+  t.eq(#CountlessCharDB.chestsLeft, 20, "the latest 20 are kept")
+  ns.char.stats.chestsLeft = 0
+  open("GameObject-0-1-0-1-2843-000000AA25", "item")
+  take(1)
+  close()
+  left(0, "never below 0")
+
+  C_Spell.GetSpellName, GetNumLootItems, GetLootSourceInfo = savedName, nil, nil
+  LootSlotHasItem, GetLootSlotInfo = nil, nil
 end)
 
 t.done()
