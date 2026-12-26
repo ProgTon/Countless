@@ -13,6 +13,8 @@ and its number, newest merge first. Pull requests that changed nothing for playe
   corpse counts once, however many swings it takes. Works in every client language.
 - "Unique chests and boxes opened": like "Chests and boxes opened", but a chest you open again
   counts only once, and so does a lockbox or clam. Works in every client language.
+- New stat under Loot: chests left with loot, the chests and quest objects you closed with something still in
+  them. Come back and empty one, and it no longer counts. A full bag counts too. Works in every client language.
 - A small star after a stat's name shows that it's already on your Dashboard. While inspecting, it
   marks the picks of the inspect Dashboard.
 

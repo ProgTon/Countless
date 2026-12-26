@@ -108,6 +108,7 @@ a "Built" note is only there where it adds something.
 | Items used | hook `C_Container.UseContainerItem` | ✅ | Moderate | Not built: the hook also fires for selling and misses the action bar. |
 | Chests and boxes opened (until 2026-12-25 "Things opened": chests, lockboxes, clams, quest objects) | `LOOT_READY` or `LOOT_OPENED` + `GetLootSourceInfo`, at `LOOT_CLOSED` | ✅ 🎮 | Moderate | Every opening. Not ore, herbs or fishing. `CHAT_MSG_OPENING` isn't sent for the player's own chests (2026-12-25). |
 | Unique chests and boxes opened | the same, each `GameObject` or `Item` GUID once | ✅ 🎮 | Moderate | The last 20 chests and the last 20 items are remembered. |
+| Chests left with loot (forgiven if emptied later; full bags count) | `LOOT_SLOT_CLEARED` + `LootSlotHasItem`, at `LOOT_CLOSED` | ✅ 🎮 | Moderate | Chests and quest objects (`GameObject` loot that isn't ore, herbs or fishing). Order with auto loot needs check 119. |
 | Currency gained | `CHAT_MSG_CURRENCY` | ✅ | Rare | |
 
 ### Travel

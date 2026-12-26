@@ -94,6 +94,7 @@ ns.METRICS = {
   M("lootWindows", "Loot", "Loot", "Loot windows opened", "sum"),
   M("containersOpened", "Loot", "Loot", "Chests and boxes opened", "sum"),
   M("uniqueContainers", "Loot", "Loot", "Unique chests and boxes opened", "sum"),
+  M("chestsLeft", "Loot", "Loot", "Chests left with loot", "sum"),
   M("currencyRewards", "Loot", "Loot", "Currency rewards", "sum"),
   M("rollsNeed", "Loot", "Group loot", "Need rolls", "sum"),
   M("rollsGreed", "Loot", "Group loot", "Greed rolls", "sum"),
@@ -315,6 +316,8 @@ ns.METRIC_BY_ID.containersOpened.note = "Every time you open a chest, lockbox, c
   .. "take nothing. Ore, herbs and fishing don't count."
 ns.METRIC_BY_ID.uniqueContainers.note = "Each chest, lockbox, clam or quest object once, also when you open it "
   .. "again."
+ns.METRIC_BY_ID.chestsLeft.note = "Chests and quest objects you closed with something still in them. "
+  .. "Come back and empty one, and it no longer counts. A full bag counts too."
 ns.METRIC_BY_ID.oreVeinsMined.note = "Each vein once, however many times you mine it."
 ns.METRIC_BY_ID.herbsPicked.note = "Each herb once."
 ns.METRIC_BY_ID.creaturesSkinned.note = "Each corpse once."
