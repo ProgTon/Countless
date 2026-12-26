@@ -273,7 +273,7 @@ t.test("things opened: chests and items with loot, not gathering, fishing or cor
   local savedName = C_Spell.GetSpellName
   C_Spell.GetSpellName = function() end
   CountlessCharDB.gathered, ns.char.stats.containersOpened = nil, nil
-  ns.char.stats.uniqueContainers = nil
+  ns.char.stats.containersReopened = nil
   local sources = {}
   function GetNumLootItems() return #sources end
   function GetLootSourceInfo(slot) return sources[slot] end
@@ -287,44 +287,44 @@ t.test("things opened: chests and items with loot, not gathering, fishing or cor
     wow.fire("LOOT_CLOSED")
     wow.fire("LOOT_CLOSED")
   end
-  local function opened(expected, unique, what)
+  local function opened(expected, again, what)
     t.eq(stat("containersOpened"), expected, what)
-    t.eq(stat("uniqueContainers"), unique, what .. " (unique)")
+    t.eq(stat("containersReopened") or 0, again, what .. " (reopened)")
     wow.clock = wow.clock + 10
   end
 
   cast(3365)
   loot("GameObject-0-1-0-1-2843-00000000A1", "GameObject-0-1-0-1-2843-00000000A1")
-  opened(1, 1, "a chest, several items")
+  opened(1, 0, "a chest, several items")
   loot("GameObject-0-1-0-1-2843-00000000A1")
-  opened(2, 1, "the same chest again")
+  opened(1, 1, "the same chest again")
   loot("GameObject-0-1-0-1-2843-00000000A2")
-  opened(3, 2, "another chest")
+  opened(2, 1, "another chest")
   loot("Item-1-0-00000000B1")
   loot("Item-1-0-00000000B1")
-  opened(5, 3, "a lockbox or clam opened again")
+  opened(3, 2, "a lockbox or clam opened again")
   loot("Creature-0-1-0-1-1195-00000000C1")
   loot()
-  opened(5, 3, "a corpse, an empty loot")
+  opened(3, 2, "a corpse, an empty loot")
 
   cast(3564)
   loot("GameObject-0-1-0-1-1731-00000000D1")
-  opened(5, 3, "a vein")
+  opened(3, 2, "a vein")
   cast(3564)
   loot("GameObject-0-1-0-1-1731-00000000D1")
-  opened(5, 3, "the same vein, next swing")
+  opened(3, 2, "the same vein, next swing")
   sources = { "GameObject-0-1-0-1-1731-00000000D2" }
   wow.fire("LOOT_READY", true)
   cast(3564) -- after its loot opened
   wow.fire("LOOT_CLOSED")
-  opened(5, 3, "a vein whose cast comes late")
+  opened(3, 2, "a vein whose cast comes late")
   local ore, skinned = stat("oreVeinsMined"), stat("creaturesSkinned")
   sources = { "GameObject-0-1-0-1-1731-00000000D3" }
   wow.fire("LOOT_READY", true)
   sources = {} -- auto loot emptied it before the cast
   cast(3564)
   wow.fire("LOOT_CLOSED")
-  opened(5, 3, "a vein already emptied when its cast comes")
+  opened(3, 2, "a vein already emptied when its cast comes")
   t.eq(stat("oreVeinsMined"), ore + 1, "it's a vein")
   sources = { "Creature-0-1-0-1-1195-00000000D4" }
   wow.fire("LOOT_READY", true)
@@ -332,33 +332,33 @@ t.test("things opened: chests and items with loot, not gathering, fishing or cor
   cast(8618)
   wow.fire("LOOT_CLOSED")
   t.eq(stat("creaturesSkinned"), skinned + 1, "a corpse already emptied when its cast comes")
-  opened(5, 3, "a skinned corpse")
+  opened(3, 2, "a skinned corpse")
   cast(13262)
   loot("Item-1-0-00000000B2")
-  opened(5, 3, "a disenchanted item")
+  opened(3, 2, "a disenchanted item")
 
   fishing = true
   loot("GameObject-0-1-0-1-35591-00000000E1")
   fishing = false
-  opened(5, 3, "a fishing bobber")
+  opened(3, 2, "a fishing bobber")
   issecretvalue = function(v) return v == SECRET end
   loot(SECRET)
   issecretvalue = nil
-  opened(5, 3, "a hidden source")
+  opened(3, 2, "a hidden source")
   wow.fire("CHAT_MSG_OPENING", "Someone opens a chest.", "Someone")
-  opened(5, 3, "the opening message isn't counted")
+  opened(3, 2, "the opening message isn't counted")
 
   for i = 1, 30 do
     cast(3564)
     loot("GameObject-0-1-0-1-1731-0000000F" .. i)
   end
   loot("GameObject-0-1-0-1-2843-00000000A1")
-  opened(6, 3, "a chest is remembered after many veins")
+  opened(3, 3, "a chest is remembered after many veins")
   for i = 1, 20 do
     loot("GameObject-0-1-0-1-2843-000000AA" .. i)
   end
   loot("GameObject-0-1-0-1-2843-00000000A1")
-  opened(27, 24, "forgotten after 20 other chests")
+  opened(24, 3, "forgotten after 20 other chests")
   C_Spell.GetSpellName, GetNumLootItems, GetLootSourceInfo = savedName, nil, nil
 end)
 
@@ -497,6 +497,93 @@ t.test("chests left with loot: counted once, forgiven when emptied later", funct
 
   C_Spell.GetSpellName, GetNumLootItems, GetLootSourceInfo = savedName, nil, nil
   LootSlotHasItem, GetLootSlotInfo = nil, nil
+end)
+
+t.test("unique chests and boxes: one per name, with how often each was opened", function()
+  local sources = {}
+  function GetNumLootItems() return #sources end
+  function GetLootSourceInfo(slot) return sources[slot] end
+  C_Item = C_Item or {}
+  C_Spell = C_Spell or {}
+  local savedID, savedName, savedSpell = C_Item.GetItemIDByGUID, C_Item.GetItemNameByID, C_Spell.GetSpellName
+  local items = { ["Item-1-0-A"] = 5523, ["Item-1-0-B"] = 5523, ["Item-1-0-C"] = 7973 }
+  local names = { [5523] = "Small Clam", [7973] = "Big Clam" }
+  C_Item.GetItemIDByGUID = function(guid) return items[guid] end
+  C_Item.GetItemNameByID = function(id) return names[id] end
+  C_Spell.GetSpellName = function(id) return (id == 3365 or id == 6477 or id == 9999) and "Opening" or "Heal" end
+  local function loot(guid)
+    sources = { guid }
+    wow.fire("LOOT_READY", true)
+    sources = {}
+    wow.fire("LOOT_CLOSED")
+    wow.clock = wow.clock + 20
+  end
+  local function sent(target, id) wow.fire("UNIT_SPELLCAST_SENT", "player", target, "Cast-1", id) end
+  ns.char.openedKinds = nil
+  local function kinds() return ns.GetStat(nil, "containerKinds") end
+  local function count() return ns.CountKeys(kinds()) end
+  t.eq(kinds(), nil, "nothing yet")
+  sent("Battered Chest", 3365)
+  loot("GameObject-0-1-0-1-2843-000000K1")
+  loot("GameObject-0-1-0-1-2843-000000K2")
+  t.eq(kinds()["Battered Chest"], 2, "the name is kept for the next of its type")
+  sent("Friend", 2050)
+  loot("GameObject-0-1-0-1-106319-000000K3")
+  t.eq(kinds()["Unnamed chest #106319"], 1, "another spell's target isn't a name")
+  sent("Battered Chest", 9999)
+  loot("GameObject-0-1-0-1-111-000000K4")
+  t.eq(kinds()["Battered Chest"], 3, "two types with one name are one; another rank goes by name")
+  t.eq(count(), 2, "names")
+  sent("Old", 3365)
+  wow.clock = wow.clock + 20
+  loot("GameObject-0-1-0-1-222-000000K5")
+  t.eq(kinds()["Unnamed chest #222"], 1, "a cast long ago")
+  loot("Item-1-0-A")
+  loot("Item-1-0-B")
+  loot("Item-1-0-C")
+  t.eq(kinds()["Small Clam"], 2, "clams of one name")
+  t.eq(kinds()["Big Clam"], 1, "another clam")
+  loot("Item-1-0-D")
+  t.eq(count(), 5, "an item the game gives no ID for")
+  CountlessDB.chars.other = { stats = {}, openedKinds = { i5523 = { count = 3 }, i9 = { count = 1 } } }
+  t.eq(kinds()["Small Clam"], 5, "all characters: added up")
+  t.eq(kinds()["Item 9"], 1, "an item with no name")
+  t.eq(ns.CountKeys(ns.GetStat("other", "containerKinds")), 2, "one character")
+  CountlessDB.chars.other = nil
+  local function fresh() ns.char.openedKinds = nil end
+  fresh() -- the window stays open long after the cast
+  sent("Slow Chest", 3365)
+  sources = { "GameObject-0-1-0-1-333-000000K6" }
+  wow.fire("LOOT_READY", true)
+  wow.clock = wow.clock + 60
+  wow.fire("LOOT_CLOSED")
+  t.eq(kinds()["Slow Chest"], 1, "named when its loot opened")
+  wow.clock = wow.clock + 20
+  for _, target in ipairs({ "", false }) do
+    fresh()
+    sent("A Door", 3365)
+    sent(target or nil, 3365)
+    loot("GameObject-0-1-0-1-444-000000K7")
+    t.eq(kinds()["A Door"], nil, "an Opening cast with no target clears the earlier one")
+  end
+  fresh()
+  ns.char.openedKinds = { o555 = { count = 1 }, o666 = { count = 1, name = "Kiste" } }
+  CountlessDB.chars.other = { stats = {}, openedKinds = { o555 = { count = 2, name = "Crate" },
+    o666 = { count = 1, name = "Chest" } } }
+  t.eq(kinds()["Crate"], 3, "one character's name serves all")
+  t.eq(ns.GetStat("other", "containerKinds")["Kiste"], 1, "this character's language wins, in every view")
+  t.eq(kinds()["Kiste"], 2, "one type, two languages: listed once")
+  t.eq(count(), 2, "names")
+  CountlessDB.chars.other = nil
+  fresh() -- the ID only comes at the second event
+  sources = { "Item-1-0-LATE" }
+  wow.fire("LOOT_READY", true)
+  items["Item-1-0-LATE"] = 7973
+  wow.fire("LOOT_OPENED", true, false)
+  wow.fire("LOOT_CLOSED")
+  t.eq(kinds()["Big Clam"], 1, "asked again")
+  C_Item.GetItemNameByID, C_Spell.GetSpellName = savedName, savedSpell
+  C_Item.GetItemIDByGUID, GetNumLootItems, GetLootSourceInfo = savedID, nil, nil
 end)
 
 t.done()
