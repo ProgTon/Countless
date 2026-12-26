@@ -23,7 +23,7 @@ local GATHER = {
   { source = "^Item%-", spells = { 13262 } },
 }
 local GATHER_WAIT = 3 -- seconds from the cast to its loot
-local GATHER_KEEP = 20 -- the latest sources counted, saved, so a vein half mined before a /reload counts once
+local GATHER_KEEP = 20 -- the latest of each kind counted, saved, so a vein half mined before a /reload counts once
 local gathering, gatherTime -- the GATHER entry of the last gathering cast, until its loot is counted
 
 local function SpellName(spellID)
@@ -354,20 +354,26 @@ local lootCounted, catchCounted
 -- The open loot: the object or item it comes from, or the corpse; whether a cast gathered it.
 local openedSource, corpseSource, lootGathered
 
--- Counts a loot source once for a stat, also when it's looted again later.
-local function AddSourceOnce(stat, guid)
+-- Counts a loot source once for a stat, also when it's looted again later. `remember` is the name it
+-- is remembered under, if not the stat's.
+local function AddSourceOnce(stat, guid, remember)
   local seen = CountlessCharDB.gathered or {}
   CountlessCharDB.gathered = seen
-  local key = stat .. " " .. guid
-  for _, old in ipairs(seen) do
+  local prefix = (remember or stat) .. " "
+  local key = prefix .. guid
+  -- Each source has its own limit, so skinning or mining can't push the chests out.
+  local count, oldest = 0, nil
+  for i, old in ipairs(seen) do
     if old == key then
       return
+    elseif old:sub(1, #prefix) == prefix then
+      count, oldest = count + 1, oldest or i
     end
   end
-  seen[#seen + 1] = key
-  if #seen > GATHER_KEEP then
-    table.remove(seen, 1)
+  if count >= GATHER_KEEP then
+    table.remove(seen, oldest)
   end
+  seen[#seen + 1] = key
   ns.Add(stat)
 end
 
@@ -389,16 +395,19 @@ local function RememberSource()
   end
 end
 
--- Things opened: a loot from an object in the world (a chest) or from an item (a lockbox, a clam) that
--- is no vein, herb or fishing catch. The game sends no CHAT_MSG_OPENING for the player's own chests.
--- Counted when the loot closes, because the gathering cast can arrive after the loot opened. Items
--- count every time: a stack of clams shares one GUID.
+-- Chests and boxes opened: a loot from an object in the world (a chest) or from an item (a lockbox, a
+-- clam) that is no vein, herb or fishing catch. The game sends no CHAT_MSG_OPENING for the player's own
+-- chests. Every loot window counts; the unique stat counts each object or item once, as each has its own
+-- GUID (lockboxes and clams don't stack). Counted when the loot closes, because the gathering cast can
+-- arrive after the loot opened.
 local function CountOpened()
   if openedSource and not lootGathered and not catchCounted then
+    ns.Add("containersOpened")
     if openedSource:find("^Item%-") then
-      ns.Add("containersOpened")
+      AddSourceOnce("uniqueContainers", openedSource)
     else
-      AddSourceOnce("containersOpened", openedSource)
+      -- Remembered as before the unique stat existed, so chests counted then don't count again.
+      AddSourceOnce("uniqueContainers", openedSource, "containersOpened")
     end
   end
   openedSource, corpseSource, lootGathered = nil, nil, nil
