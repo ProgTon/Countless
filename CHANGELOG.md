@@ -11,8 +11,11 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 - New stats under Skills: ore veins mined, herbs picked and creatures skinned. Each vein, herb or
   corpse counts once, however many swings it takes. Works in every client language.
-- "Unique chests and boxes opened": like "Chests and boxes opened", but a chest you open again
-  counts only once, and so does a lockbox or clam. Works in every client language.
+- "Unique chests and boxes opened": how many different names you've opened, and hovering it lists them with
+  how often you opened each. All clams with the same name count once. Counted from now on. Works in every
+  client language.
+- "Chests and boxes reopened": each time you open a chest, lockbox, clam or quest object again.
+  Works in every client language.
 - New stat under Loot: chests left with loot, the chests and quest objects you closed with something still in
   them. Come back and empty one, and it no longer counts. A full bag counts too. Works in every client language.
 - A small star after a stat's name shows that it's already on your Dashboard. While inspecting, it
@@ -26,8 +29,8 @@ and its number, newest merge first. Pull requests that changed nothing for playe
 
 ### Fixed
 
-- "Things opened" (now "Chests and boxes opened") didn't count chests. It now counts every time you
-  open a chest, lockbox, clam or quest object, even if you take nothing, and starts over from 0.
+- "Things opened" (now "Chests and boxes opened") didn't count chests. It now counts each chest,
+  lockbox, clam or quest object you open once, even if you take nothing, and starts over from 0.
   Ore, herbs and fishing don't count. Works in every client language.
 - "Steps (estimated)" was nearly three times too high: it used a real person's step length, and
   characters cover more ground per step. Steps you already have are corrected too, so the number drops.

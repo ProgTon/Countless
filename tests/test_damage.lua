@@ -550,18 +550,31 @@ t.test("schema 3: Things opened starts over once; the meter totals only from sch
   CountlessDB = saved
 end)
 
-t.test("schema 4: the unique chest stat starts at what schema 3 counted", function()
+t.test("schema 5: the unique chest stat becomes opened, the openings above it reopened", function()
   local saved = CountlessDB
-  local function values() return { containersOpened = 3 } end
-  CountlessDB = { schemaVersion = 3, chars = { a = { stats = values(), since = values(), sinceTime = values() } } }
+  local function values(opened, unique) return { containersOpened = opened, uniqueContainers = unique } end
+  CountlessDB = { schemaVersion = 4,
+    settings = { summary = { "uniqueContainers", "deaths" }, inspectSummary = { "containersOpened",
+      "uniqueContainers" } },
+    chars = { a = { stats = values(5, 3), since = values(1, 1), sinceTime = values(0, 0) },
+      b = { stats = values(2, 2) } } }
   ns.InitDB()
+  local a, b = CountlessDB.chars.a, CountlessDB.chars.b
+  t.eq(a.stats.containersOpened, 3, "opened")
+  t.eq(a.stats.containersReopened, 2, "reopened")
+  t.eq(b.stats.containersOpened, 2, "nothing reopened: opened")
+  t.eq(b.stats.containersReopened, nil, "nothing reopened")
   for _, field in ipairs({ "stats", "since", "sinceTime" }) do
-    t.eq(CountlessDB.chars.a[field].uniqueContainers, 3, field)
-    t.eq(CountlessDB.chars.a[field].containersOpened, 3, field .. " of every opening stays")
+    t.eq(a[field].uniqueContainers, nil, field .. " of the unique stat is gone")
   end
-  CountlessDB.chars.a.stats.containersOpened = 4
+  t.eq(table.concat(CountlessDB.settings.summary, " "), "containersOpened deaths", "a pick moves")
+  t.eq(table.concat(CountlessDB.settings.inspectSummary, " "), "containersOpened", "no double pick")
   ns.InitDB()
-  t.eq(CountlessDB.chars.a.stats.uniqueContainers, 3, "only once")
+  t.eq(a.stats.containersReopened, 2, "only once")
+  CountlessDB = { schemaVersion = 3, chars = { a = { stats = values(3) } } }
+  ns.InitDB()
+  t.eq(CountlessDB.chars.a.stats.containersOpened, 3, "schema 3 already counted once")
+  t.eq(CountlessDB.chars.a.stats.containersReopened, nil, "schema 3 counted no reopens")
   CountlessDB = saved
 end)
 

@@ -45,10 +45,11 @@
 --   meter = what was counted per damage meter session (Damage.lua)
 --   lootDrops = the last 50 loot roll drops counted (LootRolls.lua)
 --   gathered = the last 20 each of veins, herbs, corpses and chests counted, "stat GUID" (Tracker.lua)
+--   (each character in chars also has openedKinds = { ["o<object ID>" or "i<item ID>"] = { count, name } })
 --   chestsLeft = the GUIDs of the last 20 chests closed with loot left in them (Tracker.lua)
 local _, ns = ...
 
-ns.SCHEMA_VERSION = 4
+ns.SCHEMA_VERSION = 5
 
 -- The damage meter totals that 1.0.0-beta.1 could count again after a login (schema 2 starts them
 -- over). "Most damage in one fight" is a maximum, so it couldn't grow that way.
@@ -97,13 +98,41 @@ local function StartOver(db, ids)
   end
 end
 
--- Schema 3 counted each chest once in "Chests and boxes opened", which now counts every opening: its
--- numbers are also where the unique stat starts.
-local function StartUnique(db)
+-- Schema 4 (never released) counted every opening in "Chests and boxes opened" and each chest once in
+-- a "unique" stat: that one is now "opened", and the openings above it are "reopened".
+local function SplitReopened(db)
   for _, char in pairs(db.chars) do
+    local stats = type(char) == "table" and char.stats
+    local once = type(stats) == "table" and stats.uniqueContainers
+    if once then
+      local again = (stats.containersOpened or 0) - once
+      stats.containersOpened = once
+      if again > 0 then
+        stats.containersReopened = again
+      end
+    end
     for _, field in ipairs({ "stats", "since", "sinceTime" }) do
       if type(char) == "table" and type(char[field]) == "table" then
-        char[field].uniqueContainers = char[field].containersOpened
+        char[field].uniqueContainers = nil
+      end
+    end
+  end
+  -- A Dashboard pick of the unique stat moves to "opened", unless that's picked already.
+  for _, set in ipairs({ "summary", "inspectSummary" }) do
+    local picks = type(db.settings) == "table" and db.settings[set]
+    if type(picks) == "table" then
+      local picked = {}
+      for _, id in ipairs(picks) do
+        picked[id] = true
+      end
+      for i = #picks, 1, -1 do
+        if picks[i] == "uniqueContainers" then
+          if picked.containersOpened then
+            table.remove(picks, i)
+          else
+            picks[i] = "containersOpened"
+          end
+        end
       end
     end
   end
@@ -123,8 +152,8 @@ local function Migrate(db)
     end
     if from < 3 then
       StartOver(db, OPENED)
-    elseif from < 4 then
-      StartUnique(db)
+    elseif from == 4 then
+      SplitReopened(db)
     end
   end
   db.schemaVersion = math.max(from, ns.SCHEMA_VERSION)
