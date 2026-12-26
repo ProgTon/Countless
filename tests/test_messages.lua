@@ -550,6 +550,38 @@ t.test("unique chests and boxes: one per name, with how often each was opened", 
   t.eq(kinds()["Item 9"], 1, "an item with no name")
   t.eq(ns.CountKeys(ns.GetStat("other", "containerKinds")), 2, "one character")
   CountlessDB.chars.other = nil
+  local function fresh() ns.char.openedKinds = nil end
+  fresh() -- the window stays open long after the cast
+  sent("Slow Chest", 3365)
+  sources = { "GameObject-0-1-0-1-333-000000K6" }
+  wow.fire("LOOT_READY", true)
+  wow.clock = wow.clock + 60
+  wow.fire("LOOT_CLOSED")
+  t.eq(kinds()["Slow Chest"], 1, "named when its loot opened")
+  wow.clock = wow.clock + 20
+  for _, target in ipairs({ "", false }) do
+    fresh()
+    sent("A Door", 3365)
+    sent(target or nil, 3365)
+    loot("GameObject-0-1-0-1-444-000000K7")
+    t.eq(kinds()["A Door"], nil, "an Opening cast with no target clears the earlier one")
+  end
+  fresh()
+  ns.char.openedKinds = { o555 = { count = 1 }, o666 = { count = 1, name = "Kiste" } }
+  CountlessDB.chars.other = { stats = {}, openedKinds = { o555 = { count = 2, name = "Crate" },
+    o666 = { count = 1, name = "Chest" } } }
+  t.eq(kinds()["Crate"], 3, "one character's name serves all")
+  t.eq(ns.GetStat("other", "containerKinds")["Kiste"], 1, "this character's language wins, in every view")
+  t.eq(kinds()["Kiste"], 2, "one type, two languages: listed once")
+  t.eq(count(), 2, "names")
+  CountlessDB.chars.other = nil
+  fresh() -- the ID only comes at the second event
+  sources = { "Item-1-0-LATE" }
+  wow.fire("LOOT_READY", true)
+  items["Item-1-0-LATE"] = 7973
+  wow.fire("LOOT_OPENED", true, false)
+  wow.fire("LOOT_CLOSED")
+  t.eq(kinds()["Big Clam"], 1, "asked again")
   C_Item.GetItemNameByID, C_Spell.GetSpellName = savedName, savedSpell
   C_Item.GetItemIDByGUID, GetNumLootItems, GetLootSourceInfo = savedID, nil, nil
 end)

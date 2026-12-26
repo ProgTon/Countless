@@ -328,15 +328,36 @@ function ns.ItemName(itemID)
   return ok and ns.IsReadable(name) and name or nil
 end
 
+-- The one name a kind goes by, or nil: an item's from the game, else the one this character saved
+-- (likeliest in the client's language), else any character's (the first in order, to stay the same).
+local function KindName(kind)
+  if kind:sub(1, 1) == "i" then
+    local name = ns.ItemName(tonumber(kind:sub(2)))
+    if name then
+      return name
+    end
+  end
+  local own = ns.char and ns.char.openedKinds and ns.char.openedKinds[kind]
+  if own and own.name then
+    return own.name
+  end
+  local first
+  for _, char in pairs(CountlessDB.chars) do
+    local entry = char.openedKinds and char.openedKinds[kind]
+    if entry and entry.name and (not first or entry.name < first) then
+      first = entry.name
+    end
+  end
+  return first
+end
+
 -- { [name] = times opened }: kinds that share a name are one, also across characters.
+ns.METRIC_BY_ID.containerKinds.language = "names" -- chest names, saved in the client's language
 ns.METRIC_BY_ID.containerKinds.compute = function(_, charKey)
   local names = {}
   for _, char in pairs(charKey and { ns.LookupChar(charKey) } or CountlessDB.chars) do
     for kind, entry in pairs(char.openedKinds or {}) do
-      local id = kind:sub(2)
-      local item = kind:sub(1, 1) == "i"
-      local name = item and ns.ItemName(tonumber(id)) or entry.name
-        or (item and "Item " or "Unnamed chest #") .. id
+      local name = KindName(kind) or (kind:sub(1, 1) == "i" and "Item " or "Unnamed chest #") .. kind:sub(2)
       names[name] = (names[name] or 0) + entry.count
     end
   end

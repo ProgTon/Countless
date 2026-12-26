@@ -27,6 +27,12 @@ local GATHER_KEEP = 20 -- the latest of each kind counted, saved, so a vein half
 local CHESTS_KEEP = 20 -- the latest chests left with loot, saved, so emptying one later takes it back
 local gathering, gatherTime -- the GATHER entry of the last gathering cast, until its loot is counted
 
+-- The name of what an "Opening" cast is aimed at: the one place the game may name a chest. The spell
+-- IDs were seen opening things on Forever; other ranks go by name.
+local OPENING = { 3365, 6477 }
+local OPENING_WAIT = 10 -- seconds from the start of the cast to its loot opening
+local openingName, openingTime
+
 local function SpellName(spellID)
   local name = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(spellID)
   return ns.IsReadable(name) and name or nil
@@ -54,20 +60,16 @@ local function GatherKind(spellID)
 end
 
 local spellFrame = CreateFrame("Frame")
--- The name of what an "Opening" cast is aimed at: the one place the game may name a chest. The spell
--- IDs were seen opening things on Forever; other ranks go by name.
-local OPENING = { 3365, 6477 }
-local OPENING_WAIT = 10 -- seconds from the start of the cast to its loot closing
-local openingName, openingTime
-
 local function RememberOpening(target, spellID)
-  if not (ns.IsReadable(target) and type(target) == "string" and target ~= "" and ns.IsReadable(spellID)) then
+  if not ns.IsReadable(spellID) then
     return
   end
   local name = SpellName(spellID)
   for _, id in ipairs(OPENING) do
     if spellID == id or (name and SpellName(id) == name) then
-      openingName, openingTime = target, GetTime()
+      -- Also with no readable target: the name of an earlier cast mustn't go to this chest.
+      openingName = ns.IsReadable(target) and type(target) == "string" and target ~= "" and target or nil
+      openingTime = GetTime()
       return
     end
   end
@@ -379,6 +381,7 @@ local lootCounted, catchCounted
 -- The open loot: the object or item it comes from, or the corpse; whether a cast gathered it.
 local openedSource, corpseSource, lootGathered
 local openedItem -- the item ID, if the source is an item: it's gone once it's emptied, so read early
+local openedName -- a chest's name, taken from the "Opening" cast when its loot opens
 -- How many slots of the open loot still hold something (nil: the game never said), and the cleared ones.
 local lootLeft, clearedSlots = nil, {}
 
@@ -408,7 +411,17 @@ end
 
 -- Remembers what the open loot comes from, as soon as it can be read: auto loot may have emptied the
 -- slots when a gathering cast arrives after its loot.
+-- Asked again at a later loot event while the game gives no ID.
+local function LookUpItem()
+  if openedItem or not (openedSource and openedSource:find("^Item%-") and C_Item and C_Item.GetItemIDByGUID) then
+    return
+  end
+  local ok, id = pcall(C_Item.GetItemIDByGUID, openedSource)
+  openedItem = ok and ns.IsReadable(id) and id or nil
+end
+
 local function RememberSource()
+  LookUpItem()
   if openedSource or corpseSource or not (GetNumLootItems and GetLootSourceInfo) then
     return
   end
@@ -417,10 +430,11 @@ local function RememberSource()
     if ns.IsReadable(guid) and type(guid) == "string" then
       if guid:find("^GameObject%-") or guid:find("^Item%-") then
         openedSource = openedSource or guid
-        if openedSource == guid and guid:find("^Item%-") and C_Item and C_Item.GetItemIDByGUID then
-          local ok, id = pcall(C_Item.GetItemIDByGUID, guid)
-          openedItem = ok and ns.IsReadable(id) and id or nil
+        if openedSource == guid and guid:find("^GameObject%-") and openingName then
+          openedName = GetTime() - openingTime <= OPENING_WAIT and openingName or nil
+          openingName = nil
         end
+        LookUpItem()
       elseif guid:find("^Creature%-") then
         corpseSource = corpseSource or guid
       end
@@ -485,7 +499,7 @@ local function RememberKind(guid)
   local kind, name
   if object then
     kind = "o" .. object
-    name = openingName and GetTime() - openingTime <= OPENING_WAIT and openingName or nil
+    name = openedName
   elseif openedItem then
     kind = "i" .. openedItem
     name = ns.ItemName(openedItem)
@@ -516,10 +530,7 @@ local function CountOpened()
       CountChestLeft(openedSource)
     end
   end
-  if openedSource then
-    openingName = nil
-  end
-  openedSource, corpseSource, lootGathered, openedItem = nil, nil, nil, nil
+  openedSource, corpseSource, lootGathered, openedItem, openedName = nil, nil, nil, nil, nil
 end
 
 local function ForgetLoot()

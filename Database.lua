@@ -109,6 +109,12 @@ local function SplitReopened(db)
       stats.containersOpened = once
       if again > 0 then
         stats.containersReopened = again
+        -- Counted since the openings they were part of, not since the next login.
+        for _, field in ipairs({ "since", "sinceTime" }) do
+          if type(char[field]) == "table" then
+            char[field].containersReopened = char[field].containersOpened
+          end
+        end
       end
     end
     for _, field in ipairs({ "stats", "since", "sinceTime" }) do

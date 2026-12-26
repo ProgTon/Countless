@@ -562,6 +562,8 @@ t.test("schema 5: the unique chest stat becomes opened, the openings above it re
   local a, b = CountlessDB.chars.a, CountlessDB.chars.b
   t.eq(a.stats.containersOpened, 3, "opened")
   t.eq(a.stats.containersReopened, 2, "reopened")
+  t.eq(a.since.containersReopened, 1, "reopened counted since the openings were")
+  t.eq(a.sinceTime.containersReopened, 0, "and from the same played time")
   t.eq(b.stats.containersOpened, 2, "nothing reopened: opened")
   t.eq(b.stats.containersReopened, nil, "nothing reopened")
   for _, field in ipairs({ "stats", "since", "sinceTime" }) do

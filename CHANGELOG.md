@@ -13,7 +13,7 @@ and its number, newest merge first. Pull requests that changed nothing for playe
   corpse counts once, however many swings it takes. Works in every client language.
 - "Unique chests and boxes opened": how many different names you've opened, and hovering it lists them with
   how often you opened each. All clams with the same name count once. Counted from now on. Works in every
-  client language.
+  client language; chest names are saved in your client's language.
 - "Chests and boxes reopened": each time you open a chest, lockbox, clam or quest object again.
   Works in every client language.
 - New stat under Loot: chests left with loot, the chests and quest objects you closed with something still in
