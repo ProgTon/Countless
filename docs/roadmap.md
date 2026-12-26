@@ -110,7 +110,7 @@ reward messages) and groups left (not counted: leaving isn't interesting on its 
 greed and disenchant are also counted in batch A's Rolls category (decisions, 2026-12-17);
 passes are only counted here. In game, OK: the 11 categories fit, gear changes not counted at
 login (check 45), spirit releases, honorable kills, whispers, trades, items destroyed. Open:
-things opened (44), groups joined on `/reload` (46), crowd control (47), guild
+groups joined on `/reload` (46), crowd control (47), guild
 messages (59), mounts vs flight paths (62), loot rolls (63). "Times camped" is
 only the game's number: it counts gathering around a campfire, not `/camp` logouts.
 
@@ -488,8 +488,8 @@ A page in the window, like the Dashboard (its own entry at the bottom of the cat
 
 ### Before the first release (1.0.0)
 
-Status: `1.0.0-beta.1` released as a beta on 2026-12-24, before the checks. `1.0.0-beta.2` (the damage
-meter double count fixed) is prepared, waiting for the owner's tag. 1.0.0 is not released yet.
+Status: `1.0.0-beta.1` released as a beta on 2026-12-24, before the checks, and `1.0.0-beta.2` (the
+damage meter double count fixed) on 2026-12-25. 1.0.0 is not released yet.
 
 The owner's must-haves, collected from the decisions above:
 
